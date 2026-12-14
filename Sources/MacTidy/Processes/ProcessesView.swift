@@ -27,7 +27,7 @@ struct ProcessesView: View {
                 }
                 .width(min: 100, ideal: 130)
                 TableColumn("Memory", value: \.memory) { process in
-                    LoadCell(text: memoryBytes(process.memory), share: Double(process.memory) / Double(largest), color: .orange)
+                    LoadCell(text: shortMemory(process.memory), share: Double(process.memory) / Double(largest), color: .orange)
                 }
                 .width(min: 100, ideal: 130)
                 TableColumn("PID", value: \.pid) { Text("\($0.pid, format: .number.grouping(.never))").monospacedDigit() }

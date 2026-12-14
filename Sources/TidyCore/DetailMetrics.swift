@@ -66,6 +66,7 @@ public struct DetailSampler {
     private var previousDisk: (read: UInt64, written: UInt64, time: ContinuousClock.Instant)?
     private let host = mach_host_self()
     private lazy var sensors = SensorReader()
+    private var systemPower = RecentAverage(), inputPower = RecentAverage(), batteryPower = RecentAverage()
     private let efficiencyCores = DetailSampler.findEfficiencyCores()
     public init() {}
 
@@ -175,12 +176,12 @@ public struct DetailSampler {
         return .init(read: Double(read - last.read) / elapsed, written: Double(written - last.written) / elapsed)
     }
 
-    private func battery() -> DetailMetrics.Battery? {
+    private mutating func battery() -> DetailMetrics.Battery? {
         let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
         guard service != 0 else { return nil }
         defer { IOObjectRelease(service) }
         func number(_ key: String) -> Int? { (Self.property(service, key) as? NSNumber)?.intValue }
-        let watts = number("Voltage").flatMap { volts in
+        let reported = number("Voltage").flatMap { volts in
             number("Amperage").map { Double(volts) * Double($0) / 1_000_000 }
         }
         let charger = (Self.property(service, "AdapterDetails") as? [String: Any])?["Watts"] as? NSNumber
@@ -188,9 +189,14 @@ public struct DetailSampler {
         func milliwatts(_ key: String) -> Double? {
             ((telemetry?[key] as? NSNumber)?.doubleValue).flatMap { (1...500_000).contains($0) ? $0 / 1000 : nil }
         }
-        return .init(cycles: number("CycleCount"), watts: watts,
+        let isPluggedIn = Self.property(service, "ExternalConnected") as? Bool ?? false
+        // The battery refreshes its report once a minute; the controller is live.
+        let system = systemPower.add(sensors?.systemWatts) ?? milliwatts("SystemLoad")
+        let input = isPluggedIn ? inputPower.add(sensors?.inputWatts) ?? milliwatts("SystemPowerIn") : inputPower.add(nil)
+        let flow = batteryPower.add(BatteryPower.signed(sensors?.batteryWatts, reported: reported, isPluggedIn: isPluggedIn))
+        return .init(cycles: number("CycleCount"), watts: flow,
                      chargerWatts: charger.map(\.intValue).flatMap { $0 > 0 ? $0 : nil },
-                     systemWatts: milliwatts("SystemLoad"), inputWatts: milliwatts("SystemPowerIn"),
+                     systemWatts: system, inputWatts: input,
                      minutesLeft: Self.minutesLeft())
     }
 

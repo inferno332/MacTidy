@@ -27,6 +27,17 @@ final class SensorReader {
     var gpuTemperature: Double? { average(gpuKeys) }
     /// Revolutions per minute. Empty on Macs without a fan.
     var fans: [Double] { fanKeys.compactMap(float) }
+    /// What the whole Mac uses, in watts. The battery's own report is a minute old.
+    var systemWatts: Double? { watts("PSTR") }
+    /// What comes in from the charger, in watts.
+    var inputWatts: Double? { watts("PDTR") }
+    /// Power through the battery, in watts and without direction.
+    var batteryWatts: Double? {
+        guard let volts = float(Self.code("B0AV")), let amps = float(Self.code("B0AC")) else { return nil }
+        return abs(volts * amps) / 1_000_000
+    }
+
+    private func watts(_ key: String) -> Double? { float(Self.code(key)).flatMap { (0...500).contains($0) ? $0 : nil } }
 
     /// Sensor names differ between chips, so list what this Mac has.
     private func findKeys() {
@@ -106,14 +117,42 @@ enum SensorKey {
     }
 
     /// Apple chips and late Intel Macs send floats, older Intel Macs fixed point numbers.
-    static func value(_ bytes: [UInt8], type: String) -> Double? {
+    static func value(_ bytes: [UInt8], type: String, isIntel: Bool = isIntel) -> Double? {
         switch (type, bytes.count) {
         case ("flt ", 4):
             let value = Double(Float(bitPattern: bytes.reversed().reduce(0) { $0 << 8 | UInt32($1) }))
             return value.isFinite ? value : nil
         case ("sp78", 2): return Double(Int16(bitPattern: UInt16(bytes[0]) << 8 | UInt16(bytes[1]))) / 256
         case ("fpe2", 2): return Double(UInt16(bytes[0]) << 8 | UInt16(bytes[1])) / 4
+        case ("ui16", 2), ("si16", 2):
+            // Apple chips put the low byte first.
+            let word = isIntel ? UInt16(bytes[0]) << 8 | UInt16(bytes[1]) : UInt16(bytes[1]) << 8 | UInt16(bytes[0])
+            return type == "ui16" ? Double(word) : Double(Int16(bitPattern: word))
         default: return nil
         }
+    }
+}
+
+/// The mean of the last seconds. Power jumps several times a second, so a single reading says little.
+struct RecentAverage {
+    var window: TimeInterval = 10
+    private var readings: [(time: TimeInterval, value: Double)] = []
+
+    init(window: TimeInterval = 10) { self.window = window }
+
+    /// Nil clears the past, such as after unplugging.
+    mutating func add(_ value: Double?, at time: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Double? {
+        guard let value else { readings = []; return nil }
+        readings.removeAll { time - $0.time > window }
+        readings.append((time, value))
+        return readings.reduce(0) { $0 + $1.value } / Double(readings.count)
+    }
+}
+
+enum BatteryPower {
+    /// Positive while charging. `reported` can be a minute old, so the cable decides first.
+    static func signed(_ live: Double?, reported: Double?, isPluggedIn: Bool) -> Double? {
+        guard let live else { return reported }
+        return isPluggedIn && (reported ?? 0) >= 0 ? live : -live
     }
 }

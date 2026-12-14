@@ -44,10 +44,12 @@ struct AppsView: View {
                         ContentUnavailableView("No unused apps", systemImage: "checkmark.circle")
                     }
                 }
-                Group {
-                    if model.isBatch { BatchUninstallView(model: model) } else { LeftoversView(model: model) }
-                }
-                .frame(minWidth: 320, maxWidth: .infinity, maxHeight: .infinity)
+                // An overlay has no size of its own, so a new selection cannot move the divider.
+                Color.clear
+                    .frame(minWidth: 320, maxWidth: .infinity, maxHeight: .infinity)
+                    .overlay {
+                        if model.isBatch { BatchUninstallView(model: model) } else { LeftoversView(model: model) }
+                    }
             }
             if let app = model.selected {
                 TrashBar(count: model.removalCount, size: model.selectedSize,

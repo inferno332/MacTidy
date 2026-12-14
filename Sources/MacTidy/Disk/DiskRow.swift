@@ -26,7 +26,9 @@ struct DiskRow: View {
             ProgressView(value: total > 0 ? min(Double(entry.size) / Double(total), 1) : 0)
                 .frame(width: 120).accessibilityHidden(true)
             Text(entry.sizeText).monospacedDigit().frame(width: 100, alignment: .trailing)
-            Button("Open", systemImage: "chevron.right", action: open)
+            Button(action: open) {
+                Label("Open", systemImage: "chevron.right").frame(width: 28, height: 24).contentShape(.rect)
+            }
                 .labelStyle(.iconOnly).buttonStyle(.borderless).help("Open this folder")
                 .opacity(entry.isDir ? 1 : 0).disabled(!entry.isDir)
         }

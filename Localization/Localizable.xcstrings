@@ -50,6 +50,16 @@
         }
       }
     },
+    "%@ from the charger": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ từ bộ sạc"
+          }
+        }
+      }
+    },
     "%@ has not quit. It may be asking you to save changes.": {
       "localizations": {
         "vi": {
@@ -1376,6 +1386,16 @@
         }
       }
     },
+    "Collapse": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thu gọn"
+          }
+        }
+      }
+    },
     "Command line tools": {
       "localizations": {
         "vi": {
@@ -1702,6 +1722,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tự thoát sau 2 phút."
+          }
+        }
+      }
+    },
+    "Expand": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở rộng"
           }
         }
       }

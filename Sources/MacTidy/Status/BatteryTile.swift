@@ -46,15 +46,16 @@ struct BatteryTile: View {
 
     private var footnote: String {
         let use = details?.systemWatts.map { String(localized: "Mac uses \(watts($0))") }
+        let input = details?.inputWatts.map { String(localized: "\(watts($0)) from the charger") }
         let time = details?.minutesLeft.map(duration)
         var parts: [String] = []
         if battery.isFull || (battery.isPluggedIn && battery.percent == 100) {
-            parts = [String(localized: "Full"), use].compactMap(\.self)
+            parts = [String(localized: "Full"), input ?? use].compactMap(\.self)
         } else if battery.isCharging {
             let into = details?.watts.flatMap { $0 >= 0.1 ? String(localized: "Charging at \(watts($0))") : nil } ?? String(localized: "Charging")
-            parts = [into, use, time.map { String(localized: "full in \($0)") }].compactMap(\.self)
+            parts = [into, time.map { String(localized: "full in \($0)") }].compactMap(\.self)
         } else if battery.isPluggedIn {
-            parts = [String(localized: "Plugged in, not charging"), use].compactMap(\.self)
+            parts = [String(localized: "Plugged in, not charging"), input ?? use].compactMap(\.self)
         } else {
             parts = [time.map { String(localized: "\($0) left") } ?? String(localized: "On battery"), use].compactMap(\.self)
         }

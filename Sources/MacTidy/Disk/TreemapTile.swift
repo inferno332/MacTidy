@@ -36,6 +36,7 @@ struct TreemapTile: View {
     }
 
     private func openFolder() {
-        if entry.isDir { open(entry) }
+        // A file has nothing inside, so show the file itself.
+        if entry.isDir { open(entry) } else { preview(entry) }
     }
 }

@@ -29,6 +29,7 @@ struct UpdatesView: View {
                     section(String(localized: "Apps"), model.visible.filter { !$0.isCommandLine })
                     section(String(localized: "Command line tools"), model.visible.filter(\.isCommandLine))
                 }
+                .padding(.top, 8)
                 .disabled(model.upgrading != nil)
             }
         }

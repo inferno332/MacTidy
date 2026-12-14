@@ -110,7 +110,7 @@ struct BatteryDetails: View {
     }
 }
 
-func watts(_ value: Double) -> String { value.formatted(.number.precision(.fractionLength(0...1))) + " W" }
+func watts(_ value: Double) -> String { value.formatted(.number.precision(.fractionLength(0...(value < 10 ? 1 : 0)))) + " W" }
 
 func duration(_ minutes: Int) -> String {
     minutes < 60 ? String(localized: "\(minutes) min") : String(localized: "\(minutes / 60) hr \(minutes % 60) min")

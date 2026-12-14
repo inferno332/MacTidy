@@ -11,7 +11,28 @@ import Testing
         #expect(SensorKey.value([0x1F, 0x40], type: "fpe2") == 2000)
         #expect(SensorKey.value([0, 0, 0x80, 0x7F], type: "flt ") == nil)
         #expect(SensorKey.value([1], type: "sp78") == nil)
-        #expect(SensorKey.value([1, 2], type: "ui16") == nil)
+        #expect(SensorKey.value([143, 51], type: "ui16", isIntel: false) == 13_199)
+        #expect(SensorKey.value([51, 143], type: "ui16", isIntel: true) == 13_199)
+        #expect(SensorKey.value([0x18, 0xFC], type: "si16", isIntel: false) == -1000)
+        #expect(SensorKey.value([1, 2], type: "ch8*") == nil)
+    }
+
+    @Test func averagesPowerOverTheLastSeconds() {
+        var power = RecentAverage(window: 10)
+        #expect(power.add(10, at: 0) == 10)
+        #expect(power.add(20, at: 2) == 15)
+        #expect(power.add(40, at: 11) == 30)
+        #expect(power.add(nil, at: 12) == nil)
+        #expect(power.add(8, at: 13) == 8)
+    }
+
+    @Test func batteryPowerFollowsTheCable() {
+        #expect(BatteryPower.signed(30, reported: 28, isPluggedIn: true) == 30)
+        // The report still says "charging" for up to a minute after unplugging.
+        #expect(BatteryPower.signed(12, reported: 28, isPluggedIn: false) == -12)
+        // A weak charger can leave the battery draining.
+        #expect(BatteryPower.signed(5, reported: -4, isPluggedIn: true) == -5)
+        #expect(BatteryPower.signed(nil, reported: -4, isPluggedIn: false) == -4)
     }
 
     @Test func sensorNamesDependOnTheProcessor() {

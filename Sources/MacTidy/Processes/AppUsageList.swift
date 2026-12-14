@@ -80,7 +80,6 @@ private struct AppUsageRow: View {
     @State private var showsReason = false
 
     var body: some View {
-        let size = Double(group.memory) / 1_048_576
         HStack(spacing: 12) {
             HStack(spacing: 10) {
                 AppIcon(url: group.appURL, fallback: "gearshape", size: 22)
@@ -89,17 +88,19 @@ private struct AppUsageRow: View {
                 if group.count > 1 { Text("\(group.count)").font(.caption).foregroundStyle(.secondary).help("\(group.count) processes").accessibilityLabel("\(group.count) processes") }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Text(size >= 1024 ? (size / 1024).formatted(.number.precision(.fractionLength(1))) + " GB" : "\(Int(size)) MB")
+            Text(shortMemory(group.memory))
                 .frame(width: Self.memoryWidth, alignment: .trailing)
-            HStack(spacing: 10) {
-                FillBar(value: group.cpu / 100, color: isBusy ? .red : .blue, height: 5).frame(width: 56)
+            HStack(spacing: 8) {
+                Spacer(minLength: 0)
+                // Close to its number, so it does not read as memory.
+                FillBar(value: group.cpu / 100, color: isBusy ? .red : .blue, height: 5).frame(width: 48)
                 Text(group.cpu.formatted(.number.precision(.fractionLength(1))))
-                    .fontWeight(isBusy ? .semibold : .regular).frame(maxWidth: .infinity, alignment: .trailing)
+                    .fontWeight(isBusy ? .semibold : .regular).frame(width: 44, alignment: .trailing)
             }
             .frame(width: Self.cpuWidth)
             Text("\(group.main.pid, format: .number.grouping(.never))").foregroundStyle(.secondary)
                 .frame(width: Self.pidWidth, alignment: .trailing)
-            Menu { actions } label: { Image(systemName: "ellipsis") }
+            Menu { actions } label: { Image(systemName: "ellipsis").frame(width: Self.menuWidth, height: 28).contentShape(.rect) }
                 .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
                 .frame(width: Self.menuWidth)
                 .accessibilityLabel("Actions for \(group.name)")

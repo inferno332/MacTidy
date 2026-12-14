@@ -14,10 +14,13 @@ final class DiskModel {
     private(set) var isMoving = false
     private(set) var result: RemovalResult?
     private var task: Task<Void, Never>?
+    /// Folders already scanned, so going back does not scan again. Emptied by every change.
+    @ObservationIgnored private var scanned: [String: (report: DiskReport, growth: [String: Int64])] = [:]
     private let snapshots = JSONStore<ScanHistory>(name: "scans.json")
 
     func start(at folder: URL) {
         trail = [folder]
+        scanned = [:]
         scan()
     }
 
@@ -47,14 +50,22 @@ final class DiskModel {
 
     func rescan() {
         result = nil
+        scanned = [:]
         scan()
     }
 
     private func scan() {
         guard let folder = trail.last else { return }
         task?.cancel()
-        report = nil
         error = nil
+        if let known = scanned[folder.path] {
+            isScanning = false
+            growth = known.growth
+            entries = known.report.entriesBySize
+            report = known.report
+            return
+        }
+        report = nil
         isScanning = true
         task = Task {
             do {
@@ -64,6 +75,7 @@ final class DiskModel {
                 compare(found)
                 entries = found.entriesBySize
                 report = found
+                scanned[folder.path] = (found, growth)
             } catch {
                 guard !Task.isCancelled else { return }
                 self.error = error.localizedDescription
@@ -104,6 +116,9 @@ final class DiskModel {
         let outcome = await history.remove(
             [.init(path: entry.path, size: entry.size, purpose: .userFile)], title: entry.name)
         result = outcome
-        if !outcome.moved.isEmpty { scan() }
+        if !outcome.moved.isEmpty {
+            scanned = [:]
+            scan()
+        }
     }
 }

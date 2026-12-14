@@ -64,13 +64,15 @@ final class CleanModel {
         phase = String(localized: "Looking for caches. This can take about a minute…")
         do {
             let mole = try MoleCLI.locate()
+            // Both take long and do not depend on each other.
+            async let builds = mole.purgePreview()
             let caches = scanner.caches(from: try await mole.cleanPreview())
             guard !Task.isCancelled else { return }
             add(caches)
             phase = String(localized: "Looking for project build folders…")
             // Mole can list the same build folder in both previews.
             let known = Set(caches.flatMap(\.requests).map(\.path))
-            add(scanner.projects(from: try await mole.purgePreview()).filter { !known.contains($0.location) })
+            add(scanner.projects(from: try await builds).filter { !known.contains($0.location) })
         } catch {
             if !Task.isCancelled { warnings.append(error.localizedDescription) }
         }

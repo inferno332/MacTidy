@@ -5,12 +5,14 @@ func bytes(_ value: Int64) -> String {
     value.formatted(.byteCount(style: .file))
 }
 
-func rate(_ value: Double) -> String {
-    Int64(value).formatted(.byteCount(style: .file)) + "/s"
-}
-
 /// Memory is counted in powers of two, so 16 GB of RAM reads as 16 GB.
 func memoryBytes(_ count: Int64) -> String { count.formatted(.byteCount(style: .memory)) }
+
+/// For tables: one decimal from a gigabyte up, so columns line up.
+func shortMemory(_ count: Int64) -> String {
+    let size = Double(count) / 1_048_576
+    return size >= 1000 ? (size / 1024).formatted(.number.precision(.fractionLength(1))) + " GB" : "\(Int(size.rounded())) MB"
+}
 
 /// A size cut to what fits beside a big number, such as ("189", "GB").
 func shortBytes(_ value: Double) -> (number: String, unit: String) {

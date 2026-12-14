@@ -103,8 +103,8 @@ struct ToolsView: View {
                     ForEach(model.traffic.prefix(8)) { app in
                         GridRow {
                             Text(app.name).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                            Label(rate(Double(app.received)), systemImage: "arrow.down").gridColumnAlignment(.trailing)
-                            Label(rate(Double(app.sent)), systemImage: "arrow.up").gridColumnAlignment(.trailing)
+                            Label(shortRate(Double(app.received)), systemImage: "arrow.down").gridColumnAlignment(.trailing)
+                            Label(shortRate(Double(app.sent)), systemImage: "arrow.up").gridColumnAlignment(.trailing)
                         }
                         .monospacedDigit()
                     }

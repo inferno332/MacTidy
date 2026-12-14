@@ -14,7 +14,7 @@ struct CleanView: View {
         VStack(spacing: 0) {
             if let result = model.result { RemovalSummary(result: result, dismiss: model.dismissResult).padding([.horizontal, .top], 20) }
             ForEach(model.warnings, id: \.self) { ErrorBanner(message: $0).padding([.horizontal, .top], 20) }
-            if model.isScanning {
+            if model.isScanning && model.items.isEmpty {
                 PageProgress(page: .clean, message: model.phase, cancel: model.cancel)
             } else if model.items.isEmpty {
                 PageStart(page: .clean, title: model.hasScanned ? String(localized: "Nothing to clean up") : String(localized: "Find files you can clean up"),
@@ -32,6 +32,15 @@ struct CleanView: View {
                     })
                 }
                 .padding([.horizontal, .top], 20)
+                if model.isScanning {
+                    HStack(spacing: 8) {
+                        ProgressView().controlSize(.small)
+                        Text(model.phase).foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Stop", action: model.cancel)
+                    }
+                    .padding([.horizontal, .top], 20)
+                }
                 if hiddenCount > 0 {
                     Text("\(hiddenCount) selected items are hidden by the search.")
                         .font(.callout).foregroundStyle(.secondary)
@@ -41,7 +50,7 @@ struct CleanView: View {
                 list
                 let moving = model.moving
                 TrashBar(count: moving.count, size: moving.reduce(0) { $0 + $1.size },
-                         isWorking: model.isMoving, question: hiddenCount == 0 ? String(localized: "Move the selected items to the Trash?")
+                         isWorking: model.isMoving || model.isScanning, question: hiddenCount == 0 ? String(localized: "Move the selected items to the Trash?")
                             : String(localized: "Move the selected items to the Trash, including \(hiddenCount) hidden by the search?")) {
                     await model.moveSelected(using: history)
                 }
@@ -84,6 +93,6 @@ struct CleanView: View {
 
     private var subtitle: String {
         if model.isScanning { return String(localized: "Scanning…") }
-        return model.hasScanned ? String(localized: "Found \(bytes(model.totalSize))") : String(localized: "Not scanned yet")
+        return model.hasScanned || !model.items.isEmpty ? String(localized: "Found \(bytes(model.totalSize))") : String(localized: "Not scanned yet")
     }
 }
