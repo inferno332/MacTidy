@@ -1,0 +1,117 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import SwiftUI
+import TidyCore
+
+/// Makes a tile a button that opens more readings. It owns the open state, so
+/// new live values redraw the content and leave the popover alone.
+struct TileButton<Label: View, Details: View>: View {
+    let title: String
+    @ViewBuilder let label: Label
+    @ViewBuilder let details: Details
+    @State private var isOpen = false
+
+    var body: some View {
+        Button { isOpen.toggle() } label: { label.contentShape(.rect(cornerRadius: 14)) }
+            .buttonStyle(.plain)
+            .accessibilityHint("Shows details")
+            .popover(isPresented: $isOpen, arrowEdge: .bottom) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(title).font(.headline)
+                    details
+                }
+                .padding(16)
+                .frame(width: 320, alignment: .leading)
+            }
+    }
+}
+
+struct DetailRow: View {
+    let name: String
+    let value: String
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(name).foregroundStyle(.secondary)
+            Spacer()
+            Text(value).monospacedDigit()
+        }
+        .font(.callout)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct MemoryDetails: View {
+    let memory: DetailMetrics.Memory
+
+    var body: some View {
+        SegmentBar(segments: [
+            .init(name: String(localized: "Apps"), value: memory.app, color: .orange),
+            .init(name: String(localized: "System"), value: memory.wired, color: .red),
+            .init(name: String(localized: "Compressed"), value: memory.compressed, color: .yellow),
+            .init(name: String(localized: "Cached files"), value: memory.cached, color: .blue),
+            .init(name: String(localized: "Free"), value: memory.free, color: .gray),
+        ], format: memoryBytes)
+        Divider()
+        DetailRow(name: String(localized: "Used"), value: memoryBytes(memory.used))
+        DetailRow(name: String(localized: "Total"), value: memoryBytes(memory.total))
+        DetailRow(name: String(localized: "Swap on disk"), value: memoryBytes(memory.swapUsed))
+    }
+}
+
+struct StorageDetails: View {
+    let disk: LiveMetrics.Usage
+    @State private var snapshots: Int?
+    @State private var hasChecked = false
+
+    var body: some View {
+        FillBar(value: disk.percent / 100, color: .teal)
+        DetailRow(name: String(localized: "Used"), value: bytes(disk.used))
+        DetailRow(name: String(localized: "Free"), value: bytes(disk.total - disk.used))
+        DetailRow(name: String(localized: "Of that, cleared by macOS when needed"), value: bytes(disk.purgeable))
+        DetailRow(name: String(localized: "Total"), value: bytes(disk.total))
+        Divider()
+        DetailRow(name: String(localized: "Time Machine snapshots"), value: snapshots.map { $0.formatted() } ?? (hasChecked ? "–" : "…"))
+            .task {
+                snapshots = await LocalSnapshots.count()
+                hasChecked = true
+            }
+    }
+}
+
+struct BatteryDetails: View {
+    let battery: LiveMetrics.Battery
+    let details: DetailMetrics.Battery?
+    let capacity: Int?
+    let devices: [SystemStatus.Device]
+
+    var body: some View {
+        DetailRow(name: String(localized: "Charge"), value: "\(battery.percent)%")
+        if let capacity { DetailRow(name: String(localized: "Health"), value: "\(capacity)%") }
+        if let cycles = details?.cycles { DetailRow(name: String(localized: "Charge cycles"), value: cycles.formatted()) }
+        if let minutes = details?.minutesLeft, !battery.isFull {
+            DetailRow(name: battery.isCharging ? String(localized: "Time until full") : String(localized: "Time left"), value: duration(minutes))
+        }
+        Divider()
+        if let power = details?.inputWatts { DetailRow(name: String(localized: "From the charger"), value: watts(power)) }
+        if let power = details?.chargerWatts { DetailRow(name: String(localized: "Charger can give"), value: watts(Double(power))) }
+        if let power = details?.watts {
+            DetailRow(name: power >= 0 ? String(localized: "Into the battery") : String(localized: "Out of the battery"), value: watts(abs(power)))
+        }
+        if let power = details?.systemWatts { DetailRow(name: String(localized: "Used by the Mac"), value: watts(power)) }
+        let connected = devices.filter(\.connected)
+        if !connected.isEmpty {
+            Divider()
+            Text("Connected devices").font(.callout.weight(.semibold))
+            ForEach(Array(connected.enumerated()), id: \.offset) { _, device in
+                // Mole writes "N/A" or nothing when a device has no reading.
+                DetailRow(name: device.name, value: device.battery.flatMap { $0.contains("%") ? $0 : nil } ?? "–")
+            }
+        }
+    }
+}
+
+func watts(_ value: Double) -> String { value.formatted(.number.precision(.fractionLength(0...1))) + " W" }
+
+func duration(_ minutes: Int) -> String {
+    minutes < 60 ? String(localized: "\(minutes) min") : String(localized: "\(minutes / 60) hr \(minutes % 60) min")
+}

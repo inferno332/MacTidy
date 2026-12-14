@@ -1,0 +1,134 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import Foundation
+
+public enum PathRejection: LocalizedError, Equatable {
+    case invalid, missing, outsideAllowedArea, protected, excluded
+
+    public var errorDescription: String? {
+        switch self {
+        case .invalid: String(localized: "The path is not valid")
+        case .missing: String(localized: "The item no longer exists")
+        case .outsideAllowedArea: String(localized: "Outside the area the app may clean")
+        case .protected: String(localized: "The item is protected")
+        case .excluded: String(localized: "On your Always Skip list")
+        }
+    }
+}
+
+/// The last check before a file is moved. It does not trust the list a path
+/// came from: every path is resolved and tested against fixed rules.
+public struct PathGuard: Sendable {
+    public enum Purpose: String, Codable, Sendable {
+        /// Caches and logs reported by Mole.
+        case cache
+        /// Files the user picked: projects, installers, disk usage results.
+        case userFile
+        /// Data left by an app being uninstalled.
+        case leftover
+        /// An application bundle.
+        case app
+    }
+
+    let home: String
+    let applicationFolders: [String]
+    let temporaryFolders: [String]
+
+    public init() {
+        let temp = URL.temporaryDirectory.deletingLastPathComponent()
+        self.init(
+            home: URL.homeDirectory.path,
+            applicationFolders: ["/Applications", URL.homeDirectory.path + "/Applications"],
+            temporaryFolders: [temp.appending(path: "T").path, temp.appending(path: "C").path])
+    }
+
+    init(home: String, applicationFolders: [String], temporaryFolders: [String]) {
+        self.home = Self.canonical(home) ?? home
+        self.applicationFolders = applicationFolders.map { Self.canonical($0) ?? $0 }
+        self.temporaryFolders = temporaryFolders.map { Self.canonical($0) ?? $0 }
+    }
+
+    /// Never moved, and nothing inside them is either.
+    private static let sealed = [
+        ".ssh", ".gnupg", ".aws", ".kube", ".trash", ".config/mole", "library/keychains",
+        "library/mobile documents", "library/cloudstorage", "library/mail", "library/safari",
+        "library/calendars", "library/accounts", "library/photos", "library/cookies/cookies.binarycookies",
+    ]
+    private static let sealedSuffixes = [".photoslibrary", ".keychain", ".keychain-db"]
+
+    /// Returns the resolved location, which is the one to act on.
+    public func validate(_ path: String, for purpose: Purpose) throws -> URL {
+        guard path.hasPrefix("/"), path.count > 1, !path.contains("\0"),
+              !path.split(separator: "/").contains(where: { $0 == "." || $0 == ".." })
+        else { throw PathRejection.invalid }
+        let url = URL(filePath: path)
+        // Resolve the parent, not the item: a link is moved as a link, but a
+        // linked parent must not lead out of the allowed area.
+        guard let parent = Self.canonical(url.deletingLastPathComponent().path) else { throw PathRejection.missing }
+        let target = (parent == "/" ? "" : parent) + "/" + url.lastPathComponent
+        var info = stat()
+        guard lstat(target, &info) == 0 else { throw PathRejection.missing }
+
+        if purpose == .app {
+            guard target.lowercased().hasSuffix(".app"), applicationFolders.contains(where: { isInside(target, $0) })
+            else { throw PathRejection.outsideAllowedArea }
+        } else if purpose == .cache, temporaryFolders.contains(where: { isInside(target, $0) }) {
+            // Anything below the user's own temporary folders is fair game.
+        } else {
+            try checkHome(target, purpose)
+        }
+        let ownBundle = Bundle.main.bundlePath
+        if isInside(ownBundle, target) || key(ownBundle) == key(target) { throw PathRejection.protected }
+        return URL(filePath: target)
+    }
+
+    private func checkHome(_ target: String, _ purpose: Purpose) throws {
+        guard isInside(target, home) else { throw PathRejection.outsideAllowedArea }
+        // APFS is case-insensitive by default, so compare that way.
+        let relative = String(key(target).dropFirst(key(home).count + 1))
+        let parts = relative.split(separator: "/").map(String.init)
+        for item in Self.sealed
+        where relative == item || relative.hasPrefix(item + "/") || item.hasPrefix(relative + "/") {
+            throw PathRejection.protected
+        }
+        if parts.contains(where: { part in Self.sealedSuffixes.contains { part.hasSuffix($0) } }) {
+            throw PathRejection.protected
+        }
+        // Messages keeps the chat history beside its caches.
+        if relative.hasPrefix("library/messages"),
+           !(parts.count > 3 && ["stickercache", "caches"].contains(parts[2]))
+            && !(parts.count == 4 && parts[2] == "stickercache") {
+            throw PathRejection.protected
+        }
+        let roomy = ["application support", "caches", "logs", "developer"]
+        switch purpose {
+        case .cache, .leftover:
+            let isShellCache = purpose == .cache && parts.count == 1 && parts[0].hasPrefix(".zcompdump")
+            guard isShellCache || parts.count >= (parts[0] == "library" ? 3 : 2) else { throw PathRejection.protected }
+            // Caches are never kept among documents, whatever the list says.
+            if purpose == .cache, ["documents", "desktop", "pictures", "movies", "music", "public"].contains(parts[0]) {
+                throw PathRejection.protected
+            }
+            if purpose == .leftover, parts[0] != "library" { throw PathRejection.outsideAllowedArea }
+        case .userFile:
+            if parts[0] == "library" {
+                guard parts.count >= 3, roomy.contains(parts[1]) else { throw PathRejection.protected }
+            } else if parts.count == 1 {
+                // Top-level folders such as Documents or .config stay.
+                var isDirectory: ObjCBool = false
+                FileManager.default.fileExists(atPath: target, isDirectory: &isDirectory)
+                if isDirectory.boolValue || parts[0].hasPrefix(".") { throw PathRejection.protected }
+            }
+        case .app:
+            throw PathRejection.outsideAllowedArea
+        }
+    }
+
+    private func key(_ path: String) -> String { path.precomposedStringWithCanonicalMapping.lowercased() }
+    private func isInside(_ path: String, _ folder: String) -> Bool { key(path).hasPrefix(key(folder) + "/") }
+
+    static func canonical(_ path: String) -> String? {
+        guard let resolved = realpath(path, nil) else { return nil }
+        defer { free(resolved) }
+        return String(cString: resolved)
+    }
+}

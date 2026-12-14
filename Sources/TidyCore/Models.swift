@@ -12,10 +12,31 @@ public struct SystemStatus: Decodable, Sendable {
         public var id: Int { pid }
     }
 
+    public struct Thermal: Decodable, Sendable {
+        public let cpuTemp: Double?
+        public let gpuTemp: Double?
+        public let fanSpeed: Int?
+        public let fanCount: Int?
+        public let systemPower: Double?
+    }
+    public struct Battery: Decodable, Sendable {
+        public let health: String?
+        public let cycleCount: Int?
+        public let capacity: Int?
+    }
+    public struct Device: Decodable, Sendable {
+        public let name: String
+        public let connected: Bool
+        public let battery: String?
+    }
+
     public let uptime: String?
     public let healthScore: Int?
     public let healthScoreMsg: String?
     public let topProcesses: [Process]?
+    public let thermal: Thermal?
+    public let batteries: [Battery]?
+    public let bluetooth: [Device]?
 }
 
 public enum ScanStatus: String, Decodable, Sendable {

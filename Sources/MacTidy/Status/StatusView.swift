@@ -1,0 +1,43 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import SwiftUI
+import TidyCore
+
+/// The whole Mac on one screen: readings on top, the apps behind them below.
+struct StatusView: View {
+    @Environment(LiveModel.self) private var live
+    let model: StatusModel
+    let startup: StartupModel
+    let processes: ProcessesModel
+    let open: (Page) -> Void
+    @State private var search = ""
+
+    var body: some View {
+        VStack(spacing: 12) {
+            if let error = model.error { ErrorBanner(message: error) }
+            OverviewTiles(status: model.status, brokenStartupItems: startup.items.count(where: \.isProgramMissing),
+                          newStartupItems: startup.newLabels.count, open: open)
+            AppUsageList(model: processes, search: search, startup: startup.items)
+        }
+        .padding([.horizontal, .bottom], 16)
+        .padding(.top, 4)
+        // Nothing scrolls under the toolbar here, so it needs no band of its own.
+        .toolbarBackground(.hidden, for: .windowToolbar)
+        .searchable(text: $search, prompt: "Search apps")
+        .navigationSubtitle(subtitle)
+        .refreshCommand(String(localized: "Check Again"), isEnabled: !model.isLoading) { Task { await model.refresh() } }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in Task { await startup.load() } }
+        .onAppear { live.showsDetails = true }
+        .onDisappear { live.showsDetails = false }
+        .task { await processes.watch() }
+        .task {
+            await startup.load()
+            // Each check costs seconds of CPU time, so coming back reuses the last one.
+            if model.status == nil { await model.refresh() }
+        }
+    }
+
+    private var subtitle: String {
+        let version = ProcessInfo.processInfo.operatingSystemVersion
+        return "macOS \(version.majorVersion).\(version.minorVersion)"
+    }
+}

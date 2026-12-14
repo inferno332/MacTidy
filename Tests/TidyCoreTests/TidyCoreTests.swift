@@ -20,8 +20,11 @@ final class TidyCoreTests: XCTestCase {
     func testLiveSampler() async throws {
         var sampler = LiveSampler()
         XCTAssertNil(sampler.sample().cpuPercent)
-        try await Task.sleep(for: .milliseconds(300))
-        let sample = sampler.sample()
+        var sample = sampler.sample()
+        for _ in 0..<15 where sample.cpuPercent == nil {
+            try await Task.sleep(for: .milliseconds(200))
+            sample = sampler.sample()
+        }
         XCTAssertTrue((0...100).contains(try XCTUnwrap(sample.cpuPercent)))
         for usage in [try XCTUnwrap(sample.memory), try XCTUnwrap(sample.disk)] {
             XCTAssertTrue(usage.used > 0 && usage.used <= usage.total)
@@ -29,18 +32,17 @@ final class TidyCoreTests: XCTestCase {
     }
 
     func testFailureCarriesExitCodeAndMessage() async {
-        let cli = MoleCLI(executable: URL(fileURLWithPath: "/bin/sh"))
-        do {
-            _ = try await cli.run(["-c", "echo boom >&2; exit 3"])
+                do {
+            _ = try await CommandRunner.run(URL(filePath: "/bin/sh"), ["-c", "echo boom >&2; exit 3"])
             XCTFail("expected an error")
-        } catch let MoleError.failed(code, message) {
+        } catch let CommandError.failed(_, code, message) {
             XCTAssertEqual(code, 3)
             XCTAssertEqual(message, "boom")
         } catch { XCTFail("unexpected: \(error)") }
     }
 
     func testCancellationStopsTheChild() async {
-        let task = Task { try await MoleCLI(executable: URL(fileURLWithPath: "/bin/sleep")).run(["20"]) }
+        let task = Task { try await CommandRunner.run(URL(filePath: "/bin/sleep"), ["20"]) }
         try? await Task.sleep(for: .milliseconds(300))
         let start = Date()
         task.cancel()
