@@ -4,29 +4,25 @@ import SwiftUI
 import TidyCore
 
 struct MenuBarView: View {
+    @Environment(LiveModel.self) private var live
     @Environment(ToolsModel.self) private var tools
-    @Environment(\.openWindow) private var openWindow
-    @State private var top: [ProcessGroup] = []
+    @Environment(CaptureModel.self) private var capture
+    let close: () -> Void
+    /// Follows the processes for as long as the panel is open.
+    @State private var processes = ProcessesModel(scope: .panel)
+    @State private var ejectError: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            MetricCards()
-            if !top.isEmpty {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Using the most CPU").font(.headline)
-                    ForEach(top) { process in
-                        HStack(spacing: 8) {
-                            AppIcon(url: process.appURL, fallback: "gearshape", size: 18)
-                            Text(process.name).lineLimit(1)
-                            Spacer()
-                            Text("\(Int(process.cpu.rounded()))%").monospacedDigit().foregroundStyle(.secondary)
-                        }
-                    }
-                }
-                .card()
+            if let advice = live.advice().first {
+                AdviceRow(item: advice, open: open)
+                Divider()
             }
+            if let summary = capture.summary { Label(summary, systemImage: "record.circle").foregroundStyle(.orange).lineLimit(2) }
+            MetricCards(open: open)
+            TopProcessesCard(model: processes)
             HStack {
-                Label(tools.awake.isOn ? "Keeping Mac awake" : "Keep Mac Awake", systemImage: "cup.and.saucer")
+                Label(tools.awake.isOn ? tools.awake.status : String(localized: "Keep Mac Awake"), systemImage: "cup.and.saucer")
                 Spacer()
                 AwakeMenu(awake: tools.awake)
             }
@@ -34,28 +30,62 @@ struct MenuBarView: View {
                 HStack {
                     Label(volume.name, systemImage: "externaldrive").lineLimit(1)
                     Spacer()
-                    Button("Eject") { Task { await tools.eject(volume) } }.disabled(tools.ejecting != nil)
+                    Button("Eject") { eject(volume) }.disabled(tools.ejecting != nil)
                 }
             }
+            LastCleanUpRow { open(.clean) }
+            if let message = ejectError ?? tools.awake.error { ErrorBanner(message: message) }
             Divider()
             HStack {
-                Button("Open MacTidy", action: showWindow)
-                Button("Clean Screen") { CleanScreen.shared.start() }
+                Button("Open MacTidy") { open(nil) }
+                Button("Clean Screen") { close(); CleanScreen.shared.start() }
                 Spacer()
+                Button("Settings", systemImage: "gearshape") { close(); PageRequest.shared.showSettings() }
+                    .labelStyle(.iconOnly).help("Settings")
                 Button("Quit") { NSApp.terminate(nil) }
             }
         }
         .padding(16)
         .frame(width: 380)
         .fixedSize(horizontal: false, vertical: true)
+        .task { tools.refresh() }
         .task {
-            tools.refresh()
-            top = Array(ProcessGroup.build((try? await ProcessList.current()) ?? []).sorted { $0.cpu > $1.cpu }.prefix(4))
+            processes.onRead = live.track
+            await processes.watch()
         }
     }
 
-    private func showWindow() {
-        openWindow(id: "main")
-        NSApp.activate()
+    /// The model keeps one error for all tools, so take it right after this eject.
+    private func eject(_ volume: ToolsModel.Volume) {
+        Task {
+            await tools.eject(volume)
+            ejectError = tools.error
+        }
+    }
+
+    private func open(_ page: Page?) {
+        close()
+        PageRequest.shared.show(page)
+    }
+}
+
+/// The last thing MacTidy moved to the Trash, and the way to more.
+private struct LastCleanUpRow: View {
+    @Environment(HistoryStore.self) private var history
+    let open: () -> Void
+
+    var body: some View {
+        HStack {
+            Label {
+                if let last = history.batches.first(where: { $0.size > 0 }) {
+                    Text("\(bytes(last.size)) moved to the Trash \(last.date.formatted(.relative(presentation: .named)))").help(last.title)
+                } else {
+                    Text("Nothing cleaned up yet")
+                }
+            } icon: { Image(systemName: "sparkles") }
+            .lineLimit(1)
+            Spacer()
+            Button("Clean Up", action: open)
+        }
     }
 }

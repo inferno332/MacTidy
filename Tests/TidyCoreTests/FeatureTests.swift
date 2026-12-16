@@ -66,6 +66,14 @@ struct ProcessTests {
         #expect(list.map(\.canStop) == [true, false])
     }
 
+    @Test func letsTheUserQuitAppleApps() {
+        func process(_ path: String) -> RunningProcess { .init(pid: 999_999, owner: getuid(), cpu: 0, memory: 0, path: path) }
+        #expect(process("/System/Applications/Calculator.app/Contents/MacOS/Calculator").canStop)
+        #expect(process("/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app/Contents/MacOS/Safari").canStop)
+        #expect(!process("/System/Library/CoreServices/Finder.app/Contents/MacOS/Finder").canStop)
+        #expect(!process("/System/Applications/Calculator.app/Contents/Resources/helper").canStop)
+    }
+
     @Test func refusesSystemAndForeignProcesses() {
         let system = RunningProcess(pid: 999_999, owner: getuid(), cpu: 0, memory: 0, path: "/System/Library/x")
         let foreign = RunningProcess(pid: 999_999, owner: getuid() + 1, cpu: 0, memory: 0, path: "/opt/x")
@@ -99,8 +107,8 @@ struct NetworkToolTests {
 
     @Test func readsOnlyTheLastTrafficBlock() {
         let text = ",bytes_in,bytes_out,\nold.1,999,999,\n,bytes_in,bytes_out,\nCode Helper.2,5,0,\nCode Helper.3,5,1,\nidle.4,0,0,\nv1.2.5,1,1,\n"
-        #expect(AppTraffic.parse(text) == [
-            .init(name: "Code Helper", received: 10, sent: 1), .init(name: "v1.2", received: 1, sent: 1),
+        #expect(ProcessTraffic.parse(text) == [
+            .init(pid: 2, received: 5, sent: 0), .init(pid: 3, received: 5, sent: 1), .init(pid: 5, received: 1, sent: 1),
         ])
     }
 }
@@ -121,8 +129,26 @@ struct HealthAdviceTests {
     @Test func reportsEachProblemOnce() {
         let advice = HealthAdvice.evaluate(
             disk: .init(used: 95, total: 100), details: details(pressure: .warning, swap: 9, days: 20), batteryCapacity: 70, brokenStartupItems: 2)
-        #expect(advice == [.diskAlmostFull(free: 5), .memoryPressure(isCritical: false), .wornBattery(capacity: 70),
+        #expect(advice == [.diskAlmostFull(free: 5), .memoryPressure(isCritical: false, swapUsed: 9), .wornBattery(capacity: 70),
                            .brokenStartupItems(count: 2), .longUptime(days: 20)])
+    }
+
+    @Test func swapAloneIsNotAProblem() {
+        let advice = HealthAdvice.evaluate(
+            disk: nil, details: details(pressure: .normal, swap: 9, days: 2), batteryCapacity: nil, brokenStartupItems: 0)
+        #expect(advice.isEmpty)
+    }
+
+    @Test func diskIsLowOnlyBelowBothLimits() {
+        let gigabyte: Int64 = 1_000_000_000
+        func usage(free: Int64, of total: Int64) -> LiveMetrics.Usage { .init(used: total - free, total: total) }
+        // 390 GB is under 10% of 4 TB, yet plenty.
+        #expect(!HealthAdvice.isAlmostFull(usage(free: 390 * gigabyte, of: 4_000 * gigabyte)))
+        #expect(HealthAdvice.isAlmostFull(usage(free: 20 * gigabyte, of: 256 * gigabyte)))
+        // 30 GB of 256 GB is 11.7%: over the percentage limit.
+        #expect(!HealthAdvice.isAlmostFull(usage(free: 30 * gigabyte, of: 256 * gigabyte)))
+        #expect(!HealthAdvice.isAlmostFull(usage(free: 25 * gigabyte, of: 200 * gigabyte)))
+        #expect(HealthAdvice.isAlmostFull(usage(free: 19 * gigabyte, of: 200 * gigabyte)))
     }
 }
 
@@ -167,6 +193,19 @@ struct ProcessGroupTests {
         #expect(editor.main.pid == 30)
         #expect(groups.first { $0.name == "agent" }?.count == 2)
         #expect(groups.count == 2)
+    }
+
+    @Test func openedGroupHasOneRowPerProcess() throws {
+        let app = "/Applications/Editor.app/Contents/"
+        let editor = try #require(ProcessGroup.build([
+            process(20, app + "Frameworks/Helper.app/Contents/MacOS/Helper", memory: 5),
+            process(30, app + "MacOS/Editor", memory: 10),
+            process(40, "/bin/zsh", parent: 30, memory: 2),
+        ]).first)
+        let rows = editor.memberRows
+        #expect(rows.map(\.main.pid) == [30, 20, 40])
+        #expect(Set(rows.map(\.id)).count == 3)
+        #expect(rows.map(\.name) == ["Editor", "Helper", "zsh"])
     }
 
     @Test func survivesParentLoops() {
@@ -223,6 +262,15 @@ struct LargeFileTests {
             .init(section: "Developer tools", path: "/Users/a/Library/Caches/D/x", size: 1),
         ])
         #expect(Set(items.map(\.category)) == [.browser, .developer])
+    }
+
+    @Test(arguments: [
+        ("Cloud & Office", CleanCategory.appCache), ("App leftovers", .orphan), ("Virtualization", .developer),
+        ("Apple Silicon updates", .system), ("Device backups & firmware", .system), ("Something new", .other),
+    ])
+    func knownSectionsHaveAGroup(section: String, category: CleanCategory) {
+        let items = CleanScanner(home: "/u").caches(from: [.init(section: section, path: "/u/Library/Caches/a/b", size: 1)])
+        #expect(items.map(\.category) == [category])
     }
 }
 
@@ -287,7 +335,67 @@ struct AppJobTests {
         let app = InstalledApp(url: URL(filePath: "/Applications/Editor.app"), name: "Editor", bundleID: "org.example.editor", version: "1",
                                build: "1", feedURL: nil, isAppStore: false, lastUsed: nil)
         let found = await AppCatalog(folders: [], library: root).leftovers(of: app, installed: [app])
-        #expect(found.map { ($0.path as NSString).lastPathComponent } == ["helper.plist"])
-        #expect(found.first?.isCertain == true)
+        #expect(found.items.map { ($0.path as NSString).lastPathComponent } == ["helper.plist"])
+        #expect(found.items.first?.isCertain == true)
     }
+}
+
+struct ProcessCPUTests {
+    private let start = ContinuousClock.now
+    private func process(_ pid: Int32 = 5, busy: UInt64?, started: UInt64 = 1, cpu: Double = 7) -> RunningProcess {
+        .init(pid: pid, owner: getuid(), cpu: cpu, memory: 1, path: "/bin/x", cpuTime: busy, started: started)
+    }
+
+    @Test func dividesUsedTimeByElapsedTime() {
+        var sampler = ProcessCPU()
+        #expect(sampler.apply(to: [process(busy: 0)], now: start)[0].cpu == 7)
+        let live = sampler.apply(to: [process(busy: 1_500_000_000)], now: start + .seconds(2))[0]
+        #expect(abs(live.cpu - 75) < 0.001)
+    }
+
+    @Test func keepsThePsValueWhenItCannotMeasure() {
+        var sampler = ProcessCPU()
+        _ = sampler.apply(to: [process(busy: 0), process(6, busy: 0)], now: start)
+        let next = sampler.apply(to: [process(busy: 10, started: 2), process(6, busy: nil), process(7, busy: 5)], now: start + .seconds(2))
+        // A new program under the same number, another user's process, a process not seen before.
+        #expect(next.map(\.cpu) == [7, 7, 7])
+        // After a long pause the difference covers time nobody watched.
+        let later = sampler.apply(to: [process(busy: 9_000_000_000, started: 2)], now: start + .seconds(600))
+        #expect(later[0].cpu == 7)
+    }
+
+    /// Catches a missing or doubled mach timebase conversion, which is off by a factor of about 40 on Apple silicon.
+    @Test func ownBusyLoopReadsAsAboutOneCore() throws {
+        func busyNanoseconds() throws -> UInt64 { ProcessCPU.nanoseconds(try #require(ProcessList.usage(of: getpid()))) }
+        let before = try busyNanoseconds(), clock = ContinuousClock(), begin = clock.now
+        var sum = 0.0
+        while begin.duration(to: .now) < .milliseconds(400) { for number in 1...1_000 { sum += Double(number).squareRoot() } }
+        let used = Double(try busyNanoseconds() - before) / 1e9
+        let elapsed = begin.duration(to: .now) / .seconds(1)
+        #expect(sum > 0)
+        // One thread spinning uses about one core; other tests running at once may add some.
+        #expect((0.4...4).contains(used / elapsed), "\(used) s of processor time in \(elapsed) s")
+    }
+}
+
+struct WaitForExitTests {
+    private let process = RunningProcess(pid: 99_999, owner: getuid(), cpu: 0, memory: 1, path: "/bin/x")
+
+    @Test func returnsAsSoonAsTheProcessIsGone() async {
+        let polls = Polls()
+        let hasEnded = await ProcessList.waitForExit(process, timeout: .seconds(5)) { _ in polls.next() < 3 }
+        #expect(hasEnded)
+    }
+
+    @Test func givesUpWhenItStaysOpen() async {
+        let start = ContinuousClock.now
+        let hasEnded = await ProcessList.waitForExit(process, timeout: .milliseconds(300)) { _ in true }
+        #expect(!hasEnded)
+        #expect(start.duration(to: .now) < .seconds(3))
+    }
+}
+
+private final class Polls: @unchecked Sendable {
+    private var count = 0
+    func next() -> Int { count += 1; return count }
 }

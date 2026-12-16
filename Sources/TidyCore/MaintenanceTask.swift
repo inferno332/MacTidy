@@ -27,9 +27,24 @@ public enum MaintenanceTask: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    public func run() async throws {
+    /// The part that needs an administrator. MacTidy never runs it; the user can copy it into Terminal.
+    public var adminCommand: String? { self == .dns ? "sudo killall -HUP mDNSResponder" : nil }
+
+    public enum Result: Equatable, Sendable { case done, wasNotRunning }
+
+    /// These interrupt what the user is doing, so they ask first.
+    public var needsConfirmation: Bool { [.finder, .clipboard, .controlCenter, .dock].contains(self) }
+
+    /// `killall` exits with 1 when the service is not running. That is not
+    /// a failure: there was nothing to restart.
+    public func run(using runner: (URL, [String]) async throws -> Data = { try await CommandRunner.run($0, $1) }) async throws -> Result {
         for command in commands {
-            _ = try await CommandRunner.run(URL(filePath: command.tool), command.arguments)
+            do {
+                _ = try await runner(URL(filePath: command.tool), command.arguments)
+            } catch CommandError.failed(_, _, let message) where command.tool.hasSuffix("/killall") && message.contains("No matching processes") {
+                return .wasNotRunning
+            }
         }
+        return .done
     }
 }

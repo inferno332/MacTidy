@@ -8,6 +8,14 @@ struct TrashBar: View {
     let size: Int64
     let isWorking: Bool
     let question: String
+    /// Added to the confirmation.
+    var warning: String?
+    /// Free space now. Adds what it grows to once the Trash is empty.
+    var freeSpace: Int64?
+    /// Open apps that are asked to quit before their files move.
+    var quitting: [String] = []
+    /// Lets the user look at, and drop, what is selected before moving it.
+    var review: (() -> Void)?
     let action: () async -> Void
     @State private var isConfirming = false
 
@@ -18,6 +26,7 @@ struct TrashBar: View {
                 .foregroundStyle(count == 0 ? .secondary : .primary)
             Spacer()
             if isWorking { ProgressView().controlSize(.small) }
+            if let review { Button("Review…", action: review).disabled(count == 0) }
             Button("Move to Trash…", systemImage: "trash") { isConfirming = true }
                 .buttonStyle(.borderedProminent)
                 .help("Review, then move the selected items to the Trash (⌘⌫)")
@@ -30,10 +39,24 @@ struct TrashBar: View {
             isConfirming = true
         })
         .confirmationDialog(question, isPresented: $isConfirming) {
-            Button("Move \(count) Items to Trash", role: .destructive) { Task { await action() } }
+            Button(confirmTitle, role: .destructive) { Task { await action() } }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("\(bytes(size)) in total. You can restore them in History until you empty the Trash.")
+            Text(message)
         }
+    }
+
+    private var confirmTitle: LocalizedStringKey {
+        quitting.isEmpty ? "Move \(count) Items to Trash" : "Quit and Move \(count) Items to Trash"
+    }
+
+    private var message: String {
+        var lines = [String(localized: "\(bytes(size)) in total. You can restore them in History until you empty the Trash.")]
+        if let freeSpace { lines.append(String(localized: "About \(bytes(freeSpace + size)) will be free after you empty the Trash.")) }
+        if let warning { lines.insert(warning, at: 0) }
+        if !quitting.isEmpty {
+            lines.insert(String(localized: "Open apps are asked to quit first, and may ask you to save changes: \(quitting.formatted(.list(type: .and)))."), at: 0)
+        }
+        return lines.joined(separator: "\n")
     }
 }

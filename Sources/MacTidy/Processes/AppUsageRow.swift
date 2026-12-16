@@ -1,0 +1,76 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import AppKit
+import SwiftUI
+import TidyCore
+
+/// One app or process. A group with helpers has a chevron that shows them.
+struct AppUsageRow: View {
+    static let memoryWidth: CGFloat = 80, cpuWidth: CGFloat = 130, pidWidth: CGFloat = 60, menuWidth: CGFloat = 24
+    let group: ProcessGroup
+    let startup: [StartupItem]
+    /// Nil for a process shown inside its group: it has nothing to expand.
+    var isExpanded: Binding<Bool>?
+    var isMember = false
+    /// Nil for a single process, which cannot be pinned.
+    var pin: ProcessMenu.Pin?
+    /// True means force.
+    let stop: (Bool) -> Void
+    @State private var isHovered = false
+    @State private var showsReason = false
+
+    var body: some View {
+        HStack(spacing: 12) {
+            HStack(spacing: 10) {
+                chevron
+                AppIcon(url: group.appURL, fallback: "gearshape", size: 22)
+                Text(group.name).fontWeight(.medium).lineLimit(1)
+                if pin?.isPinned == true { Image(systemName: "pin.fill").font(.caption2).foregroundStyle(.secondary).accessibilityLabel("Pinned") }
+                if group.count > 1 { Text("\(group.count)").font(.caption).foregroundStyle(.secondary).help("\(group.count) processes").accessibilityLabel("\(group.count) processes") }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(shortMemory(group.memory))
+                .frame(width: Self.memoryWidth, alignment: .trailing)
+            HStack(spacing: 8) {
+                Spacer(minLength: 0)
+                // Close to its number, so it does not read as memory.
+                FillBar(value: group.cpu / 100, color: isBusy ? .red : .blue, height: 5).frame(width: 48)
+                Text(group.cpu.formatted(.number.precision(.fractionLength(1))))
+                    .fontWeight(isBusy ? .semibold : .regular).frame(width: 44, alignment: .trailing)
+            }
+            .frame(width: Self.cpuWidth)
+            Text("\(group.main.pid, format: .number.grouping(.never))").foregroundStyle(.secondary)
+                .frame(width: Self.pidWidth, alignment: .trailing)
+            Menu { menu } label: { Image(systemName: "ellipsis").frame(width: Self.menuWidth, height: 28).contentShape(.rect) }
+                .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
+                .frame(width: Self.menuWidth)
+                .accessibilityLabel("Actions for \(group.name)")
+                .popover(isPresented: $showsReason, arrowEdge: .leading) { ProcessReason(group: group, startup: startup) }
+        }
+        .monospacedDigit()
+        .padding(.leading, isMember ? 38 : 14).padding(.trailing, 14).frame(height: 34)
+        .background(.primary.opacity(isHovered ? 0.06 : 0))
+        .contentShape(.rect)
+        .onHover { isHovered = $0 }
+        .contextMenu { menu }
+        .accessibilityElement(children: .contain)
+    }
+
+    @ViewBuilder private var chevron: some View {
+        if let isExpanded, group.count > 1 {
+            Button { isExpanded.wrappedValue.toggle() } label: {
+                Image(systemName: "chevron.right").font(.caption.weight(.semibold))
+                    .rotationEffect(.degrees(isExpanded.wrappedValue ? 90 : 0)).frame(width: 14).contentShape(.rect)
+            }
+            .buttonStyle(.plain).foregroundStyle(.secondary)
+            .accessibilityLabel(isExpanded.wrappedValue ? "Hide processes" : "Show processes")
+        } else {
+            Color.clear.frame(width: 14, height: 1)
+        }
+    }
+
+    private var isBusy: Bool { group.cpu >= 100 }
+
+    private var menu: some View {
+        ProcessMenu(group: group, pin: pin, showReason: { showsReason = true }, stop: stop)
+    }
+}

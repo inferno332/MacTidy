@@ -65,6 +65,11 @@ struct PageStart<Actions: View>: View {
     }
 }
 
+extension View {
+    /// The main button of a start page: highlighted, and Return presses it.
+    func startAction() -> some View { buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction) }
+}
+
 /// What a page shows while it works.
 struct PageProgress: View {
     let page: Page
@@ -85,7 +90,7 @@ struct PageProgress: View {
             }
             .frame(width: 128, height: 128)
             Text(message).foregroundStyle(.secondary)
-            if let cancel { Button("Stop", action: cancel) }
+            if let cancel { Button("Stop", action: cancel).keyboardShortcut(.cancelAction) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear { isTurning = true }

@@ -22,6 +22,7 @@ public struct LiveMetrics: Equatable, Sendable {
         public let total: Int64
         /// Part of the free space that macOS still has to clear, such as old snapshots.
         public var purgeable: Int64 = 0
+        public var free: Int64 { total - used }
         public var percent: Double { total > 0 ? Double(used) / Double(total) * 100 : 0 }
     }
     /// Nil on the first sample: CPU load is a difference between two samples.
@@ -53,9 +54,13 @@ public struct LiveSampler {
 
     public init() {}
 
-    /// Only CPU and memory: all the menu bar text needs.
-    public mutating func sampleBasics() -> LiveMetrics {
-        LiveMetrics(cpuPercent: cpu(), memory: memory(), disk: nil, gpuPercent: nil, network: nil, battery: nil)
+    /// Only what the menu bar shows. CPU always runs: its load is a difference between samples.
+    public mutating func sample(for metrics: [MenuBarMetric]) -> LiveMetrics {
+        LiveMetrics(cpuPercent: cpu(), memory: metrics.contains(.memory) ? memory() : nil,
+                    disk: metrics.contains(.disk) ? diskUsage() : nil,
+                    gpuPercent: metrics.contains(.gpu) ? gpu() : nil,
+                    network: metrics.contains(.network) ? network() : nil,
+                    battery: metrics.contains(.battery) ? battery() : nil)
     }
 
     public mutating func sample() -> LiveMetrics {

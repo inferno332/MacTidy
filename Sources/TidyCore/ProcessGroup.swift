@@ -44,4 +44,13 @@ public struct ProcessGroup: Identifiable, Equatable, Sendable {
                 launcher: main.parent > 1 ? byID[main.parent]?.name : nil, members: members.map(\.0))
         }
     }
+
+    /// One row per process, largest first, for showing a group opened up.
+    /// Each has its own id: rows that share one would vanish from a list.
+    public var memberRows: [ProcessGroup] {
+        members.sorted { $0.memory > $1.memory }.map { process in
+            ProcessGroup(id: "\(id)/\(process.pid)", name: process.name, appURL: process.appURL, cpu: process.cpu,
+                         memory: process.memory, count: 1, main: process, launcher: nil, members: [process])
+        }
+    }
 }

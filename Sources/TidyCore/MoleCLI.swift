@@ -32,6 +32,14 @@ public struct MoleCLI: Sendable {
         throw MoleError.notInstalled
     }
 
+    public static var isInstalled: Bool { (try? locate()) != nil }
+
+    /// The version number from the first line of `mo --version`.
+    public func version() async throws -> String {
+        let text = String(decoding: try await run(["--version"]), as: UTF8.self)
+        return text.firstMatch(of: /\d+(\.\d+)+/).map { String($0.0) } ?? text.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     public func status() async throws -> SystemStatus {
         try MoleJSON.decode(SystemStatus.self, from: await run(["status", "--json"]))
     }
@@ -40,14 +48,16 @@ public struct MoleCLI: Sendable {
         try MoleJSON.decode(DiskReport.self, from: await run(["analyze", "--json", folder.path]))
     }
 
-    public func cleanPreview() async throws -> [PreviewEntry] {
+    public func cleanPreview() async throws -> CleanPreview {
         let started = Date.now
-        _ = try await run(["clean", "--dry-run"])
+        let output = try await run(["clean", "--dry-run"])
         // Mole writes the list to a fixed file. Reject one left by an earlier run.
         let modified = try? FileManager.default
             .attributesOfItem(atPath: previewFile.path)[.modificationDate] as? Date
         guard let modified, modified >= started.addingTimeInterval(-1) else { throw MoleError.previewMissing }
-        return MolePreview.parseCleanList(try String(contentsOf: previewFile, encoding: .utf8))
+        return CleanPreview(
+            entries: MolePreview.parseCleanList(try String(contentsOf: previewFile, encoding: .utf8)),
+            managed: MolePreview.parseManaged(String(decoding: output, as: UTF8.self), home: URL.homeDirectory.path))
     }
 
     public func purgePreview() async throws -> [PreviewEntry] {

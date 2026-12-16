@@ -28,13 +28,12 @@ public struct UninstallPlan: Equatable, Sendable {
         self.chosen = chosen
     }
 
-    /// Moving the files of an open app can lose its unsaved work.
-    public var removable: [Entry] { entries.filter { !$0.isRunning } }
-    public var skipped: [Entry] { entries.filter(\.isRunning) }
-    public var count: Int { removable.count + expectedData.count }
-    public var size: Int64 { (removable.map(\.size) + expectedData.map(\.size)).reduce(0, +) }
+    /// Open apps are asked to quit first. Those that do not quit stay, with their data.
+    public var running: [Entry] { entries.filter(\.isRunning) }
+    public var count: Int { entries.count + expectedData.count }
+    public var size: Int64 { (entries.map(\.size) + expectedData.map(\.size)).reduce(0, +) }
 
-    private var expectedData: [Leftover] { data(afterMoving: Set(removable.map(\.id))).flatMap(\.items) }
+    private var expectedData: [Leftover] { data(afterMoving: Set(entries.map(\.id))).flatMap(\.items) }
 
     /// The data to move once the apps in `moved` are gone. Data that an app
     /// still in place also uses is kept, and no path is listed twice.

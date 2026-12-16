@@ -45,21 +45,35 @@ public enum ScanStatus: String, Decodable, Sendable {
 
 /// Output of `mo analyze --json <path>`.
 public struct DiskReport: Decodable, Sendable {
-    public struct Entry: Decodable, Sendable, Identifiable {
+    public struct Entry: Decodable, Equatable, Sendable, Identifiable {
         public let name: String
         public let path: String
         public let size: Int64
         public let isDir: Bool
         public let scanStatus: ScanStatus?
         public var id: String { path }
+
+        private enum CodingKeys: CodingKey { case name, path, size, isDir, scanStatus }
+
+        public init(from decoder: any Decoder) throws {
+            let values = try decoder.container(keyedBy: CodingKeys.self)
+            name = try values.decode(String.self, forKey: .name)
+            path = try values.decode(String.self, forKey: .path)
+            size = try values.decode(Int64.self, forKey: .size)
+            // The list of large files names no folders.
+            isDir = try values.decodeIfPresent(Bool.self, forKey: .isDir) ?? false
+            scanStatus = try values.decodeIfPresent(ScanStatus.self, forKey: .scanStatus)
+        }
     }
 
     public let path: String
     public let entries: [Entry]?
+    public let largeFiles: [Entry]?
     public let totalSize: Int64
     public let scanStatus: ScanStatus?
 
     public var entriesBySize: [Entry] { (entries ?? []).sorted { $0.size > $1.size } }
+    public var largeFilesBySize: [Entry] { (largeFiles ?? []).sorted { $0.size > $1.size } }
 }
 
 public enum MoleJSON {

@@ -2,7 +2,7 @@
 import SwiftUI
 import TidyCore
 
-/// The verdict and what to do about it. The rings show the three things that
+/// The verdict. A click lists every reason and what to do about it. The rings show the three things that
 /// fill up: processor, memory and disk.
 struct ConditionTile: View {
     let uptime: TimeInterval?
@@ -13,6 +13,15 @@ struct ConditionTile: View {
     let open: (Page) -> Void
 
     var body: some View {
+        TileButton(title: headline) {
+            tile
+        } details: {
+            if advice.isEmpty { Text("Nothing needs your attention.").foregroundStyle(.secondary) }
+            ForEach(advice, id: \.self) { AdviceRow(item: $0, open: open) }
+        }
+    }
+
+    private var tile: some View {
         HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 6) {
@@ -21,22 +30,11 @@ struct ConditionTile: View {
                     Text("Condition").fontWeight(.semibold).foregroundStyle(.secondary)
                 }
                 .font(.callout).frame(height: 20)
-                Text(headline).font(.system(size: 26, weight: .bold, design: .rounded)).padding(.top, 8)
+                Text(headline).font(.system(size: 26, weight: .bold, design: .rounded))
+                    .lineLimit(advice.isEmpty ? 2 : 1).minimumScaleFactor(0.7).padding(.top, 8)
                 VStack(alignment: .leading, spacing: 2) {
-                    ForEach(advice.prefix(2), id: \.self) { item in
-                        if let page = item.page {
-                            Button { open(page) } label: {
-                                HStack(spacing: 3) {
-                                    Text(item.title)
-                                    Image(systemName: "chevron.forward").font(.caption2)
-                                }
-                            }
-                            .buttonStyle(.plain)
-                            .help("\(item.message) Click to open \(page.title).")
-                        } else {
-                            Text(item.title).help(item.message)
-                        }
-                    }
+                    ForEach(advice.prefix(2), id: \.self) { Text($0.title).help($0.message) }
+                    if advice.count > 2 { Text("and \(advice.count - 2) more").foregroundStyle(.secondary) }
                 }
                 .padding(.top, 4)
                 Spacer(minLength: 4)
@@ -65,7 +63,7 @@ struct ConditionTile: View {
     private var footnote: String {
         guard let uptime else { return Self.chip }
         let hours = Int(uptime / 3600)
-        return Self.chip + " · " + (hours >= 24 ? String(localized: "up \(hours / 24) days") : String(localized: "up \(hours) hr"))
+        return Self.chip + " · " + (hours >= 48 ? String(localized: "up \(hours / 24) d \(hours % 24) hr") : String(localized: "up \(hours) hr"))
     }
 
     private static let chip: String = {

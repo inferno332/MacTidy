@@ -6,25 +6,35 @@ struct StartupView: View {
     @Environment(HistoryStore.self) private var history
     let model: StartupModel
     @State private var pending: StartupItem?
+    @State private var query = ""
+    @State private var filter = Filter.all
+
+    private enum Filter: CaseIterable {
+        case all, on, new, broken
+        var title: String {
+            switch self {
+            case .all: String(localized: "All")
+            case .on: String(localized: "On")
+            case .new: String(localized: "New")
+            case .broken: String(localized: "Broken")
+            }
+        }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
             if let error = model.error { ErrorBanner(message: error).padding(20) }
             List {
                 Section("Run in the background at login") {
-                    ForEach(model.items.filter(\.canToggle)) { item in
-                        StartupRow(item: item, isChanging: model.changing == item.id, isNew: model.newLabels.contains(item.label),
-                                   remove: item.scope == .user ? { pending = item } : nil) { Task { await model.toggle(item) } }
-                    }
+                    StartupGroupList(items: shown.filter(\.canToggle), model: model, pending: $pending)
                 }
                 Section {
-                    ForEach(model.items.filter { !$0.canToggle }) { item in
-                        StartupRow(item: item, isChanging: false, isNew: model.newLabels.contains(item.label), toggle: {})
-                    }
+                    StartupGroupList(items: shown.filter { !$0.canToggle }, model: model, pending: $pending)
                 } header: {
-                    Text("System services")
+                    Text("System services and security software")
                 } footer: {
-                    Text("View only. Changing these needs administrator rights.").font(.callout).foregroundStyle(.secondary)
+                    Text("View only. System services need administrator rights. Security software is left to its vendor.")
+                        .font(.callout).foregroundStyle(.secondary)
                 }
                 Section("Apps opened at login") {
                     LabeledContent {
@@ -37,6 +47,13 @@ struct StartupView: View {
             }
             .disabled(model.changing != nil)
         }
+        .searchable(text: $query, prompt: "Search startup items")
+        .toolbar {
+            Picker("Show", selection: $filter) {
+                ForEach(Filter.allCases, id: \.self) { Text($0.title) }
+            }
+            .pickerStyle(.menu)
+        }
         .navigationSubtitle("\(model.items.count { $0.isEnabled }) items on")
         .refreshCommand(String(localized: "Refresh"), isEnabled: !model.isLoading) { Task { await model.show() } }
         .task { await model.show() }
@@ -46,6 +63,19 @@ struct StartupView: View {
             Button("Cancel", role: .cancel) {}
         } message: { item in
             Text("The program \(item.program) is no longer on this Mac. You can restore the item in History.")
+        }
+    }
+
+    private var shown: [StartupItem] {
+        model.items.filter { (query.isEmpty || $0.matches(query)) && passes($0) }
+    }
+
+    private func passes(_ item: StartupItem) -> Bool {
+        switch filter {
+        case .all: true
+        case .on: item.isEnabled
+        case .new: model.newLabels.contains(item.label)
+        case .broken: item.isProgramMissing || model.runtimes[item.id]?.failureCode != nil
         }
     }
 

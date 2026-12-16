@@ -7,14 +7,14 @@ import TidyCore
 struct ProcessReason: View {
     let group: ProcessGroup
     let startup: [StartupItem]
+    /// Read when the popover opens, never for the list.
+    @State private var details: ProcessDetails?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(group.name).font(.headline)
             Text(reason).fixedSize(horizontal: false, vertical: true)
-            if let date = NSRunningApplication(processIdentifier: group.main.pid)?.launchDate {
-                Text("Open since \(date, format: .dateTime.weekday().day().month().hour().minute())").foregroundStyle(.secondary)
-            }
+            if let details { ProcessFacts(details: details) }
             if group.count > 1 {
                 Divider()
                 Grid(alignment: .leading, verticalSpacing: 4) {
@@ -32,6 +32,12 @@ struct ProcessReason: View {
         }
         .padding(16)
         .frame(width: 340, alignment: .leading)
+        .task {
+            let pid = group.main.pid
+            details = await Task.detached { ProcessDetails.read(pid: pid) }.value
+            // The slower reading follows, so the rest shows at once.
+            if let ports = await ListeningPorts.read()[pid] { details?.setPorts(ports) }
+        }
     }
 
     private var reason: String {

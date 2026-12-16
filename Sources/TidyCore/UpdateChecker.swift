@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
 
-public struct AppUpdate: Identifiable, Equatable, Sendable {
-    public enum Source: Equatable, Sendable {
+public struct AppUpdate: Identifiable, Equatable, Sendable, Codable {
+    public enum Source: Equatable, Sendable, Codable {
         case homebrew(name: String, isCask: Bool)
         case appStore(page: URL)
         case sparkle(app: URL)
+        /// An Electron app that checks its own releases. MacTidy only tells the version is out.
+        case electron(app: URL)
     }
     public let name: String
     public let current: String
@@ -22,13 +24,42 @@ public struct AppUpdate: Identifiable, Equatable, Sendable {
         switch source {
         case let .homebrew(name, isCask): "brew:\(isCask):\(name)"
         case let .appStore(page): page.absoluteString
-        case let .sparkle(app): app.path
+        case let .sparkle(app), let .electron(app): app.path
         }
     }
 }
 
-public struct UpdateChecker: Sendable {
+/// What one round of checking found, and what it could not look at.
+public struct UpdateCheck: Equatable, Sendable {
+    public var updates: [AppUpdate] = []
+    /// Names of the apps or tools whose answer did not arrive.
+    public var failed: [String] = []
+    /// How many sources were asked.
+    public var asked = 0
+    /// Apps that have no way to be checked from here.
+    public var unchecked = 0
     public init() {}
+    /// Nothing was reached, which usually means there is no connection.
+    public var isOffline: Bool { asked > 0 && failed.count == asked }
+}
+
+/// The last result, kept so the page has something to show after a restart.
+public struct UpdateRecord: Codable, Sendable {
+    public let date: Date
+    public let updates: [AppUpdate]
+    public init(date: Date = .now, updates: [AppUpdate]) {
+        self.date = date
+        self.updates = updates
+    }
+}
+
+public struct UpdateChecker: Sendable {
+    private let fetch: @Sendable (URL) async throws -> Data
+
+    public init() { self.init(fetch: Self.download) }
+    init(fetch: @escaping @Sendable (URL) async throws -> Data) { self.fetch = fetch }
+
+    public static var hasHomebrew: Bool { brew != nil }
 
     private static var brew: URL? {
         ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"]
@@ -58,52 +89,71 @@ public struct UpdateChecker: Sendable {
 
     public func upgrade(_ name: String, isCask: Bool) async throws {
         guard let brew = Self.brew else { return }
-        _ = try await CommandRunner.run(brew, ["upgrade", isCask ? "--cask" : "--formula", name])
-    }
-
-    /// Names casks after their installed app, and drops those the app's own
-    /// feed already reports: Homebrew's record is stale once an app updates itself.
-    public static func merge(online: [AppUpdate], homebrew: [AppUpdate], apps: [InstalledApp]) -> [AppUpdate] {
-        func key(_ name: String) -> String { name.lowercased().replacing(" ", with: "-") }
-        let installed = Dictionary(apps.map { (key($0.name), $0) }) { first, _ in first }
-        let reported = Set(online.compactMap(\.app))
-        return online + homebrew.compactMap { update in
-            guard case let .homebrew(name, true) = update.source, let app = installed[name] else { return update }
-            guard !reported.contains(app.url) else { return nil }
-            return .init(name: app.name, current: update.current, latest: update.latest, source: update.source, app: app.url)
+        let arguments = ["upgrade", isCask ? "--cask" : "--formula", name]
+        do {
+            _ = try await CommandRunner.run(brew, arguments)
+        } catch {
+            throw UpdateFailure.brew(error, command: (["brew"] + arguments).joined(separator: " "))
         }
     }
 
-    /// Asks Apple and each app's own update feed. Failures are skipped: one
-    /// unreachable server should not hide the other results.
-    public func online(for apps: [InstalledApp]) async -> [AppUpdate] {
-        await withTaskGroup(of: AppUpdate?.self) { group in
+    /// Asks Apple and each app's own update feed. One unreachable server does
+    /// not hide the other results: it is reported in `failed`.
+    public func online(for apps: [InstalledApp]) async -> UpdateCheck {
+        await withTaskGroup(of: (InstalledApp, AppUpdate?, Bool).self) { group in
+            var result = UpdateCheck()
             for app in apps {
                 if app.isAppStore {
-                    group.addTask { try? await appStoreUpdate(app) }
+                    group.addTask { await attempt(app) { try await appStoreUpdate(app) } }
                 } else if let feed = app.feedURL {
-                    group.addTask { try? await sparkleUpdate(app, feed: feed) }
+                    group.addTask { await attempt(app) { try await sparkleUpdate(app, feed: feed) } }
+                } else if let feed = app.electronFeed {
+                    group.addTask { await attempt(app) { try await electronUpdate(app, feed: feed) } }
+                } else {
+                    result.unchecked += 1
                 }
             }
-            var found: [AppUpdate] = []
-            for await update in group { if let update { found.append(update) } }
-            return found.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            for await (app, update, didFail) in group {
+                result.asked += 1
+                if didFail { result.failed.append(app.name) }
+                if let update { result.updates.append(update) }
+            }
+            result.updates.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            result.failed.sort { $0.localizedStandardCompare($1) == .orderedAscending }
+            return result
         }
+    }
+
+    private func attempt(_ app: InstalledApp, _ lookup: () async throws -> AppUpdate?) async -> (InstalledApp, AppUpdate?, Bool) {
+        do { return (app, try await lookup(), false) } catch { return (app, nil, true) }
     }
 
     private func appStoreUpdate(_ app: InstalledApp) async throws -> AppUpdate? {
         var parts = URLComponents(string: "https://itunes.apple.com/lookup")!
         parts.queryItems = [
             .init(name: "bundleId", value: app.bundleID),
+            .init(name: "entity", value: "macSoftware"),
             .init(name: "country", value: Locale.current.region?.identifier ?? "US"),
         ]
+        return try Self.parseAppStore(try await fetch(parts.url!), for: app)
+    }
+
+    /// Only a Mac version that this Mac can run counts. An iPhone or iPad
+    /// build of the same app cannot be installed here.
+    static func parseAppStore(_ data: Data, for app: InstalledApp, system: String = Appcast.systemVersion) throws -> AppUpdate? {
         struct Response: Decodable {
-            struct Result: Decodable { let version: String; let trackViewUrl: URL }
+            struct Result: Decodable {
+                let version: String
+                let trackViewUrl: URL
+                let kind: String?
+                let minimumOsVersion: String?
+            }
             let results: [Result]
         }
-        let data = try await fetch(parts.url!)
         guard let result = try JSONDecoder().decode(Response.self, from: data).results.first,
+              result.kind == "mac-software",
               result.trackViewUrl.host() == "apps.apple.com",
+              result.minimumOsVersion.map({ !Version.isNewer($0, than: system) }) ?? true,
               Version.isNewer(result.version, than: app.version) else { return nil }
         return .init(name: app.name, current: app.version, latest: result.version,
                      source: .appStore(page: result.trackViewUrl), app: app.url,
@@ -117,7 +167,14 @@ public struct UpdateChecker: Sendable {
                      notes: latest.notes)
     }
 
-    private func fetch(_ url: URL) async throws -> Data {
+    private func electronUpdate(_ app: InstalledApp, feed: ElectronFeed) async throws -> AppUpdate? {
+        guard let latest = feed.latest(in: try await fetch(feed.latestURL)),
+              Version.isNewer(latest.version, than: app.version) else { return nil }
+        return .init(name: app.name, current: app.version, latest: latest.version, source: .electron(app: app.url), app: app.url,
+                     notes: latest.notes)
+    }
+
+    private static func download(_ url: URL) async throws -> Data {
         let (data, response) = try await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: 15))
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
         return data
@@ -144,88 +201,5 @@ public struct UpdateChecker: Sendable {
             }
         }
         return updates(outdated.casks, isCask: true) + updates(outdated.formulae, isCask: false)
-    }
-}
-
-public enum Version {
-    public static func isNewer(_ candidate: String, than current: String) -> Bool {
-        let new = numbers(candidate), old = numbers(current)
-        guard !new.isEmpty, !old.isEmpty else { return false }
-        for index in 0..<max(new.count, old.count) {
-            let a = index < new.count ? new[index] : 0, b = index < old.count ? old[index] : 0
-            if a != b { return a > b }
-        }
-        return false
-    }
-
-    private static func numbers(_ text: String) -> [Int] {
-        // "1.2.0-beta" compares as 1.2.0: a prerelease is never offered as newer.
-        text.prefix { $0 != "-" && $0 != "+" && $0 != " " }.split(separator: ".").map { Int($0.filter(\.isNumber)) ?? 0 }
-    }
-}
-
-/// Reads the newest stable entry of a Sparkle feed.
-final class Appcast: NSObject, XMLParserDelegate {
-    struct Release: Equatable { let build: String; let display: String; var notes: URL? = nil }
-
-    static func latest(in data: Data, system: String = systemVersion) -> Release? {
-        let reader = Appcast(system: system)
-        let parser = XMLParser(data: data)
-        parser.delegate = reader
-        parser.parse()
-        return reader.best
-    }
-
-    static var systemVersion: String {
-        let version = ProcessInfo.processInfo.operatingSystemVersion
-        return "\(version.majorVersion).\(version.minorVersion).\(version.patchVersion)"
-    }
-
-    /// Only secure pages, and never a link that starts a download.
-    private static func page(_ text: String?) -> URL? {
-        guard let url = text.flatMap({ URL(string: $0) }), url.scheme?.lowercased() == "https", url.host() != nil,
-              !["dmg", "zip", "pkg", "xz", "bz2", "gz", "tar"].contains(url.pathExtension.lowercased()) else { return nil }
-        return url
-    }
-
-    private let system: String
-    private var best: Release?
-    private var fields: [String: String] = [:]
-    private var text = ""
-    private var inDeltas = false
-    private init(system: String) { self.system = system }
-
-    func parser(_: XMLParser, didStartElement name: String, namespaceURI _: String?, qualifiedName _: String?,
-                attributes: [String: String]) {
-        text = ""
-        switch name {
-        case "item": fields = [:]
-        case "sparkle:deltas": inDeltas = true
-        case "enclosure" where !inDeltas:
-            for key in ["sparkle:version", "sparkle:shortVersionString"] where fields[key] == nil {
-                fields[key] = attributes[key]
-            }
-        default: break
-        }
-    }
-
-    func parser(_: XMLParser, foundCharacters string: String) { text += string }
-
-    func parser(_: XMLParser, didEndElement name: String, namespaceURI _: String?, qualifiedName _: String?) {
-        switch name {
-        case "sparkle:deltas": inDeltas = false
-        case "sparkle:version", "sparkle:shortVersionString", "sparkle:channel", "sparkle:minimumSystemVersion", "link":
-            fields[name] = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        // A feed may repeat this per language; the first is the default.
-        case "sparkle:releaseNotesLink" where fields[name] == nil:
-            fields[name] = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        case "item":
-            guard let build = fields["sparkle:version"], fields["sparkle:channel"] == nil else { return }
-            if let needed = fields["sparkle:minimumSystemVersion"], Version.isNewer(needed, than: system) { return }
-            if let best, !Version.isNewer(build, than: best.build) { return }
-            best = Release(build: build, display: fields["sparkle:shortVersionString"] ?? build,
-                           notes: Self.page(fields["sparkle:releaseNotesLink"]) ?? Self.page(fields["link"]))
-        default: break
-        }
     }
 }

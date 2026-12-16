@@ -3,7 +3,9 @@ import AppKit
 import SwiftUI
 
 struct AppCommands: Commands {
-    let awake: KeepAwake
+    let tools: ToolsModel
+    private var awake: KeepAwake { tools.awake }
+    @Environment(\.openWindow) private var openWindow
     @FocusedValue(\.page) private var page
     @FocusedValue(\.refresh) private var refresh
     @FocusedValue(\.trash) private var trash
@@ -12,14 +14,22 @@ struct AppCommands: Commands {
         CommandGroup(replacing: .appInfo) {
             Button("About MacTidy", action: showAbout)
         }
+        CommandGroup(replacing: .help) {
+            Button("System Report") { openWindow(id: SystemReportView.windowID) }
+            if let page = URL(string: "https://github.com/inferno332/MacTidy") { Link("MacTidy on GitHub", destination: page) }
+        }
+        CommandGroup(after: .textEditing) {
+            Button("Find", action: SearchField.focus).keyboardShortcut("f")
+        }
         SidebarCommands()
         ToolbarCommands()
         CommandGroup(before: .sidebar) {
             ForEach(Page.allCases) { item in
-                Button(item.title) { page?.wrappedValue = item }
-                    .keyboardShortcut(item.shortcut)
-                    .disabled(page == nil)
+                Button(item.title) { show(item) }.keyboardShortcut(item.shortcut)
             }
+            Divider()
+            Button("Previous Page") { step(-1) }.keyboardShortcut(.tab, modifiers: [.control, .shift]).disabled(page == nil)
+            Button("Next Page") { step(1) }.keyboardShortcut(.tab, modifiers: .control).disabled(page == nil)
             Divider()
         }
         CommandMenu("Actions") {
@@ -33,7 +43,19 @@ struct AppCommands: Commands {
             Toggle("Keep Mac Awake", isOn: Binding(get: { awake.isOn }, set: { $0 ? awake.start(minutes: nil) : awake.stop() }))
                 .keyboardShortcut("k", modifiers: [.command, .shift])
             Button("Clean Screen") { CleanScreen.shared.start() }
+            Toggle("Hide Desktop Icons", isOn: Binding(get: { tools.hidesDesktop }, set: { _ in DesktopIcons.toggle(tools) }))
         }
+    }
+
+    /// With the window closed, a page item opens it on that page.
+    private func show(_ item: Page) {
+        if let page { page.wrappedValue = item } else { PageRequest.shared.show(item) }
+    }
+
+    private func step(_ offset: Int) {
+        guard let page, let index = Page.allCases.firstIndex(of: page.wrappedValue) else { return }
+        let count = Page.allCases.count
+        page.wrappedValue = Page.allCases[(index + offset + count) % count]
     }
 
     private func showAbout() {

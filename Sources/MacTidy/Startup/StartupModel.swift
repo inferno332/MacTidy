@@ -7,6 +7,8 @@ final class StartupModel {
     private(set) var items: [StartupItem] = []
     private(set) var isLoading = false
     private(set) var changing: StartupItem.ID?
+    /// Filled in after the list, because each job takes its own question to launchd.
+    private(set) var runtimes: [StartupItem.ID: StartupRuntime] = [:]
     private(set) var error: String?
     /// Items added since the user last opened the Startup Items page.
     private(set) var newLabels: Set<String> = []
@@ -19,6 +21,7 @@ final class StartupModel {
         // Badges stay until the page closes, although its items are already seen.
         newLabels = newLabels.intersection(items.map(\.label)).union(memory.newLabels(in: items))
         isLoading = false
+        runtimes = await manager.runtimes(of: items)
     }
 
     /// For the Startup Items page: what it lists counts as seen.
@@ -34,9 +37,12 @@ final class StartupModel {
         guard item.isProgramMissing, item.scope == .user else { return }
         changing = item.id
         defer { changing = nil }
-        await manager.unload(item)
-        let result = await history.remove([.init(path: item.file.path, size: 0, purpose: .leftover)], title: String(localized: "Startup item \(item.label)"))
-        error = result.failures.first?.reason
+        let title = String(localized: "Startup item \(item.label)")
+        await OperationGate.shared.run(title) {
+            await manager.unload(item)
+            let result = await history.remove([.init(path: item.file.path, size: 0, purpose: .leftover)], title: title)
+            error = result.failures.first?.reason
+        }
         await load()
     }
 

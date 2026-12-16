@@ -34,6 +34,8 @@ struct Sparkline: View {
                 startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
             context.stroke(line, with: .color(color), style: .init(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
         }
+        // One sample every two seconds.
+        .help("The last \(capacity * 2) seconds")
         .accessibilityHidden(true)
     }
 }

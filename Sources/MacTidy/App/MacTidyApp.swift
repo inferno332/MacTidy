@@ -3,28 +3,24 @@ import SwiftUI
 
 @main
 struct MacTidyApp: App {
-    @State private var history = HistoryStore()
-    @State private var live = LiveModel()
-    @State private var tools = ToolsModel()
-    @AppStorage("showMenuBar") private var showMenuBar = true
+    @NSApplicationDelegateAdaptor private var delegate: AppDelegate
+
+    init() { Notifier.shared.install() }
 
     var body: some Scene {
         Window("MacTidy", id: "main") {
             RootView()
                 .frame(minWidth: 1080, minHeight: 700)
-                .environment(tools)
-                .environment(history)
-                .environment(live)
+                .environment(delegate.tools)
+                .environment(delegate.history)
+                .environment(delegate.live)
+                .environment(delegate.removedApps)
         }
         .defaultSize(width: 1240, height: 800)
-        .commands { AppCommands(awake: tools.awake) }
+        .commands { AppCommands(tools: delegate.tools) }
 
-        MenuBarExtra(isInserted: $showMenuBar) {
-            MenuBarView().environment(live).environment(tools)
-        } label: {
-            MenuBarLabel().environment(live)
-        }
-        .menuBarExtraStyle(.window)
+        Window("System Report", id: SystemReportView.windowID) { SystemReportView().environment(delegate.live) }
+            .windowResizability(.contentSize)
 
         Settings { SettingsView() }
             .windowResizability(.contentSize)

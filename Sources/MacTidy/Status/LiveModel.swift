@@ -8,27 +8,35 @@ import TidyCore
 final class LiveModel {
     enum Series: Hashable { case cpu, gpu, memory, received, sent, power, heat }
     static let historyLength = 45
+    static let tellsDiskFullKey = "notifiesDiskFull"
+    /// True from the warning until the disk has room again.
+    private static let toldDiskFullKey = "diskNotificationSent"
     private(set) var metrics: LiveMetrics?
     private(set) var details: DetailMetrics?
     private(set) var history: [Series: [Double]] = [:]
+    /// Highest speeds since MacTidy started, in bytes per second.
+    private(set) var peakReceived = 0.0
+    private(set) var peakSent = 0.0
+    /// Highest CPU temperature of the last five minutes.
+    private(set) var cpuHeatPeak: Double?
+    @ObservationIgnored private var heatPeak = RecentPeak(window: 300)
     /// How the Mac reaches the network, such as "Wi-Fi".
     private(set) var connection: String?
     @ObservationIgnored private let path = NWPathMonitor()
     /// Rounded for the menu bar, so it redraws only when the text changes.
     private(set) var menuText = "–"
-    /// Set while the overview page is open.
-    @ObservationIgnored var showsDetails = false {
-        // Read once right away, so the page never judges the Mac without data.
-        didSet {
-            guard showsDetails else { return }
-            metrics = sampler.sample()
-            details = detailSampler.sample()
-        }
-    }
+    /// Set while the overview page is open. The window may still be closed or covered.
+    @ObservationIgnored var showsDetails = false { didSet { if showsDetails { readNow() } } }
+    /// Set by the menu bar panel.
+    @ObservationIgnored var isPanelOpen = false { didSet { if isPanelOpen { readNow() } } }
+    /// A program that has kept the processor busy for minutes.
+    private(set) var busyProcess: String?
+    @ObservationIgnored private var sustained = SustainedCPU()
+    private(set) var isDriveFailing = false
+    @ObservationIgnored private var hasAskedDrive = false
     @ObservationIgnored private var sampler = LiveSampler()
     @ObservationIgnored private var detailSampler = DetailSampler()
-    @ObservationIgnored private var diskAlert = DiskAlert(
-        lastNotified: UserDefaults.standard.object(forKey: DiskNotifier.lastKey) as? Date)
+    @ObservationIgnored private var diskAlert = DiskAlert(hasNotified: UserDefaults.standard.bool(forKey: LiveModel.toldDiskFullKey))
     @ObservationIgnored private var task: Task<Void, Never>?
 
     init() {
@@ -48,40 +56,70 @@ final class LiveModel {
     }
 
     private func sample() -> Bool {
-        // Graphics and battery readings are the costly part, so skip them when
-        // neither the overview nor the menu bar panel shows them. The panel cannot
-        // become main, and the status item's own window cannot become key.
-        let visible = NSApplication.shared.windows.filter { $0.canBecomeKey && $0.occlusionState.contains(.visible) }
-        let showsPage = showsDetails && visible.contains(where: \.canBecomeMain)
-        let isWatched = showsPage || visible.contains { !$0.canBecomeMain }
-        let new = isWatched ? sampler.sample() : sampler.sampleBasics()
+        // Graphics, sensor and battery readings are the costly part, so skip them when
+        // neither the overview nor the menu bar panel shows them.
+        let showsPage = showsDetails && NSApplication.shared.windows.contains { $0.canBecomeMain && $0.occlusionState.contains(.visible) }
+        let isWatched = showsPage || isPanelOpen
+        let layout = MenuBarLayout.load()
+        let new = isWatched ? sampler.sample() : sampler.sample(for: layout.metrics)
         if isWatched {
             metrics = new
-            if showsPage { details = detailSampler.sample() }
-            record(new, withDetails: showsPage)
+            details = detailSampler.sample()
+            record(new)
+            checkDriveOnce()
         }
         checkDisk()
-        let content = MenuBarContent.current
-        let parts = [content.showsCPU ? new.cpuPercent : nil, content.showsMemory ? new.memory?.percent : nil]
-        let text = parts.compactMap { $0.map { "\(Int($0.rounded()))%" } }.joined(separator: " · ")
+        let sensors = isWatched ? details : layout.needsSensors
+            ? detailSampler.sampleSensors(includingPower: layout.metrics.contains(.power)) : nil
+        let text = layout.text(live: new, details: sensors) { $0.label }
         if text != menuText { menuText = text }
         return new.cpuPercent == nil
     }
 
-    /// Off unless the user asked for it in Settings.
-    private func checkDisk() {
-        guard UserDefaults.standard.bool(forKey: DiskNotifier.enabledKey), diskAlert.isDue(),
-              let disk = sampler.diskUsage(), diskAlert.shouldNotify(disk) else { return }
-        UserDefaults.standard.set(diskAlert.lastNotified, forKey: DiskNotifier.lastKey)
-        DiskNotifier.notify(free: disk.total - disk.used)
+    /// So neither the page nor the panel judges the Mac by old values or none.
+    private func readNow() {
+        metrics = sampler.sample()
+        details = detailSampler.sample()
     }
 
-    private func record(_ new: LiveMetrics, withDetails: Bool) {
+    /// What deserves attention. The overview adds what only it knows.
+    func advice(batteryCapacity: Int? = nil, brokenStartupItems: Int = 0, newStartupItems: Int = 0) -> [HealthAdvice] {
+        HealthAdvice.evaluate(disk: metrics?.disk, details: details, batteryCapacity: batteryCapacity,
+                              brokenStartupItems: brokenStartupItems, newStartupItems: newStartupItems,
+                              busyProcess: busyProcess, heat: ProcessInfo.processInfo.thermalState, isDriveFailing: isDriveFailing)
+    }
+
+    /// Takes the process lists that the pages and the panel read anyway.
+    func track(_ processes: [RunningProcess]) {
+        let name = sustained.add(processes)
+        if name != busyProcess { busyProcess = name }
+    }
+
+    private func checkDriveOnce() {
+        guard !hasAskedDrive else { return }
+        hasAskedDrive = true
+        Task { isDriveFailing = await DriveHealth.isFailing() }
+    }
+
+    /// Off unless the user asked for it in Settings.
+    private func checkDisk() {
+        guard UserDefaults.standard.bool(forKey: Self.tellsDiskFullKey), diskAlert.isDue(),
+              let disk = sampler.diskUsage() else { return }
+        let wasTold = diskAlert.hasNotified
+        let shouldTell = diskAlert.shouldNotify(disk)
+        if diskAlert.hasNotified != wasTold { UserDefaults.standard.set(diskAlert.hasNotified, forKey: Self.toldDiskFullKey) }
+        if shouldTell { Notifier.shared.post(.diskFull, title: String(localized: "Your disk is almost full"), body: String(localized: "\(bytes(disk.free)) left. Choose Clean Up to free some space."), hasSound: true) }
+    }
+
+    private func record(_ new: LiveMetrics) {
         let values: [(Series, Double?)] = [
             (.cpu, new.cpuPercent), (.gpu, new.gpuPercent), (.memory, new.memory?.percent),
             (.received, new.network?.bytesIn), (.sent, new.network?.bytesOut),
-            (.power, withDetails ? details?.battery?.systemWatts : nil), (.heat, withDetails ? details?.cpuTemperature : nil),
+            (.power, details?.battery?.systemWatts), (.heat, details?.cpuTemperature),
         ]
+        peakReceived = max(peakReceived, new.network?.bytesIn ?? 0)
+        peakSent = max(peakSent, new.network?.bytesOut ?? 0)
+        if let heat = details?.cpuTemperature { cpuHeatPeak = heatPeak.add(heat) }
         var next = history
         for (series, value) in values { if let value { next[series] = (next[series] ?? []).suffix(Self.historyLength - 1) + [value] } }
         history = next

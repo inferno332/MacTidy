@@ -11,21 +11,15 @@ struct LeftoversView: View {
                 HStack(spacing: 12) {
                     AppIcon(url: app.url, fallback: "app", size: 48)
                     VStack(alignment: .leading) {
-                        Text(app.name).font(.title3.weight(.semibold)).lineLimit(1)
+                        Text(app.displayName).font(.title3.weight(.semibold)).lineLimit(1)
                         Text(app.url.path).font(.callout).foregroundStyle(.secondary)
                             .lineLimit(1).truncationMode(.middle).textSelection(.enabled)
                     }
                     Spacer()
-                    Text(model.sizes[app.id].map(bytes) ?? "…").monospacedDigit()
+                    Text(model.size(of: app).map(bytes) ?? "…").monospacedDigit()
                 }
                 .padding(.vertical, 8)
-                if model.isSelectedRunning {
-                    HStack {
-                        Label("The app is open. Quit it before uninstalling.", systemImage: "play.circle.fill")
-                        Spacer()
-                        Button("Quit App") { Task { await model.quit(app) } }
-                    }
-                }
+                AppNotes(app: app, blocker: model.blocker, isRunning: model.isSelectedRunning)
                 Picker("What to remove", selection: $model.keepsApp) {
                     Text("App and its data").tag(false)
                     Text("Data only").tag(true)
@@ -33,6 +27,8 @@ struct LeftoversView: View {
                 .pickerStyle(.segmented).labelsHidden()
                 if model.isFindingLeftovers {
                     ProgressView("Looking for related data…")
+                } else if let skipped = model.skippedSearch {
+                    Label(skipped.explanation, systemImage: "info.circle").foregroundStyle(.secondary)
                 } else if model.leftovers.isEmpty {
                     Text("No other data found for this app.").foregroundStyle(.secondary)
                 }
@@ -41,6 +37,7 @@ struct LeftoversView: View {
                 LeftoverSection(title: String(localized: "Possibly related"),
                                 note: String(localized: "Same name, or shared with another app. Select only if you are sure."),
                                 items: model.leftovers.filter { !$0.isCertain }, selection: $model.chosenLeftovers)
+                SystemFilesList(paths: model.systemFiles[app.id] ?? [])
             }
         } else {
             PageStart(page: .apps, title: String(localized: "Choose an app"),

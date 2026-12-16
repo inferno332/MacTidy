@@ -3,6 +3,10 @@ import Foundation
 
 public enum PathRejection: LocalizedError, Equatable {
     case invalid, missing, outsideAllowedArea, protected, excluded
+    /// The item, or the copy of it that stays, is not what the scan found.
+    case changed, keptCopyChanged
+    case inUse(app: String)
+    case ownedByTool(String)
 
     public var errorDescription: String? {
         switch self {
@@ -11,6 +15,10 @@ public enum PathRejection: LocalizedError, Equatable {
         case .outsideAllowedArea: String(localized: "Outside the area the app may clean")
         case .protected: String(localized: "The item is protected")
         case .excluded: String(localized: "On your Always Skip list")
+        case .changed: String(localized: "It changed after the scan. Scan again to see it as it is now.")
+        case .keptCopyChanged: String(localized: "The copy that should stay is gone or has changed. Scan again.")
+        case let .inUse(app): String(localized: "\(app) is open. Quit it and try again.")
+        case let .ownedByTool(tool): String(localized: "\(tool) manages this data. Free the space with its own command.")
         }
     }
 }

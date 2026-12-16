@@ -7,6 +7,19 @@ public struct PreviewEntry: Equatable, Sendable {
     public let size: Int64
 }
 
+/// Large data that Mole only reports. It is shown, never offered for removal.
+public struct ManagedItem: Identifiable, Equatable, Sendable {
+    public let name: String
+    public let size: Int64
+    public let path: String
+    public var id: String { path }
+}
+
+public struct CleanPreview: Equatable, Sendable {
+    public let entries: [PreviewEntry]
+    public let managed: [ManagedItem]
+}
+
 /// Parsers for the text Mole prints or writes during a dry run.
 public enum MolePreview {
     /// Lines look like `/path  # 4.2MB` under `=== Section ===` headers. Entries
@@ -28,8 +41,7 @@ public enum MolePreview {
 
     /// Lines look like `✓ [DRY RUN] ~/project/node_modules, 1.4GB`.
     public static func parsePurge(_ text: String, home: String) -> [PreviewEntry] {
-        let plain = text.replacing(/\u{1B}\[[0-9;]*[A-Za-z]/, with: "")
-        return removingNested(plain.split(separator: "\n").compactMap { line in
+        removingNested(withoutColors(text).split(separator: "\n").compactMap { line in
             guard let tag = line.range(of: "[DRY RUN] "),
                   let comma = line.range(of: ", ", options: .backwards),
                   comma.lowerBound > tag.upperBound,
@@ -39,6 +51,23 @@ public enum MolePreview {
             return path.hasPrefix("/") ? PreviewEntry(section: "Project", path: path, size: size) : nil
         })
     }
+
+    /// Lines look like `⊙ Simulator data · 5.06GB · ~/Library/…`, some with a
+    /// date before the path. Lines without a size and a path are advice, not data.
+    public static func parseManaged(_ text: String, home: String) -> [ManagedItem] {
+        var seen = Set<String>()
+        return withoutColors(text).split(separator: "\n").compactMap { line in
+            let line = line.trimmingCharacters(in: .whitespaces)
+            let fields = line.dropFirst(2).components(separatedBy: " · ")
+            guard line.hasPrefix("⊙ "), fields.count > 2, let size = bytes(fields[1]),
+                  let start = fields.indices.dropFirst(2).first(where: { fields[$0].hasPrefix("~/") || fields[$0].hasPrefix("/") }) else { return nil }
+            var path = fields[start...].joined(separator: " · ")
+            if path.hasPrefix("~/") { path = home + path.dropFirst(1) }
+            return seen.insert(path).inserted ? ManagedItem(name: fields[0], size: size, path: path) : nil
+        }
+    }
+
+    private static func withoutColors(_ text: String) -> String { text.replacing(/\u{1B}\[[0-9;]*[A-Za-z]/, with: "") }
 
     static func removingNested(_ entries: [PreviewEntry]) -> [PreviewEntry] {
         let all = Set(entries.map(\.path))

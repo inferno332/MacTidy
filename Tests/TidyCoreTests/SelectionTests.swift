@@ -26,23 +26,6 @@ struct SelectionTests {
         #expect(item("cache", size: 1, category: .appCache).previewURL == nil)
     }
 
-    @Test func scanHistoryKeepsTheLatestFolders() throws {
-        var history = ScanHistory()
-        for index in 0..<ScanHistory.limit { history.record("/\(index)", sizes: ["a": 1]) }
-        history.record("/0", sizes: ["a": 2])
-        history.record("/new", sizes: [:])
-        #expect(history["/0"] == ["a": 2])
-        #expect(history["/1"] == nil)
-        #expect(history["/2"] != nil)
-        let copy = try JSONDecoder().decode(ScanHistory.self, from: JSONEncoder().encode(history))
-        #expect(copy == history)
-    }
-
-    @Test func scanHistoryReadsTheOldFormat() throws {
-        let old = try JSONEncoder().encode(["/Users/me": ["/Users/me/a": Int64(5)]])
-        #expect(try JSONDecoder().decode(ScanHistory.self, from: old)["/Users/me"] == ["/Users/me/a": 5])
-    }
-
     @Test func aRowKeepsOnlyTheFilesThatRemain() {
         let item = CleanItem(category: .appCache, title: "x", location: "/x", requests: [
             .init(path: "/x/1", size: 1, purpose: .cache), .init(path: "/x/2", size: 2, purpose: .cache)])
@@ -61,14 +44,13 @@ struct SelectionTests {
         .init(app: app(name), size: 100, leftovers: leftovers, isRunning: isRunning)
     }
 
-    private func data(_ path: String, isCertain: Bool = true) -> Leftover { .init(path: path, size: 10, isCertain: isCertain) }
+    private func data(_ path: String, isCertain: Bool = true) -> Leftover { .init(path: path, size: 10, reason: isCertain ? .identifier : .name) }
 
-    @Test func skipsRunningAppsAndTheirData() {
+    @Test func countsOpenAppsBecauseTheyAreAskedToQuit() {
         let plan = UninstallPlan(entries: [entry("A", [data("/a")]), entry("B", [data("/b")], isRunning: true)], chosen: ["/a", "/b"])
-        #expect(plan.removable.map(\.app.name) == ["A"])
-        #expect(plan.skipped.map(\.app.name) == ["B"])
-        #expect(plan.count == 2)
-        #expect(plan.size == 110)
+        #expect(plan.running.map(\.app.name) == ["B"])
+        #expect(plan.count == 4)
+        #expect(plan.size == 220)
     }
 
     @Test func leavesOutUntickedAndUncertainData() {
@@ -182,22 +164,28 @@ struct SelectionTests {
 
 @Suite struct DiskAlertTests {
     private let start = Date(timeIntervalSinceReferenceDate: 0)
-    private let full = LiveMetrics.Usage(used: 95, total: 100), roomy = LiveMetrics.Usage(used: 50, total: 100)
+    private static let gigabyte: Int64 = 1_000_000_000
+    private func disk(freeGB: Int64) -> LiveMetrics.Usage { .init(used: (256 - freeGB) * Self.gigabyte, total: 256 * Self.gigabyte) }
 
     @Test func checksEveryHalfHour() {
-        var alert = DiskAlert(lastNotified: nil)
+        var alert = DiskAlert(hasNotified: false)
         // The last step sets the clock back.
         let due = [0, 1_799, 1_800, 0].map { alert.isDue(now: start.addingTimeInterval($0)) }
         #expect(due == [true, false, true, true])
     }
 
-    @Test func notifiesOnceADayAndOnlyWhenAlmostFull() {
-        var alert = DiskAlert(lastNotified: nil)
-        let told = [(roomy, 0.0), (full, 0), (full, 86_399)].map { alert.shouldNotify($0, now: start.addingTimeInterval($1)) }
-        #expect(told == [false, true, false])
-        // A restart keeps the date.
-        var restarted = DiskAlert(lastNotified: alert.lastNotified)
-        let later = [3_600.0, 86_400].map { restarted.shouldNotify(full, now: start.addingTimeInterval($0)) }
-        #expect(later == [false, true])
+    @Test func notifiesOncePerEpisode() {
+        var alert = DiskAlert(hasNotified: false)
+        // Roomy, low, still low, between the limits and the margin, low again, roomy, low again.
+        let told = [100, 20, 15, 32, 20, 40, 20].map { alert.shouldNotify(disk(freeGB: $0)) }
+        #expect(told == [false, true, false, false, false, false, true])
+    }
+
+    @Test func aRestartRemembersTheWarning() {
+        var alert = DiskAlert(hasNotified: false)
+        let first = alert.shouldNotify(disk(freeGB: 10))
+        var restarted = DiskAlert(hasNotified: alert.hasNotified)
+        let again = restarted.shouldNotify(disk(freeGB: 10))
+        #expect(first && !again)
     }
 }

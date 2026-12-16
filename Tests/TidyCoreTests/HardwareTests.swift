@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import AppKit
 import Foundation
 import Testing
 @testable import TidyCore
@@ -55,5 +56,40 @@ import Testing
         #expect(SampleGap.seconds(.seconds(3600)) == nil)
         #expect(SampleGap.seconds(.milliseconds(5)) == nil)
         #expect(SampleGap.seconds(.seconds(-1)) == nil)
+    }
+}
+
+@Suite struct DeviceSymbolTests {
+    @Test func picksTheSymbolOfEachKind() {
+        let expected = [
+            "Khoa’s AirPods Pro": "airpodspro", "AirPods Max": "airpodsmax", "AirPods": "airpods", "Beats Studio": "headphones",
+            "Magic Mouse": "magicmouse", "MX Master Mouse": "computermouse", "Magic Trackpad": "rectangle.and.hand.point.up.left",
+            "Magic Keyboard with Touch ID": "keyboard", "iPhone": "iphone", "Apple Watch": "applewatch",
+            "DualSense Wireless Controller": "gamecontroller", "Siri Remote": "av.remote", "Speaker X": "dot.radiowaves.left.and.right",
+        ]
+        for (device, symbol) in expected { #expect(DeviceSymbol.name(for: device) == symbol, "\(device)") }
+    }
+
+    @Test func everySymbolExists() {
+        for name in ["airpodsmax", "airpodspro", "airpods", "headphones", "magicmouse", "computermouse", "keyboard",
+                     "rectangle.and.hand.point.up.left", "iphone", "ipad", "applewatch", "gamecontroller", "av.remote",
+                     "dot.radiowaves.left.and.right"] {
+            #expect(NSImage(systemSymbolName: name, accessibilityDescription: nil) != nil, "\(name)")
+        }
+    }
+}
+
+@Suite struct SensorHistoryTests {
+    @Test func peakForgetsOldReadings() {
+        var peak = RecentPeak(window: 300)
+        #expect(peak.add(80, at: 0) == 80)
+        #expect(peak.add(60, at: 200) == 80)
+        #expect(peak.add(55, at: 301) == 60)
+    }
+
+    @Test func wifiSignalIsJudgedByStrength() {
+        #expect(WiFiSignal(dBm: -45) == .strong)
+        #expect(WiFiSignal(dBm: -65) == .fair)
+        #expect(WiFiSignal(dBm: -85) == .weak)
     }
 }

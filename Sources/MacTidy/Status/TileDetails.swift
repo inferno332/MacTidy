@@ -62,6 +62,7 @@ struct StorageDetails: View {
     let disk: LiveMetrics.Usage
     @State private var snapshots: Int?
     @State private var hasChecked = false
+    @State private var volumes = MountedVolume.others().filter { $0.total > 0 }
 
     var body: some View {
         FillBar(value: disk.percent / 100, color: .teal)
@@ -75,6 +76,26 @@ struct StorageDetails: View {
                 snapshots = await LocalSnapshots.count()
                 hasChecked = true
             }
+        if !volumes.isEmpty {
+            Divider()
+            ForEach(volumes) { volume in
+                HStack {
+                    DetailRow(name: volume.name, value: String(localized: "\(bytes(volume.free)) free of \(bytes(volume.total))"))
+                    if volume.isEjectable {
+                        Button("Eject", systemImage: "eject.fill") { eject(volume) }
+                            .labelStyle(.iconOnly).buttonStyle(.borderless).help("Eject \(volume.name)")
+                    }
+                }
+            }
+        }
+    }
+
+    private func eject(_ volume: MountedVolume) {
+        // Waits for pending writes, so keep it off the main thread.
+        Task.detached {
+            try? NSWorkspace().unmountAndEjectDevice(at: volume.url)
+            await MainActor.run { volumes = MountedVolume.others().filter { $0.total > 0 } }
+        }
     }
 }
 
@@ -87,7 +108,11 @@ struct BatteryDetails: View {
     var body: some View {
         DetailRow(name: String(localized: "Charge"), value: "\(battery.percent)%")
         if let capacity { DetailRow(name: String(localized: "Health"), value: "\(capacity)%") }
+        if let condition = details?.condition { DetailRow(name: String(localized: "Condition"), value: condition.text) }
         if let cycles = details?.cycles { DetailRow(name: String(localized: "Charge cycles"), value: cycles.formatted()) }
+        if let heat = details?.temperature { DetailRow(name: String(localized: "Temperature"), value: Temperature.text(heat)) }
+        if let volts = details?.voltage { DetailRow(name: String(localized: "Voltage"), value: String(localized: "\(volts.formatted(.number.precision(.fractionLength(2)))) V")) }
+        DetailRow(name: String(localized: "Low Power Mode"), value: ProcessInfo.processInfo.isLowPowerModeEnabled ? String(localized: "On") : String(localized: "Off"))
         if let minutes = details?.minutesLeft, !battery.isFull {
             DetailRow(name: battery.isCharging ? String(localized: "Time until full") : String(localized: "Time left"), value: duration(minutes))
         }
@@ -114,4 +139,13 @@ func watts(_ value: Double) -> String { value.formatted(.number.precision(.fract
 
 func duration(_ minutes: Int) -> String {
     minutes < 60 ? String(localized: "\(minutes) min") : String(localized: "\(minutes / 60) hr \(minutes % 60) min")
+}
+
+private extension BatteryCondition {
+    var text: String {
+        switch self {
+        case .normal: String(localized: "Normal")
+        case .serviceRecommended: String(localized: "Service recommended")
+        }
+    }
 }

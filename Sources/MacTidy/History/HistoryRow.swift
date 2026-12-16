@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import AppKit
 import SwiftUI
 import TidyCore
 
@@ -17,6 +18,18 @@ struct HistoryRow: View {
                         .lineLimit(1).truncationMode(.middle).help(item.original.path)
                     Spacer()
                     Text(bytes(item.size)).monospacedDigit().foregroundStyle(.secondary)
+                    Group {
+                        Button("Show in Trash", systemImage: "folder") {
+                            NSWorkspace.shared.activateFileViewerSelecting([item.trashed])
+                        }
+                        .disabled(!item.isInTrash).help("Show in Trash")
+                        Button("Copy Path", systemImage: "doc.on.doc") {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(item.original.path, forType: .string)
+                        }
+                        .help("Copy Path")
+                    }
+                    .labelStyle(.iconOnly).buttonStyle(.borderless)
                     if !isEmptied, batch.items.count > 1 {
                         Button("Restore") { restore(item) }
                             .disabled(!item.isInTrash)

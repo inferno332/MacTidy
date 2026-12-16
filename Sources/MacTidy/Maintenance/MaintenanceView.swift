@@ -3,16 +3,30 @@ import SwiftUI
 import TidyCore
 
 struct MaintenanceView: View {
+    @Environment(HistoryStore.self) private var history
     let model: MaintenanceModel
 
     var body: some View {
-        List {
-            Section {
-                ForEach(MaintenanceTask.allCases) { task in
-                    MaintenanceRow(task: task, outcome: model.outcomes[task]) { Task { await model.run(task) } }
+        VStack(spacing: 0) {
+            if let result = model.finds.result {
+                RemovalSummary(result: result, dismiss: model.finds.dismissResult).padding([.horizontal, .top], 20)
+            }
+            List {
+                OptimizeCheckSection(model: model)
+                Section {
+                    ForEach(MaintenanceTask.allCases) { task in
+                        MaintenanceRow(task: task, outcome: model.outcomes[task], lastRun: model.lastRun[task]) { Task { await model.run(task) } }
+                    }
+                } footer: {
+                    Text("None of these tasks delete your files or need a password.").font(.callout).foregroundStyle(.secondary)
                 }
-            } footer: {
-                Text("None of these tasks delete your files or need a password.").font(.callout).foregroundStyle(.secondary)
+                MaintenanceFindsSection(model: model.finds)
+            }
+            if !model.finds.chosen.isEmpty {
+                TrashBar(count: model.finds.chosen.count, size: model.finds.chosenSize, isWorking: model.finds.isWorking,
+                         question: String(localized: "Move \(model.finds.chosen.count) items to the Trash?")) {
+                    await model.finds.trash(using: history)
+                }
             }
         }
         .navigationSubtitle("Run only when you have the problem")

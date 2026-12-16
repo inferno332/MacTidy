@@ -8,6 +8,8 @@ struct BatteryTile: View {
     /// As System Settings shows it; the live sensors only report a rounded 100.
     let capacity: Int?
     let devices: [SystemStatus.Device]
+    /// Charge levels read when the page opened, newer than `devices`.
+    let accessories: [Accessory]
     let history: [Double]
 
     var body: some View {
@@ -17,15 +19,7 @@ struct BatteryTile: View {
                  color: isLow ? .red : .green, badge: capacity.map { .init(text: String(localized: "\($0)% health"), isWarning: $0 < 80) },
                  number: "\(battery.percent)", unit: "%", footnote: footnote) {
                 HStack(spacing: 6) {
-                    ForEach(accessories, id: \.name) { device in
-                        RingGauge(value: Double(device.percent) / 100, color: .green, lineWidth: 3) {
-                            Image(systemName: "headphones").font(.caption2)
-                        }
-                        .frame(width: 28, height: 28)
-                        .help("\(device.name): \(device.percent)%")
-                        .accessibilityElement()
-                        .accessibilityLabel("\(device.name): \(device.percent)%")
-                    }
+                    ForEach(accessories.prefix(2)) { AccessoryRing(device: $0) }
                     if let cycles = details?.cycles { Text("\(cycles) cycles").font(.callout).foregroundStyle(.secondary) }
                 }
             } chart: {
@@ -35,13 +29,6 @@ struct BatteryTile: View {
         } details: {
             BatteryDetails(battery: battery, details: details, capacity: capacity, devices: devices)
         }
-    }
-
-    /// Connected devices that report a charge level.
-    private var accessories: [(name: String, percent: Int)] {
-        devices.filter(\.connected).compactMap { device in
-            device.battery?.firstMatch(of: /(\d+)%/).flatMap { Int($0.1) }.map { (device.name, $0) }
-        }.prefix(2).map { $0 }
     }
 
     private var footnote: String {

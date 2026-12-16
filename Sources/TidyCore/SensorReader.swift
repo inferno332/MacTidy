@@ -149,6 +149,20 @@ struct RecentAverage {
     }
 }
 
+/// The highest reading of the last minutes.
+public struct RecentPeak: Sendable {
+    private let window: TimeInterval
+    private var readings: [(time: TimeInterval, value: Double)] = []
+
+    public init(window: TimeInterval = 300) { self.window = window }
+
+    public mutating func add(_ value: Double, at time: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Double {
+        readings.removeAll { time - $0.time > window }
+        readings.append((time, value))
+        return readings.lazy.map(\.value).max() ?? value
+    }
+}
+
 enum BatteryPower {
     /// Positive while charging. `reported` can be a minute old, so the cable decides first.
     static func signed(_ live: Double?, reported: Double?, isPluggedIn: Bool) -> Double? {

@@ -8,41 +8,50 @@ struct SettingsView: View {
     var body: some View {
         TabView {
             GeneralSettings().tabItem { Label("General", systemImage: "gearshape") }
-            ProtectedSettings().tabItem { Label("Always Skip", systemImage: "hand.raised") }
+            NotificationSettings().tabItem { Label("Notifications", systemImage: "bell.badge") }
+            Form { ShortcutSettings() }.formStyle(.grouped)
+                .tabItem { Label("Shortcuts", systemImage: "keyboard") }
+            AlwaysSkipSettings().tabItem { Label("Always Skip", systemImage: "hand.raised") }
         }
+        // Longer tabs scroll, so the window fits a small screen.
         .frame(width: 520)
+        .frame(maxHeight: 640)
         .fixedSize(horizontal: false, vertical: true)
     }
 }
 
 private struct GeneralSettings: View {
-    @AppStorage("showMenuBar") private var showMenuBar = true
-    @AppStorage(MenuBarContent.key) private var menuBarContent = MenuBarContent.both
+    @AppStorage(MenuBarItem.shownKey) private var showMenuBar = true
+    @AppStorage(WindowWatcher.hidesDockKey) private var hidesDock = false
+    @AppStorage(Temperature.fahrenheitKey) private var usesFahrenheit = false
     @AppStorage("sessionDays") private var sessionDays = 60
-    @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
+    @State private var login = SMAppService.mainApp.status
     @State private var loginError: String?
-    @AppStorage(DiskNotifier.enabledKey) private var notifiesDisk = false
-    @State private var isAskingPermission = false
-    @State private var isDenied = false
+    @State private var access = AccessModel()
 
     var body: some View {
         Form {
             Section {
                 Toggle("Show in the menu bar", isOn: $showMenuBar).controlSize(.mini)
-                Picker("Next to the icon", selection: $menuBarContent) {
-                    ForEach(MenuBarContent.allCases) { Text($0.title) }
+                Toggle("Hide the Dock icon when the window is closed", isOn: $hidesDock).controlSize(.mini).disabled(!showMenuBar)
+                Toggle("Open MacTidy at login", isOn: Binding(get: { login == .enabled || login == .requiresApproval }, set: { setLogin($0) })).controlSize(.mini)
+                if login == .requiresApproval {
+                    LabeledContent("Needs your approval in System Settings") {
+                        Button("Open System Settings", action: SMAppService.openSystemSettingsLoginItems)
+                    }
                 }
-                .disabled(!showMenuBar)
-                Toggle("Open MacTidy at login", isOn: Binding(get: { opensAtLogin }, set: { setLogin($0) })).controlSize(.mini)
             } footer: {
-                if let loginError { Text(loginError) }
+                Text(loginError ?? (showMenuBar ? String(localized: "At login only the menu bar item appears, without the window.")
+                    : String(localized: "Turn on the menu bar item to hide the Dock icon.")))
             }
+            MenuBarSettings().disabled(!showMenuBar)
             Section {
-                Toggle("Tell me when the disk is almost full", isOn: Binding(get: { notifiesDisk || isAskingPermission }, set: { setNotifies($0) }))
-                    .controlSize(.mini).disabled(isAskingPermission)
+                Picker("Temperature", selection: $usesFahrenheit) {
+                    Text(verbatim: "°C").tag(false)
+                    Text(verbatim: "°F").tag(true)
+                }
             } footer: {
-                Text(isDenied ? "macOS does not allow MacTidy to send notifications. Allow them in System Settings > Notifications, then turn this on again."
-                     : "At most once a day, while MacTidy is open.")
+                Text("MacTidy uses your Mac's language. To give it another one, open System Settings > General > Language & Region > Applications.")
             }
             Section("Clean Up") {
                 Picker("AI sessions are old after", selection: $sessionDays) {
@@ -51,39 +60,22 @@ private struct GeneralSettings: View {
             }
             Section {
                 LabeledContent("Full Disk Access") {
-                    Link("Open System Settings", destination: URL(
-                        string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")!)
+                    HStack {
+                        Text(access.status.title).foregroundStyle(.secondary)
+                        Link("Open System Settings", destination: FullDiskAccess.settingsURL)
+                    }
                 }
             } footer: {
-                Text("Only needed when a cache cannot be moved because macOS protects its location.")
+                Text(access.status.consequence)
             }
             Section("Credits") { Text(Credit.text).foregroundStyle(.secondary) }
         }
         .formStyle(.grouped)
         // The user can also change this in System Settings.
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
-            opensAtLogin = SMAppService.mainApp.status == .enabled
-            Task { await checkPermission() }
+            login = SMAppService.mainApp.status
+            access.refresh()
         }
-    }
-
-    private func setNotifies(_ isOn: Bool) {
-        isDenied = false
-        guard isOn else { notifiesDisk = false; return }
-        isAskingPermission = true
-        Task {
-            let isAllowed = await DiskNotifier.requestPermission()
-            notifiesDisk = isAllowed
-            isDenied = !isAllowed
-            isAskingPermission = false
-        }
-    }
-
-    /// The user may have taken the permission back in System Settings.
-    private func checkPermission() async {
-        guard notifiesDisk, !isAskingPermission, await !DiskNotifier.isAllowed() else { return }
-        notifiesDisk = false
-        isDenied = true
     }
 
     private func setLogin(_ isOn: Bool) {
@@ -91,54 +83,24 @@ private struct GeneralSettings: View {
             if isOn { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
             loginError = nil
         } catch { loginError = error.localizedDescription }
-        opensAtLogin = SMAppService.mainApp.status == .enabled
+        login = SMAppService.mainApp.status
     }
 }
 
-private struct ProtectedSettings: View {
-    @State private var paths: [String] = []
-    @State private var error: String?
-    private let store = ProtectedPaths()
-
-    var body: some View {
-        Form {
-            Section {
-                if paths.isEmpty { Text("Nothing here yet.").foregroundStyle(.secondary) }
-                ForEach(paths, id: \.self) { path in
-                    LabeledContent {
-                        Button("Remove from List", systemImage: "minus.circle") { save(store.load().filter { $0 != path }) }
-                            .labelStyle(.iconOnly).buttonStyle(.borderless)
-                    } label: {
-                        Text((path as NSString).abbreviatingWithTildeInPath).lineLimit(1).truncationMode(.middle)
-                    }
-                    .help(path)
-                }
-                Button("Add Folder or File…", action: add)
-            } footer: {
-                Text(error ?? String(localized: "MacTidy never moves these items, even if you select them by mistake."))
-            }
+extension FullDiskAccess.Status {
+    var title: String {
+        switch self {
+        case .granted: String(localized: "Allowed")
+        case .denied: String(localized: "Not allowed")
+        case .unknown: String(localized: "Cannot tell")
         }
-        .formStyle(.grouped)
-        .frame(minHeight: 220)
-        .onAppear { paths = store.load() }
-        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in paths = store.load() }
     }
 
-    private func add() {
-        let panel = NSOpenPanel()
-        panel.canChooseDirectories = true
-        panel.allowsMultipleSelection = true
-        panel.prompt = String(localized: "Add")
-        guard panel.runModal() == .OK else { return }
-        // The Clean Up page can add to the list while this window is open.
-        save(store.load() + panel.urls.map(\.path))
-    }
-
-    private func save(_ new: [String]) {
-        do {
-            try store.save(new)
-            error = nil
-        } catch { self.error = error.localizedDescription }
-        paths = store.load()
+    var consequence: String {
+        switch self {
+        case .granted: String(localized: "MacTidy can read protected folders and move their caches.")
+        case .denied: String(localized: "Some folders cannot be read and some caches cannot be moved, because macOS protects them.")
+        case .unknown: String(localized: "MacTidy could not check. Allow it only if some items cannot be read or moved.")
+        }
     }
 }

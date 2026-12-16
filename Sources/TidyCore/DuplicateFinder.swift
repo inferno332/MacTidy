@@ -21,16 +21,17 @@ public struct DuplicateFinder: Sendable {
     }
 
     func group(_ paths: [String]) -> Result {
-        struct File { let path: String; let size: Int64; let created: Double }
+        struct File { let path: String; let size: Int64; let created: Double; let stamp: FileStamp }
         var bySize: [Int64: [File]] = [:], seen = Set<UInt64>()
         for path in paths {
             var info = stat()
+            // The stamp is taken before the content is read, so a later change shows.
             // Hard links are one file. Reading a file that lives only in
             // iCloud would download it.
             guard lstat(path, &info) == 0, info.st_mode & S_IFMT == S_IFREG, info.st_size > 0,
                   info.st_flags & UInt32(SF_DATALESS) == 0, seen.insert(info.st_ino).inserted else { continue }
             bySize[info.st_size, default: []].append(
-                .init(path: path, size: info.st_size, created: Double(info.st_birthtimespec.tv_sec)))
+                .init(path: path, size: info.st_size, created: Double(info.st_birthtimespec.tv_sec), stamp: FileStamp(info)))
         }
         var result = Result()
         for files in bySize.values where files.count > 1 {
@@ -41,12 +42,12 @@ public struct DuplicateFinder: Sendable {
             }
             for copies in same.values where copies.count > 1 {
                 let sorted = copies.sorted { ($0.created, $0.path) < ($1.created, $1.path) }
-                let original = sorted[0].path
+                let original = sorted[0].path, kept = KeptCopy(path: original, stamp: sorted[0].stamp)
                 result.kept.insert(original)
                 let shown = original.hasPrefix(home) ? "~" + original.dropFirst(home.count) : original
                 result.items += sorted.dropFirst().map { file in
                     CleanItem(category: .duplicate, title: String(localized: "\((file.path as NSString).lastPathComponent), same as \(shown)"),
-                              location: file.path, requests: [.init(path: file.path, size: file.size, purpose: .userFile)])
+                              location: file.path, requests: [.init(path: file.path, size: file.size, purpose: .userFile, stamp: file.stamp, kept: kept)])
                 }
             }
         }

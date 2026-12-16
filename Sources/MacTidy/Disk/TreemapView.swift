@@ -4,26 +4,61 @@ import TidyCore
 
 struct TreemapView: View {
     let entries: [DiskReport.Entry]
+    let total: Int64
+    /// Size change per path since the baseline scan.
+    let growth: [String: Int64]
+    let selected: Set<String>
     let open: (DiskReport.Entry) -> Void
     let trash: (DiskReport.Entry) -> Void
     let preview: (DiskReport.Entry) -> Void
+    let toggle: (DiskReport.Entry) -> Void
+    let showList: () -> Void
 
     /// Colours only separate neighbours; grey marks single files.
     private static let palette: [Color] = [.orange, .blue, .purple, .teal, .pink, .green, .indigo, .brown]
 
     var body: some View {
         // Beyond this many, tiles are too small to read or click.
-        let shown = Array(entries.prefix { $0.size > 0 }.prefix(60))
+        let slots = Treemap.slots(for: entries)
         GeometryReader { area in
-            let tiles = Treemap.layout(shown.map { Double($0.size) }, in: CGRect(origin: .zero, size: area.size))
-            ForEach(Array(zip(shown, tiles).enumerated()), id: \.element.0.id) { rank, pair in
-                let (entry, tile) = pair
-                TreemapTile(entry: entry, color: entry.isDir ? Self.palette[rank % Self.palette.count] : .gray, size: tile.size, open: open, trash: trash, preview: preview)
-                    .offset(x: tile.minX, y: tile.minY)
+            let tiles = Treemap.layout(slots.map(\.weight), in: CGRect(origin: .zero, size: area.size))
+            ForEach(Array(zip(slots, tiles).enumerated()), id: \.element.0.id) { rank, pair in
+                let (slot, tile) = pair
+                Group {
+                    switch slot {
+                    case .entry(let entry):
+                        TreemapTile(entry: entry, total: total, color: entry.isDir ? Self.palette[rank % Self.palette.count] : .gray,
+                                    isSelected: selected.contains(entry.path), growth: growth[entry.path], size: tile.size, open: open, trash: trash,
+                                    preview: preview, toggle: toggle)
+                    case .smaller(let count, let size):
+                        smallerTile(count: count, size: size, tile: tile.size)
+                    }
+                }
+                .offset(x: tile.minX, y: tile.minY)
             }
         }
         .overlay {
-            if shown.isEmpty { ContentUnavailableView("Empty Folder", systemImage: "folder") }
+            if slots.isEmpty { ContentUnavailableView("Empty Folder", systemImage: "folder") }
         }
+    }
+
+    private func smallerTile(count: Int, size: Int64, tile: CGSize) -> some View {
+        Button(action: showList) {
+            RoundedRectangle(cornerRadius: 5)
+                .fill(.quaternary)
+                .overlay(alignment: .topLeading) {
+                    if tile.width > 64, tile.height > 36 {
+                        VStack(alignment: .leading) {
+                            Text("\(count) smaller items").font(.callout.weight(.medium)).lineLimit(1)
+                            Text(bytes(size)).font(.caption).monospacedDigit()
+                        }
+                        .padding(8)
+                    }
+                }
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .frame(width: max(tile.width - 3, 0), height: max(tile.height - 3, 0))
+        .help("\(count) smaller items, \(bytes(size)). Show the list.")
     }
 }

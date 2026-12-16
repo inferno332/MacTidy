@@ -67,27 +67,14 @@ struct ScannerTests {
         let demo = app("Demo", "com.acme.demo"), other = app("Other", "com.acme.demo.other")
         let catalog = AppCatalog(folders: [], library: sandbox.home.appending(path: "Library"))
         let found = await catalog.leftovers(of: demo, installed: [demo, other])
-        let names = Dictionary(uniqueKeysWithValues: found.map { (($0.path as NSString).lastPathComponent, $0.isCertain) })
+        let names = Dictionary(uniqueKeysWithValues: found.items.map { (($0.path as NSString).lastPathComponent, $0.isCertain) })
         #expect(names == ["com.acme.demo": true, "com.acme.demo.helper": false, "Demo": false])
 
         // A second copy still uses the data, so nothing is certain any more.
         let copy = app("Demo 2", "com.acme.demo")
-        #expect(await catalog.leftovers(of: demo, installed: [demo, copy]).allSatisfy { !$0.isCertain })
+        #expect(await catalog.leftovers(of: demo, installed: [demo, copy]).items.allSatisfy { !$0.isCertain })
         // An identifier is never allowed to act as a path.
-        #expect(await catalog.leftovers(of: app("X", "../../Documents"), installed: []).isEmpty)
-    }
-
-    @Test func readsStartupItems() throws {
-        let sandbox = try Sandbox()
-        let file = try sandbox.file("a.plist")
-        let plist: [String: Any] = ["Label": "com.acme.agent", "ProgramArguments": ["/missing/tool", "-x"]]
-        try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0).write(to: file)
-        let disabled = StartupManager.parseDisabled("\t\t\"com.acme.agent\" => disabled\n\t\t\"b\" => enabled\n")
-        #expect(disabled == ["com.acme.agent"])
-        let item = try #require(StartupManager.read(file, scope: .user, disabled: disabled))
-        #expect(!item.isEnabled)
-        #expect(item.isProgramMissing)
-        #expect(item.displayName == "com.acme.agent")
+        #expect(await catalog.leftovers(of: app("X", "../../Documents"), installed: []).items.isEmpty)
     }
 
     @Test func namesStartupItemAfterOutermostApp() {
@@ -143,7 +130,8 @@ struct UpdateMergeTests {
             online: [online],
             homebrew: [brew("updatest", isCask: true), brew("mongodb-compass", isCask: true),
                        brew("unknown", isCask: true), brew("updatest", isCask: false)],
-            apps: [both, caskOnly])
+            apps: [both, caskOnly],
+            caskApp: { ["updatest": both.url, "mongodb-compass": caskOnly.url][$0] })
         // The command-line tool only shares a name with the app, so it stays.
         #expect(merged.map(\.name) == ["Updatest", "MongoDB Compass", "unknown", "updatest"])
         #expect(merged[1].app == caskOnly.url)

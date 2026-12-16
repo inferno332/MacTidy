@@ -22,22 +22,7 @@ struct RemovalSummary: View {
                 Text("Disk space is freed only after you empty the Trash. To get items back, open History.")
                     .font(.callout).foregroundStyle(.secondary)
             }
-            if !result.failures.isEmpty {
-                DisclosureGroup("\(result.failures.count) items could not be moved") {
-                    ScrollView {
-                        LazyVStack(alignment: .leading, spacing: 6) {
-                            ForEach(result.failures) { failure in
-                                VStack(alignment: .leading) {
-                                    Text(failure.path).font(.caption.monospaced()).lineLimit(1).truncationMode(.middle)
-                                    Text(failure.reason).font(.caption).foregroundStyle(.secondary)
-                                }
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .frame(maxHeight: 140)
-                }
-            }
+            if !result.failures.isEmpty { RemovalFailures(failures: result.failures) }
         }
         .padding(16)
         .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 10))

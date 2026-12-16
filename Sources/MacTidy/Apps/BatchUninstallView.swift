@@ -14,32 +14,23 @@ struct BatchUninstallView: View {
                     .font(.callout).foregroundStyle(.secondary)
             }
             .padding(.vertical, 8)
-            if !model.plan.skipped.isEmpty {
-                Section("Will be skipped") {
-                    Text("These apps are open. Quit them to include them.").font(.callout).foregroundStyle(.secondary)
-                    ForEach(model.plan.skipped) { entry in
-                        HStack(spacing: 12) {
-                            AppIcon(url: entry.app.url, fallback: "app")
-                            Text(entry.app.name).lineLimit(1)
-                            Spacer()
-                            Button("Quit App") { Task { await model.quit(entry.app) } }
-                                .accessibilityLabel("Quit \(entry.app.name)")
-                        }
-                    }
-                }
+            if !model.plan.running.isEmpty {
+                Label("These apps are open and will be asked to quit first: \(model.plan.running.map(\.app.displayName).formatted(.list(type: .and))).",
+                      systemImage: "play.circle.fill")
             }
-            ForEach(model.plan.removable) { entry in
+            ForEach(model.plan.entries) { entry in
                 Section {
                     HStack(spacing: 12) {
                         AppIcon(url: entry.app.url, fallback: "app")
-                        Text(entry.app.name).font(.headline).lineLimit(1)
+                        Text(entry.app.displayName).font(.headline).lineLimit(1)
                         Spacer()
-                        Text(model.sizes[entry.id].map(bytes) ?? "…").monospacedDigit().foregroundStyle(.secondary)
+                        Text(model.size(of: entry.app).map(bytes) ?? "…").monospacedDigit().foregroundStyle(.secondary)
                     }
                     .help(entry.app.url.path)
                     ForEach(entry.leftovers) { LeftoverRow(item: $0, selection: $model.chosenLeftovers) }
                 }
             }
+            SystemFilesList(paths: model.plan.entries.flatMap { model.systemFiles[$0.id] ?? [] })
             if model.isFindingLeftovers { ProgressView("Looking for related data…") }
         }
     }

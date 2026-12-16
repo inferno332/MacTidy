@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import AppKit
 import QuickLook
 import SwiftUI
 import TidyCore
@@ -9,23 +10,33 @@ struct CleanView: View {
     @State private var filter = CleanFilter()
     @State private var focusedID: CleanItem.ID?
     @State private var previewed: URL?
+    @FocusState private var isListFocused: Bool
 
     var body: some View {
         VStack(spacing: 0) {
             if let result = model.result { RemovalSummary(result: result, dismiss: model.dismissResult).padding([.horizontal, .top], 20) }
             ForEach(model.warnings, id: \.self) { ErrorBanner(message: $0).padding([.horizontal, .top], 20) }
-            if model.isScanning && model.items.isEmpty {
+            AccessNotice(message: String(localized: "macOS limits what MacTidy can see, so some caches may be missing from the results."))
+                .padding([.horizontal, .top], 20)
+            if model.isMoleMissing { MissingMoleNotice().padding([.horizontal, .top], 20) }
+            if let skipped = model.skipped { SkippedNotice(title: skipped.title, undo: model.undoSkip).padding([.horizontal, .top], 20) }
+            if model.isScanning && !model.hasResults {
                 PageProgress(page: .clean, message: model.phase, cancel: model.cancel)
-            } else if model.items.isEmpty {
+            } else if !model.hasResults {
                 PageStart(page: .clean, title: model.hasScanned ? String(localized: "Nothing to clean up") : String(localized: "Find files you can clean up"),
                           message: String(localized: "Caches, build folders, installer files, data from removed apps and old AI sessions. Scanning only looks. Nothing moves to the Trash until you select it.")) {
-                    Button("Scan Mac", action: model.scan).buttonStyle(.borderedProminent)
+                    Button("Scan Mac", action: model.scan).startAction()
                 }
+                .overlay(alignment: .bottom) { MovedSoFar().padding(20) }
             } else {
                 PageHero(page: .clean, title: bytes(model.totalSize), message: String(localized: "can be cleaned up. Nothing is selected for you.")) {
-                    if !model.selection.isEmpty { Button("Deselect All") { model.selection = [] } }
-                    Button("Select Rebuildable") { model.selectRebuildable(matching: filter) }
-                        .help("Select caches that apps and tools create again when needed")
+                    Menu("Select") {
+                        Button("Recommended") { model.select(CleanCategory.allCases.filter(\.isRebuildable), matching: filter) }
+                        Button("All Shown", action: selectShown)
+                        Button("None") { model.selection = [] }
+                    }
+                    .fixedSize()
+                    .help("Recommended selects only caches that apps and tools create again")
                 } content: {
                     SegmentBar(segments: CleanCategory.allCases.map { category in
                         .init(name: category.title, value: model.size(of: category), color: category.color)
@@ -51,27 +62,52 @@ struct CleanView: View {
                 let moving = model.moving
                 TrashBar(count: moving.count, size: moving.reduce(0) { $0 + $1.size },
                          isWorking: model.isMoving || model.isScanning, question: hiddenCount == 0 ? String(localized: "Move the selected items to the Trash?")
-                            : String(localized: "Move the selected items to the Trash, including \(hiddenCount) hidden by the search?")) {
+                            : String(localized: "Move the selected items to the Trash, including \(hiddenCount) hidden by the search?"),
+                         warning: syncWarning(moving), freeSpace: model.freeSpace) {
                     await model.moveSelected(using: history)
                 }
             }
         }
         .navigationSubtitle(subtitle)
+        .onAppear {
+            model.checkMole()
+            model.checkOpenApps()
+            model.checkFreeSpace()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            model.checkMole()
+            model.checkFreeSpace()
+        }
+        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didLaunchApplicationNotification)) { _ in model.checkOpenApps() }
+        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didTerminateApplicationNotification)) { _ in model.checkOpenApps() }
         .refreshCommand(model.hasScanned ? String(localized: "Scan Again") : String(localized: "Scan Mac"), isEnabled: !model.isScanning && !model.isMoving, run: model.scan)
     }
 
     private var list: some View {
-        List(selection: $focusedID) {
+        let managed = model.managed.filter(filter.matches)
+        return List(selection: $focusedID) {
             ForEach(CleanCategory.allCases) { category in
                 let items = filter.apply(to: model.items[category] ?? [])
-                if !items.isEmpty {
+                let isAgeShown = category == .aiSession && model.hasScanned && !filter.isSearching
+                if !items.isEmpty || isAgeShown {
                     CleanSection(category: category, items: items, selection: $model.selection, isSearching: filter.isSearching,
-                                 protect: model.protect) { previewed = $0 }
+                                 openApps: model.openApps, quit: { app in Task { await model.quit(app) } }, protect: model.protect, preview: { previewed = $0 }) {
+                        if isAgeShown {
+                            SessionAgeMenu(days: model.sessionDays, change: model.listSessions).disabled(model.isScanning || model.isMoving)
+                        }
+                    }
                 }
             }
+            if !managed.isEmpty { ManagedSection(items: managed, isSearching: filter.isSearching) }
         }
         .overlay {
-            if !model.items.values.joined().contains(where: filter.matches) { ContentUnavailableView.search(text: filter.search) }
+            if filter.isSearching, managed.isEmpty, !model.items.values.joined().contains(where: filter.matches) { ContentUnavailableView.search(text: filter.search) }
+        }
+        .focused($isListFocused)
+        // Only while the list has focus, so ⌘A still selects text in the search field.
+        .background {
+            Button("All Shown", action: selectShown).keyboardShortcut("a").disabled(!isListFocused)
+                .opacity(0).accessibilityHidden(true)
         }
         .onKeyPress(.space) {
             guard let url = model.items.values.joined().first(where: { $0.id == focusedID })?.previewURL else { return .ignored }
@@ -81,12 +117,29 @@ struct CleanView: View {
         .quickLookPreview($previewed)
         .searchable(text: $filter.search, prompt: "Search items")
         .toolbar {
+            Button("Copy List", systemImage: "doc.on.doc", action: copyList).disabled(model.items.isEmpty)
+                .help("Copy the selected items, or all shown when none is selected, as a Markdown table")
             Picker("Sort", selection: $filter.order) {
                 Text("Size").tag(CleanFilter.Order.size)
                 Text("Name").tag(CleanFilter.Order.name)
             }
             .help("Change the order inside each group")
         }
+    }
+
+    private func selectShown() { model.select(CleanCategory.allCases, matching: filter) }
+
+    private func copyList() {
+        let rows = CleanCategory.allCases.flatMap { category in
+            let items = model.items[category] ?? []
+            return model.selection.isEmpty ? filter.apply(to: items) : items.filter { model.selection.contains($0.id) }
+        }
+        NSPasteboard.general.copy(rows.markdownTable(category: \.title))
+    }
+
+    private func syncWarning(_ moving: [CleanItem]) -> String? {
+        let count = moving.count(where: \.isSynced)
+        return count == 0 ? nil : String(localized: "\(count) items are in iCloud and will also be removed from your other devices.")
     }
 
     private var hiddenCount: Int { model.selected.count { !filter.matches($0) } }

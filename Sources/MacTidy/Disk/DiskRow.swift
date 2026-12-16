@@ -11,9 +11,9 @@ struct DiskRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: entry.isDir ? "folder.fill" : "doc")
-                .foregroundStyle(entry.isDir ? Color.accentColor : .secondary)
-                .frame(width: 20)
+            Image(nsImage: NSWorkspace.shared.icon(forFile: entry.path))
+                .resizable()
+                .frame(width: 20, height: 20)
                 .accessibilityHidden(true)
             Text(entry.name).lineLimit(1).truncationMode(.middle)
             Spacer()
@@ -21,11 +21,13 @@ struct DiskRow: View {
                 Text("\(growth > 0 ? "+" : "−")\(bytes(abs(growth)))")
                     .font(.callout).monospacedDigit()
                     .foregroundStyle(.secondary)
-                    .help("Change since the last scan")
+                    .help("Change since the earlier scan")
             }
             ProgressView(value: total > 0 ? min(Double(entry.size) / Double(total), 1) : 0)
                 .frame(width: 120).accessibilityHidden(true)
-            Text(entry.sizeText).monospacedDigit().frame(width: 100, alignment: .trailing)
+            Text(entry.sizeText).monospacedDigit().frame(width: 100, alignment: .trailing).help(entry.sizeHelp)
+            Text(DiskShare.percentText(entry.size, of: total)).monospacedDigit().foregroundStyle(.secondary)
+                .frame(width: 40, alignment: .trailing)
             Button(action: open) {
                 Label("Open", systemImage: "chevron.right").frame(width: 28, height: 24).contentShape(.rect)
             }

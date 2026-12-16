@@ -31,6 +31,11 @@ public struct DetailMetrics: Equatable, Sendable {
         public let inputWatts: Double?
         /// Until full while charging, otherwise until empty.
         public let minutesLeft: Int?
+        /// Degrees Celsius.
+        public let temperature: Double?
+        /// Volts.
+        public let voltage: Double?
+        public let condition: BatteryCondition?
     }
     public struct Core: Equatable, Sendable {
         /// Percent.
@@ -42,8 +47,9 @@ public struct DetailMetrics: Equatable, Sendable {
     public var gpuTemperature: Double?
     /// Revolutions per minute, one per fan.
     public var fans: [Double] = []
-    /// Average number of waiting programs over a minute.
-    public var load: Double?
+    /// Average number of waiting programs over 1, 5 and 15 minutes. Empty when unknown.
+    public var loads: [Double] = []
+    public var load: Double? { loads.first }
     /// Empty on the first sample.
     public let cores: [Core]
     public let memory: Memory?
@@ -71,11 +77,18 @@ public struct DetailSampler {
     public init() {}
 
     public mutating func sample() -> DetailMetrics {
-        var load = 0.0
-        let hasLoad = getloadavg(&load, 1) == 1
+        var loads = [Double](repeating: 0, count: 3)
+        let loadCount = max(getloadavg(&loads, 3), 0)
         return .init(cpuTemperature: sensors?.cpuTemperature, gpuTemperature: sensors?.gpuTemperature,
-                     fans: sensors?.fans ?? [], load: hasLoad ? load : nil,
+                     fans: sensors?.fans ?? [], loads: Array(loads.prefix(Int(loadCount))),
                      cores: cores(), memory: memory(), disk: disk(), battery: battery(), uptime: Self.uptime)
+    }
+
+    /// Only the sensor readings, and the battery for power when asked. The menu bar uses this.
+    public mutating func sampleSensors(includingPower: Bool) -> DetailMetrics {
+        .init(cpuTemperature: sensors?.cpuTemperature, gpuTemperature: sensors?.gpuTemperature,
+              fans: sensors?.fans ?? [], cores: [], memory: nil, disk: nil,
+              battery: includingPower ? battery() : nil, uptime: 0)
     }
 
     /// Time since boot, sleep included.
@@ -197,7 +210,21 @@ public struct DetailSampler {
         return .init(cycles: number("CycleCount"), watts: flow,
                      chargerWatts: charger.map(\.intValue).flatMap { $0 > 0 ? $0 : nil },
                      systemWatts: system, inputWatts: input,
-                     minutesLeft: Self.minutesLeft())
+                     minutesLeft: Self.minutesLeft(),
+                     temperature: number("Temperature").map { Double($0) / 100 }.flatMap { (0...100).contains($0) ? $0 : nil },
+                     voltage: number("Voltage").map { Double($0) / 1000 }.flatMap { (3...30).contains($0) ? $0 : nil },
+                     condition: Self.batteryHealth().flatMap(BatteryCondition.init(reported:)))
+    }
+
+    private static func batteryHealth() -> String? {
+        guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
+              let sources = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef] else { return nil }
+        for source in sources {
+            guard let details = IOPSGetPowerSourceDescription(info, source)?.takeUnretainedValue() as? [String: Any],
+                  details[kIOPSTypeKey] as? String == kIOPSInternalBatteryType else { continue }
+            return details[kIOPSBatteryHealthKey] as? String
+        }
+        return nil
     }
 
     /// The same estimate macOS shows. Nil while it is still calculating.
@@ -216,5 +243,18 @@ public struct DetailSampler {
 
     private static func property(_ service: io_object_t, _ key: String) -> Any? {
         IORegistryEntryCreateCFProperty(service, key as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue()
+    }
+}
+
+/// What macOS says about the battery's service state.
+public enum BatteryCondition: Equatable, Sendable {
+    case normal, serviceRecommended
+
+    public init?(reported: String) {
+        switch reported.lowercased() {
+        case "good": self = .normal
+        case "fair", "poor", "check battery", "service battery": self = .serviceRecommended
+        default: return nil
+        }
     }
 }

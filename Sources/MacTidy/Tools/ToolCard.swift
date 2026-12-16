@@ -15,7 +15,7 @@ struct ToolCard<Control: View, Content: View>: View {
                 IconTile(symbol: symbol, color: color, size: 40)
                 VStack(alignment: .leading) {
                     Text(title).font(.headline)
-                    Text(note).font(.callout).foregroundStyle(.secondary).lineLimit(2)
+                    Text(note).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer()
                 control

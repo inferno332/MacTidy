@@ -18,6 +18,10 @@ public struct CleanFilter: Equatable, Sendable {
         search.isEmpty || item.title.localizedStandardContains(search) || (item.location as NSString).abbreviatingWithTildeInPath.localizedStandardContains(search)
     }
 
+    public func matches(_ item: ManagedItem) -> Bool {
+        search.isEmpty || item.name.localizedStandardContains(search) || (item.path as NSString).abbreviatingWithTildeInPath.localizedStandardContains(search)
+    }
+
     public func apply(to items: [CleanItem]) -> [CleanItem] {
         items.filter(matches).sorted {
             if order == .size, $0.size != $1.size { return $0.size > $1.size }

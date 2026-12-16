@@ -10,6 +10,7 @@ struct OverviewTiles: View {
     let brokenStartupItems: Int
     let newStartupItems: Int
     let open: (Page) -> Void
+    @State private var accessories = AccessoriesModel()
 
     var body: some View {
         let metrics = live.metrics, details = live.details
@@ -17,43 +18,63 @@ struct OverviewTiles: View {
             TileRow {
                 ConditionTile(
                     uptime: details?.uptime,
-                    advice: HealthAdvice.evaluate(disk: metrics?.disk, details: details, batteryCapacity: capacity,
-                                                  brokenStartupItems: brokenStartupItems, newStartupItems: newStartupItems),
+                    advice: live.advice(batteryCapacity: capacity, brokenStartupItems: brokenStartupItems, newStartupItems: newStartupItems),
                     cpu: metrics?.cpuPercent ?? 0, memory: metrics?.memory?.percent ?? 0, disk: metrics?.disk?.percent ?? 0,
                     open: open)
-                Tile(title: "CPU", symbol: "cpu", color: .blue, badge: degrees(details?.cpuTemperature),
-                     number: percent(metrics?.cpuPercent), unit: "%", footnote: processorNote(details)) {
-                    CoreBars(cores: details?.cores ?? [])
-                }
-                Tile(title: "GPU", symbol: "display", color: .purple, badge: degrees(details?.gpuTemperature),
-                     number: percent(metrics?.gpuPercent), unit: "%", footnote: Self.gpuCores.map { String(localized: "\($0) cores") } ?? String(localized: "Graphics")) {
-                    Sparkline(values: live.history[.gpu] ?? [], color: .purple)
-                }
+                cpuTile(metrics?.cpuPercent, details)
+                gpuTile(metrics?.gpuPercent, details?.gpuTemperature)
                 memoryTile(details?.memory)
             }
             TileRow {
                 if let battery = metrics?.battery {
                     BatteryTile(battery: battery, details: details?.battery, capacity: capacity,
-                                devices: status?.bluetooth ?? [], history: live.history[.power] ?? [])
+                                devices: status?.bluetooth ?? [], accessories: connected, history: live.history[.power] ?? [])
+                } else if metrics != nil {
+                    AccessoriesTile(accessories: connected, model: accessories)
                 }
                 storageTile(metrics?.disk, details?.disk)
                 networkTile(metrics?.network)
                 coolingTile(details)
             }
         }
+        .task { await accessories.refresh() }
     }
+
+    private var connected: [Accessory] { Accessories.merge(status: status?.bluetooth ?? [], registry: accessories.registry) }
 
     private static let gpuCores = LiveSampler.gpuCoreCount()
     private var capacity: Int? { status?.batteries?.first?.capacity }
 
     private func percent(_ value: Double?) -> String { value.map { "\(Int($0.rounded()))" } ?? "–" }
 
-    private func degrees(_ value: Double?) -> Badge? { value.map { .init(text: "\(Int($0.rounded()))°C", isWarning: $0 >= 95) } }
+    private func degrees(_ value: Double?) -> Badge? { value.map { .init(text: "\(Temperature.degrees($0))\(Temperature.unit)", isWarning: $0 >= 95) } }
 
     private func processorNote(_ details: DetailMetrics?) -> String {
         let cores = String(localized: "\(ProcessInfo.processInfo.processorCount) cores")
         guard let load = details?.load else { return cores }
         return String(localized: "\(cores) · load \(load.formatted(.number.precision(.fractionLength(1))))")
+    }
+
+    private func cpuTile(_ load: Double?, _ details: DetailMetrics?) -> some View {
+        TileButton(title: "CPU") {
+            Tile(title: "CPU", symbol: "cpu", color: .blue, badge: degrees(details?.cpuTemperature),
+                 number: percent(load), unit: "%", footnote: processorNote(details)) {
+                CoreBars(cores: details?.cores ?? [])
+            }
+        } details: {
+            CPUDetails(details: details)
+        }
+    }
+
+    private func gpuTile(_ load: Double?, _ temperature: Double?) -> some View {
+        TileButton(title: "GPU") {
+            Tile(title: "GPU", symbol: "display", color: .purple, badge: degrees(temperature),
+                 number: percent(load), unit: "%", footnote: Self.gpuCores.map { String(localized: "\($0) cores") } ?? String(localized: "Graphics")) {
+                Sparkline(values: live.history[.gpu] ?? [], color: .purple)
+            }
+        } details: {
+            GPUDetails(load: load, temperature: temperature, cores: Self.gpuCores)
+        }
     }
 
     private func memoryTile(_ memory: DetailMetrics.Memory?) -> some View {
@@ -101,14 +122,18 @@ struct OverviewTiles: View {
         let down = shortBytes(network?.bytesIn ?? 0)
         let received = live.history[.received] ?? [], sent = live.history[.sent] ?? []
         let top = max(received.max() ?? 0, sent.max() ?? 0, 1024)
-        return Tile(
-            title: String(localized: "Network"), symbol: "network", color: .indigo, badge: live.connection.map { .init(text: $0) },
-            number: down.number, unit: down.unit + "/s", footnote: String(localized: "Upload \(shortRate(network?.bytesOut ?? 0))")
-        ) {
-            ZStack {
-                Sparkline(values: received, color: .indigo, maximum: top)
-                Sparkline(values: sent, color: .pink, maximum: top)
+        return TileButton(title: String(localized: "Network")) {
+            Tile(
+                title: String(localized: "Network"), symbol: "network", color: .indigo, badge: live.connection.map { .init(text: $0) },
+                number: down.number, unit: down.unit + "/s", footnote: String(localized: "Upload \(shortRate(network?.bytesOut ?? 0))")
+            ) {
+                ZStack {
+                    Sparkline(values: received, color: .indigo, maximum: top)
+                    Sparkline(values: sent, color: .pink, maximum: top)
+                }
             }
+        } details: {
+            NetworkDetails(connection: live.connection, peakReceived: live.peakReceived, peakSent: live.peakSent)
         }
     }
 
@@ -116,56 +141,18 @@ struct OverviewTiles: View {
         let state = ProcessInfo.processInfo.thermalState
         let fan = details?.fans.max()
         let heat = details?.cpuTemperature
-        return Tile(
-            title: fan == nil ? String(localized: "Temperature") : String(localized: "Fan"), symbol: fan == nil ? "thermometer.medium" : "fan", color: .pink,
-            badge: .init(text: state == .nominal ? String(localized: "Cool") : state == .fair ? String(localized: "Warm") : String(localized: "Hot"), isWarning: state != .nominal),
-            number: (fan ?? heat).map { Int($0.rounded()).formatted() } ?? "–", unit: fan == nil ? "°C" : String(localized: "RPM"),
-            footnote: fan == 0 ? String(localized: "Fan is resting") : String(localized: "Managed by macOS")
-        ) {
-            Sparkline(values: live.history[.heat] ?? [], color: .pink)
-        }
-        .help("The chart shows the CPU temperature.")
-    }
-}
-
-struct CoreBars: View {
-    let cores: [DetailMetrics.Core]
-
-    var body: some View {
-        HStack(alignment: .bottom, spacing: 4) {
-            // Fast cores first, as the two kinds have their own colour.
-            ForEach(Array((cores.filter { !$0.isEfficiency } + cores.filter(\.isEfficiency)).enumerated()), id: \.offset) { _, core in
-                RoundedRectangle(cornerRadius: 3)
-                    .fill((core.isEfficiency ? Color.teal : .blue).gradient)
-                    .frame(height: max(34 * core.load / 100, 3))
-                    .frame(maxWidth: .infinity)
-                    .help(name(of: core, hasKinds: cores.contains(where: \.isEfficiency)))
+        return TileButton(title: String(localized: "Cooling")) {
+            Tile(
+                title: fan == nil ? String(localized: "Temperature") : String(localized: "Fan"), symbol: fan == nil ? "thermometer.medium" : "fan", color: .pink,
+                badge: .init(text: state == .nominal ? String(localized: "Cool") : state == .fair ? String(localized: "Warm") : String(localized: "Hot"), isWarning: state != .nominal),
+                number: (fan.map { Int($0.rounded()) } ?? heat.map { Temperature.degrees($0) })?.formatted() ?? "–", unit: fan == nil ? Temperature.unit : String(localized: "RPM"),
+                footnote: fan == 0 ? String(localized: "Fan is resting") : String(localized: "Managed by macOS")
+            ) {
+                Sparkline(values: live.history[.heat] ?? [], color: .pink)
             }
+            .help("The chart shows the CPU temperature.")
+        } details: {
+            CoolingDetails(details: details, cpuPeak: live.cpuHeatPeak)
         }
-        .frame(maxHeight: .infinity, alignment: .bottom)
-        .accessibilityHidden(true)
-    }
-
-    private func name(of core: DetailMetrics.Core, hasKinds: Bool) -> String {
-        let load = Int(core.load.rounded())
-        // Intel Macs have one kind of core.
-        guard hasKinds else { return String(localized: "Core: \(load)%") }
-        return core.isEfficiency ? String(localized: "Efficiency core: \(load)%") : String(localized: "Performance core: \(load)%")
-    }
-}
-
-struct FillBar: View {
-    /// From 0 to 1.
-    let value: Double
-    let color: Color
-    var height: CGFloat = 10
-
-    var body: some View {
-        Capsule().fill(.primary.opacity(0.08))
-            .overlay(alignment: .leading) {
-                GeometryReader { Capsule().fill(color.gradient).frame(width: $0.size.width * min(max(value, 0), 1)) }
-            }
-            .frame(height: height)
-            .accessibilityHidden(true)
     }
 }

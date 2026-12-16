@@ -18,7 +18,13 @@ extension View {
             }
             Button("Cancel", role: .cancel) {}
         } message: { item in
-            Text(item.force ? "Unsaved changes will be lost." : "The process may reopen by itself if another app needs it.")
+            if item.force {
+                Text("Unsaved changes will be lost.")
+            } else if item.process.appURL != nil {
+                Text("The app may ask you to save changes first.")
+            } else {
+                Text("The process may reopen by itself if another app needs it.")
+            }
         }
     }
 }
