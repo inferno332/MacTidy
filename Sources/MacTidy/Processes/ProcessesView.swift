@@ -11,8 +11,7 @@ struct ProcessesView: View {
 
     var body: some View {
         AppUsageList(model: model, search: search, startup: startup, isGrouped: isGrouped)
-            .padding([.horizontal, .bottom], 16)
-            .padding(.top, 4)
+            .padding(.horizontal, 16)
             .searchable(text: $search, prompt: "Search by name or PID, or :3000 for a port")
             .toolbar {
                 Picker("Show", selection: $isGrouped) {

@@ -5,25 +5,15 @@ import SwiftUI
 struct CleanBadge: View {
     let title: LocalizedStringKey
     let symbol: String
-    let color: Color
+    var isWarning = false
 
     var body: some View {
-        Label(title, systemImage: symbol)
-            .font(.caption)
-            .foregroundStyle(.primary)
-            .symbolRenderingMode(.monochrome)
-            .labelStyle(BadgeLabelStyle())
-            .padding(.horizontal, 8).padding(.vertical, 2)
-            .background(color.opacity(0.18), in: .capsule)
-    }
-}
-
-/// List rows tint label icons with the accent colour; a badge keeps its text colour.
-private struct BadgeLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
+        // Not a Label: list rows tint its icon with the accent colour.
         HStack(spacing: 4) {
-            configuration.icon.foregroundStyle(.primary)
-            configuration.title
+            Image(systemName: symbol).foregroundStyle(isWarning ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                .accessibilityHidden(true)
+            Text(title).foregroundStyle(.secondary)
         }
+        .font(.caption)
     }
 }

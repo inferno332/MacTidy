@@ -21,7 +21,7 @@ struct CleanView: View {
             if model.isMoleMissing { MissingMoleNotice().padding([.horizontal, .top], 20) }
             if let skipped = model.skipped { SkippedNotice(title: skipped.title, undo: model.undoSkip).padding([.horizontal, .top], 20) }
             if model.isScanning && !model.hasResults {
-                PageProgress(page: .clean, message: model.phase, cancel: model.cancel)
+                PageProgress(message: model.phase, cancel: model.cancel)
             } else if !model.hasResults {
                 PageStart(page: .clean, title: model.hasScanned ? String(localized: "Nothing to clean up") : String(localized: "Find files you can clean up"),
                           message: String(localized: "Caches, build folders, installer files, data from removed apps and old AI sessions. Scanning only looks. Nothing moves to the Trash until you select it.")) {
@@ -29,7 +29,7 @@ struct CleanView: View {
                 }
                 .overlay(alignment: .bottom) { MovedSoFar().padding(20) }
             } else {
-                PageHero(page: .clean, title: bytes(model.totalSize), message: String(localized: "can be cleaned up. Nothing is selected for you.")) {
+                PageHeader(title: bytes(model.totalSize), message: String(localized: "can be cleaned up. Nothing is selected for you.")) {
                     Menu("Select") {
                         Button("Recommended") { model.select(CleanCategory.allCases.filter(\.isRebuildable), matching: filter) }
                         Button("All Shown", action: selectShown)
@@ -37,10 +37,6 @@ struct CleanView: View {
                     }
                     .fixedSize()
                     .help("Recommended selects only caches that apps and tools create again")
-                } content: {
-                    SegmentBar(segments: CleanCategory.allCases.map { category in
-                        .init(name: category.title, value: model.size(of: category), color: category.color)
-                    })
                 }
                 .padding([.horizontal, .top], 20)
                 if model.isScanning {

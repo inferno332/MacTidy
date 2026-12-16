@@ -35,30 +35,25 @@ enum Page: String, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .status: "gauge.with.dots.needle.50percent"
-        case .clean: "sparkles"
-        case .apps: "xmark.app.fill"
-        case .disk: "internaldrive.fill"
+        case .clean: "trash"
+        case .apps: "xmark.app"
+        case .disk: "internaldrive"
         case .history: "clock.arrow.circlepath"
         case .processes: "waveform.path.ecg"
         case .startup: "power"
-        case .updates: "arrow.down"
-        case .maintenance: "wrench.and.screwdriver.fill"
-        case .tools: "square.grid.2x2.fill"
+        case .updates: "arrow.down.circle"
+        case .maintenance: "wrench.and.screwdriver"
+        case .tools: "square.grid.2x2"
         }
     }
 
     var color: Color {
         switch self {
-        case .status: .blue
-        case .clean: .teal
-        case .apps: .red
-        case .disk: .orange
-        case .history: .gray
-        case .processes: .purple
-        case .startup: .green
-        case .updates: .indigo
-        case .maintenance: .pink
-        case .tools: .cyan
+        case .status, .processes: .softBlue
+        case .clean, .updates: .softViolet
+        case .apps, .tools: .softRose
+        case .disk, .maintenance: .softTeal
+        case .history, .startup: .softGreen
         }
     }
 }

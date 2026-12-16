@@ -9,7 +9,7 @@ struct OptimizeCheckSection: View {
     var body: some View {
         Section {
             HStack(spacing: 12) {
-                IconTile(symbol: "checklist", color: .pink, size: 36)
+                RowSymbol(name: "checklist", color: .softTeal)
                 VStack(alignment: .leading) {
                     Text("Check what needs doing").font(.headline)
                     Text(summary).font(.callout).foregroundStyle(.secondary)

@@ -20,14 +20,14 @@ struct SegmentBar: View {
                 let room = max(area.size.width - CGFloat(max(shown.count - 1, 0)) * 2, 0)
                 HStack(spacing: 2) {
                     ForEach(shown) { segment in
-                        Rectangle().fill(segment.color.gradient)
+                        Rectangle().fill(segment.color)
                             .frame(width: room * Double(segment.value) / total)
                             .help("\(segment.name): \(format(segment.value))")
                     }
                 }
             }
-            .frame(height: 14)
-            .clipShape(.rect(cornerRadius: 5))
+            .frame(height: 8)
+            .clipShape(.rect(cornerRadius: 4))
             .accessibilityHidden(true)
             FlowLayout(spacing: 16) {
                 ForEach(shown) { segment in

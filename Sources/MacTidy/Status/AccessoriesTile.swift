@@ -9,7 +9,7 @@ struct AccessoriesTile: View {
 
     var body: some View {
         TileButton(title: String(localized: "Accessories")) {
-            Tile(title: String(localized: "Accessories"), symbol: "headphones", color: .green,
+            Tile(title: String(localized: "Accessories"), symbol: "headphones", color: .softGreen,
                  number: accessories.isEmpty ? "–" : "\(accessories.count)", unit: String(localized: "connected"),
                  footnote: footnote) {
                 HStack(spacing: 6) {
@@ -43,7 +43,7 @@ struct AccessoryRing: View {
     let device: Accessory
 
     var body: some View {
-        RingGauge(value: Double(device.percent) / 100, color: device.percent <= 10 ? .red : .green, lineWidth: 3) {
+        RingGauge(value: Double(device.percent) / 100, color: device.percent <= 10 ? .orange : .softGreen, lineWidth: 3) {
             Image(systemName: DeviceSymbol.name(for: device.name)).font(.caption2)
         }
         .frame(width: 28, height: 28)

@@ -6,26 +6,20 @@ struct ToolsView: View {
     @Environment(ToolsModel.self) private var model
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                if let error = model.error ?? model.awake.error { ErrorBanner(message: error) }
-                Grid(horizontalSpacing: 12, verticalSpacing: 12) {
-                    GridRow {
-                        ToolCard(title: String(localized: "Keep Mac Awake"), note: awakeNote, symbol: "cup.and.saucer.fill", color: .brown) {
-                            AwakeMenu(awake: model.awake)
-                        }
-                        CleanScreenCard()
-                    }
-                    GridRow {
-                        DesktopIconsCard(model: model)
-                        volumes
-                    }
+        Form {
+            if let error = model.error ?? model.awake.error { ErrorBanner(message: error) }
+            Section {
+                ToolCard(title: String(localized: "Keep Mac Awake"), note: awakeNote, symbol: "cup.and.saucer", color: .softRose) {
+                    AwakeMenu(awake: model.awake)
                 }
-                SpeedTestCard(model: model)
-                NetworkUsageCard()
+                CleanScreenCard()
+                DesktopIconsCard(model: model)
+                volumes
             }
-            .padding(20)
+            Section { SpeedTestCard(model: model) }
+            Section { NetworkUsageCard() }
         }
+        .formStyle(.grouped)
         .navigationSubtitle(model.awake.isOn ? model.awake.status : String(localized: "Quick utilities"))
         .refreshCommand(String(localized: "Refresh"), isEnabled: true, run: model.refresh)
         .onAppear(perform: model.refresh)
@@ -46,7 +40,7 @@ struct ToolsView: View {
 
     private var volumes: some View {
         ToolCard(title: String(localized: "External Drives"), note: model.drives.isEmpty ? String(localized: "No drives connected.") : String(localized: "Eject before you unplug."),
-                 symbol: "externaldrive.fill", color: .gray) {
+                 symbol: "externaldrive", color: .softTeal) {
             if model.drives.count > 1 { Button("Eject All") { Task { await model.ejectAll() } }.disabled(model.ejecting != nil) }
         } content: {
             ForEach(model.drives) { drive in

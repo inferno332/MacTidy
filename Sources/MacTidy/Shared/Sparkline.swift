@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
 
-/// A small filled line. The newest sample sits at the right edge.
+/// A small line. The newest sample sits at the right edge.
 struct Sparkline: View {
     let values: [Double]
     let color: Color
@@ -15,7 +15,7 @@ struct Sparkline: View {
             var base = Path()
             base.move(to: CGPoint(x: 0, y: size.height - 0.5))
             base.addLine(to: CGPoint(x: size.width, y: size.height - 0.5))
-            context.stroke(base, with: .color(color.opacity(0.3)), lineWidth: 1)
+            context.stroke(base, with: .color(.primary.opacity(0.12)), lineWidth: 1)
             guard values.count > 1 else { return }
             let top = max(maximum ?? (values.max() ?? 1), 0.001)
             let step = size.width / Double(capacity - 1)
@@ -29,9 +29,7 @@ struct Sparkline: View {
             area.addLine(to: CGPoint(x: size.width, y: size.height))
             area.addLine(to: CGPoint(x: start, y: size.height))
             area.closeSubpath()
-            context.fill(area, with: .linearGradient(
-                Gradient(colors: [color.opacity(0.35), color.opacity(0.02)]),
-                startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
+            context.fill(area, with: .color(color.opacity(0.12)))
             context.stroke(line, with: .color(color), style: .init(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
         }
         // One sample every two seconds.

@@ -34,8 +34,7 @@ struct CleanSection<Accessory: View>: View {
             .opacity(items.isEmpty ? 0 : 1)
         } accessory: {
             CleanBadge(title: category.isRebuildable ? "Rebuilt automatically" : "Review first",
-                       symbol: category.isRebuildable ? "checkmark.shield" : "eye",
-                       color: category.isRebuildable ? .green : .orange)
+                       symbol: category.isRebuildable ? "checkmark.shield" : "eye")
             accessory
         }
         if isOpen {

@@ -17,9 +17,9 @@ struct TreemapTile: View {
 
     var body: some View {
         Button(action: openFolder) {
-            RoundedRectangle(cornerRadius: 5)
-                .fill(color.opacity(isHovered ? 0.6 : 0.4).gradient)
-                .strokeBorder(isSelected ? Color.accentColor : color.opacity(isHovered ? 0.9 : 0.4), lineWidth: isSelected ? 3 : 1)
+            RoundedRectangle(cornerRadius: 4)
+                .fill(color.opacity(isHovered ? 0.5 : 0.38))
+                .strokeBorder(.primary.opacity(isSelected ? 0.9 : isHovered ? 0.3 : 0), lineWidth: isSelected ? 2.5 : 1)
                 .overlay(alignment: .topLeading) {
                     if size.width > 64, size.height > 36 {
                         VStack(alignment: .leading) {

@@ -37,17 +37,12 @@ extension CleanCategory {
 
     var color: Color {
         switch self {
-        case .appCache: .teal
-        case .browser: .blue
-        case .developer: .orange
-        case .project: .purple
-        case .installer: .brown
-        case .duplicate: .mint
-        case .largeFile: .red
-        case .orphan: .pink
-        case .aiSession: .indigo
-        case .system: .cyan
-        case .other: .gray
+        case .appCache, .duplicate: .softTeal
+        case .browser, .largeFile: .softBlue
+        case .developer, .orphan: .softViolet
+        case .project, .aiSession: .softGreen
+        case .installer: .softRose
+        case .system, .other: .secondary
         }
     }
 

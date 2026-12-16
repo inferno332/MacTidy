@@ -11,7 +11,7 @@ struct TileButton<Label: View, Details: View>: View {
     @State private var isOpen = false
 
     var body: some View {
-        Button { isOpen.toggle() } label: { label.contentShape(.rect(cornerRadius: 14)) }
+        Button { isOpen.toggle() } label: { label.contentShape(.rect(cornerRadius: 10)) }
             .buttonStyle(.plain)
             .accessibilityHint("Shows details")
             .popover(isPresented: $isOpen, arrowEdge: .bottom) {
@@ -45,11 +45,11 @@ struct MemoryDetails: View {
 
     var body: some View {
         SegmentBar(segments: [
-            .init(name: String(localized: "Apps"), value: memory.app, color: .orange),
-            .init(name: String(localized: "System"), value: memory.wired, color: .red),
-            .init(name: String(localized: "Compressed"), value: memory.compressed, color: .yellow),
-            .init(name: String(localized: "Cached files"), value: memory.cached, color: .blue),
-            .init(name: String(localized: "Free"), value: memory.free, color: .gray),
+            .init(name: String(localized: "Apps"), value: memory.app, color: .softRose),
+            .init(name: String(localized: "System"), value: memory.wired, color: .softRose.opacity(0.7)),
+            .init(name: String(localized: "Compressed"), value: memory.compressed, color: .softRose.opacity(0.45)),
+            .init(name: String(localized: "Cached files"), value: memory.cached, color: .softRose.opacity(0.25)),
+            .init(name: String(localized: "Free"), value: memory.free, color: .primary.opacity(0.1)),
         ], format: memoryBytes)
         Divider()
         DetailRow(name: String(localized: "Used"), value: memoryBytes(memory.used))
@@ -65,7 +65,7 @@ struct StorageDetails: View {
     @State private var drives = Self.connected()
 
     var body: some View {
-        FillBar(value: disk.percent / 100, color: .teal)
+        FillBar(value: disk.percent / 100, color: .softTeal)
         DetailRow(name: String(localized: "Used"), value: bytes(disk.used))
         DetailRow(name: String(localized: "Free"), value: bytes(disk.total - disk.used))
         DetailRow(name: String(localized: "Of that, cleared by macOS when needed"), value: bytes(disk.purgeable))

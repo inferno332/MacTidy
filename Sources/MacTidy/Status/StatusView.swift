@@ -18,7 +18,7 @@ struct StatusView: View {
                           newStartupItems: startup.newLabels.count, open: open)
             AppUsageList(model: processes, search: search, startup: startup.items)
         }
-        .padding([.horizontal, .bottom], 16)
+        .padding(.horizontal, 16)
         .padding(.top, 4)
         // Nothing scrolls under the toolbar here, so it needs no band of its own.
         .toolbarBackground(.hidden, for: .windowToolbar)

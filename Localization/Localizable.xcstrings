@@ -923,16 +923,6 @@
         }
       }
     },
-    "CPU %lld%%, memory %lld%%, disk %lld%%": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CPU %lld%%, bộ nhớ %lld%%, ổ đĩa %lld%%"
-          }
-        }
-      }
-    },
     "Cached files": {
       "localizations": {
         "vi": {

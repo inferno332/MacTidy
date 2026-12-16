@@ -14,27 +14,21 @@ struct MetricCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 12) {
-                RingGauge(value: percent / 100, color: isCritical ? .red : color, lineWidth: 6) {
-                    Image(systemName: symbol).font(.title3).foregroundStyle(isCritical ? .red : color)
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Label { Text(title).foregroundStyle(.secondary) } icon: { Image(systemName: symbol).foregroundStyle(color) }
+                Spacer(minLength: 4)
+                if isCritical {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                        .accessibilityLabel(isLowBad ? "Running low" : "Almost full")
                 }
-                .frame(width: 52, height: 52)
-                .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: 4) {
-                        Text(title).foregroundStyle(.secondary)
-                        if isCritical {
-                            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red)
-                                .accessibilityLabel(isLowBad ? "Running low" : "Almost full")
-                        }
-                    }
-                    Text("\(Int(percent.rounded()))%")
-                        .font(.system(.title2, design: .rounded, weight: .semibold)).monospacedDigit()
-                    Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                }
+                Text("\(Int(percent.rounded()))%").fontWeight(.semibold).monospacedDigit()
             }
+            FillBar(value: percent / 100, color: isCritical ? .orange : color, height: 4)
+            Text(detail).font(.caption).foregroundStyle(.secondary)
         }
-        .card()
+        .lineLimit(1)
+        .padding(12)
+        .cardBackground()
         .accessibilityElement(children: .combine)
     }
 }

@@ -23,7 +23,7 @@ struct DiskView: View {
             if model.isMoleMissing && model.report == nil { MissingMoleNotice(forDisk: true).padding([.horizontal, .top], 20) }
             if let result = model.result { RemovalSummary(result: result, dismiss: model.dismissResult).padding([.horizontal, .top], 20) }
             if model.isScanning {
-                PageProgress(page: .disk, message: scanning, cancel: model.cancel)
+                PageProgress(message: scanning, cancel: model.cancel)
             } else if let report = model.report {
                 DiskSummary(report: report, trail: model.trail, growth: model.growth, open: model.go)
                 content(report)

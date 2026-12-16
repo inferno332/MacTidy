@@ -15,7 +15,7 @@ struct TreemapView: View {
     let showList: () -> Void
 
     /// Colours only separate neighbours; grey marks single files.
-    private static let palette: [Color] = [.orange, .blue, .purple, .teal, .pink, .green, .indigo, .brown]
+    private static let palette: [Color] = [.softBlue, .softTeal, .softViolet, .softRose, .softGreen]
 
     var body: some View {
         // Beyond this many, tiles are too small to read or click.
@@ -44,8 +44,8 @@ struct TreemapView: View {
 
     private func smallerTile(count: Int, size: Int64, tile: CGSize) -> some View {
         Button(action: showList) {
-            RoundedRectangle(cornerRadius: 5)
-                .fill(.quaternary)
+            RoundedRectangle(cornerRadius: 4)
+                .fill(.primary.opacity(0.04))
                 .overlay(alignment: .topLeading) {
                     if tile.width > 64, tile.height > 36 {
                         VStack(alignment: .leading) {

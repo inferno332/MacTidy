@@ -21,16 +21,15 @@ struct Tile<Accessory: View, Chart: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6) {
-                Image(systemName: symbol).foregroundStyle(color).frame(width: 18)
-                Text(title).fontWeight(.semibold).foregroundStyle(.secondary)
+                Label { Text(title).foregroundStyle(.secondary) } icon: { Image(systemName: symbol).foregroundStyle(color) }
                 Spacer(minLength: 4)
                 if let badge { TileBadge(text: badge.text, isWarning: badge.isWarning) }
             }
             .font(.callout)
             .frame(height: 20)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(number).font(.system(size: 30, weight: .bold, design: .rounded)).monospacedDigit()
-                Text(unit).font(.callout.weight(.medium)).foregroundStyle(.secondary)
+                Text(number).font(.system(size: 28, weight: .semibold)).monospacedDigit()
+                Text(unit).font(.callout).foregroundStyle(.secondary)
                 Spacer(minLength: 0)
                 accessory
             }
@@ -56,15 +55,15 @@ extension Tile where Accessory == EmptyView {
     }
 }
 
+/// A short fact at the end of the title line.
 struct TileBadge: View {
     let text: String
     var isWarning = false
     var body: some View {
-        Text(text).font(.caption.weight(.medium)).monospacedDigit()
-            .foregroundStyle(isWarning ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
-            .padding(.horizontal, 7).padding(.vertical, 3)
-            .background(isWarning ? AnyShapeStyle(.orange.opacity(0.35)) : AnyShapeStyle(.primary.opacity(0.07)),
-                        in: .rect(cornerRadius: 6, style: .continuous))
+        HStack(spacing: 4) {
+            if isWarning { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
+            Text(text).monospacedDigit().foregroundStyle(isWarning ? .primary : .secondary)
+        }
     }
 }
 

@@ -18,7 +18,7 @@ struct StartupRow: View {
             VStack(alignment: .leading) {
                 HStack(spacing: 8) {
                     Text(item.displayName).lineLimit(1)
-                    if isNew { TileBadge(text: String(localized: "New"), isWarning: true) }
+                    if isNew { Text("New").font(.caption.weight(.medium)).foregroundStyle(.tint) }
                 }
                 Text(subtitle)
                     .font(.callout).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)

@@ -50,8 +50,8 @@ struct RootView: View {
             }
             .safeAreaInset(edge: .top, spacing: 0) { WaitingNotice() }
             .navigationTitle(page.title)
+            // Lists sit on the window itself, so a page is one even surface.
             .scrollContentBackground(.hidden)
-            .background(PageBackground(color: page.color))
         }
         .sheet(isPresented: $isWelcoming) { WelcomeView() }
         .sheet(item: Bindable(removedApps).reviewing) { RemovedAppSheet(model: removedApps, removed: $0) }
@@ -75,13 +75,8 @@ struct RootView: View {
 
     private func rows(_ pages: [Page]) -> some View {
         ForEach(pages) { page in
-            Label {
-                Text(page.title)
-            } icon: {
-                IconTile(symbol: page.symbol, color: page.color, size: 22)
-            }
-            .padding(.vertical, 2)
-            .badge(badge(page))
+            Label { Text(page.title) } icon: { Image(systemName: page.symbol).foregroundStyle(page.color) }
+                .badge(badge(page))
         }
     }
 

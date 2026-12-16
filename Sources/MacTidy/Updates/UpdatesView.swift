@@ -10,7 +10,7 @@ struct UpdatesView: View {
     var body: some View {
         VStack(spacing: 0) {
             if model.isChecking {
-                PageProgress(page: .updates, message: String(localized: "Asking Homebrew, the App Store and each app's website…"))
+                PageProgress(message: String(localized: "Asking Homebrew, the App Store and each app's website…"))
             } else if model.updates.isEmpty && !model.hasCoverage {
                 PageStart(page: .updates, title: startTitle, message: startMessage) {
                     Button(model.hasChecked && model.problem != nil ? "Try Again" : "Check") { Task { await model.check() } }
@@ -39,7 +39,7 @@ struct UpdatesView: View {
     private var list: some View {
         VStack(spacing: 0) {
             if let problem = model.problem { ErrorBanner(message: problem).padding([.horizontal, .top], 20) }
-            PageHero(page: .updates, title: heroTitle, message: heroMessage) {
+            PageHeader(title: heroTitle, message: heroMessage) {
                 if let batch = model.batch {
                     Button("Stop", action: model.stop).disabled(model.isStopping)
                     Text("\(batch.done) of \(batch.total)").monospacedDigit().foregroundStyle(.secondary)

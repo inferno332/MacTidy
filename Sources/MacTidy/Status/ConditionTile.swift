@@ -2,14 +2,10 @@
 import SwiftUI
 import TidyCore
 
-/// The verdict. A click lists every reason and what to do about it. The rings show the three things that
-/// fill up: processor, memory and disk.
+/// The verdict. A click lists every reason and what to do about it.
 struct ConditionTile: View {
     let uptime: TimeInterval?
     let advice: [HealthAdvice]
-    let cpu: Double
-    let memory: Double
-    let disk: Double
     let open: (Page) -> Void
 
     var body: some View {
@@ -22,34 +18,24 @@ struct ConditionTile: View {
     }
 
     private var tile: some View {
-        HStack(spacing: 8) {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 6) {
-                    Image(systemName: advice.isEmpty ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
-                        .foregroundStyle(advice.isEmpty ? .green : .orange).frame(width: 18)
-                    Text("Condition").fontWeight(.semibold).foregroundStyle(.secondary)
-                }
-                .font(.callout).frame(height: 20)
-                Text(headline).font(.system(size: 26, weight: .bold, design: .rounded))
-                    .lineLimit(advice.isEmpty ? 2 : 1).minimumScaleFactor(0.7).padding(.top, 8)
-                VStack(alignment: .leading, spacing: 2) {
-                    ForEach(advice.prefix(2), id: \.self) { Text($0.title).help($0.message) }
-                    if advice.count > 2 { Text("and \(advice.count - 2) more").foregroundStyle(.secondary) }
-                }
-                .padding(.top, 4)
-                Spacer(minLength: 4)
-                Text(footnote).font(.callout).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 0) {
+            Label {
+                Text("Condition").foregroundStyle(.secondary)
+            } icon: {
+                Image(systemName: advice.isEmpty ? "checkmark.circle" : "exclamationmark.triangle.fill")
+                    .foregroundStyle(advice.isEmpty ? Color.softGreen : .orange)
             }
-            .lineLimit(1).minimumScaleFactor(0.8)
-            Spacer(minLength: 0)
-            ZStack {
-                RingGauge(value: cpu / 100, color: .blue, lineWidth: 7) { EmptyView() }.frame(width: 84, height: 84)
-                RingGauge(value: memory / 100, color: .orange, lineWidth: 7) { EmptyView() }.frame(width: 63, height: 63)
-                RingGauge(value: disk / 100, color: .teal, lineWidth: 7) { EmptyView() }.frame(width: 42, height: 42)
+            .font(.callout).frame(height: 20)
+            Text(headline).font(.system(size: 28, weight: .semibold)).minimumScaleFactor(0.7).padding(.top, 8)
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(advice.prefix(2), id: \.self) { Text($0.title).help($0.message) }
+                if advice.count > 2 { Text("and \(advice.count - 2) more").foregroundStyle(.secondary) }
             }
-            .help("CPU \(Int(cpu))%, memory \(Int(memory))%, disk \(Int(disk))%")
-            .accessibilityHidden(true)
+            .padding(.top, 4)
+            Spacer(minLength: 4)
+            Text(footnote).font(.callout).foregroundStyle(.secondary)
         }
+        .lineLimit(1).minimumScaleFactor(0.8)
         .padding(14)
         .frame(height: 156)
         .cardBackground()

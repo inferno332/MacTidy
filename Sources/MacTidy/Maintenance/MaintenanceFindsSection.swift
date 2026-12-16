@@ -10,7 +10,7 @@ struct MaintenanceFindsSection: View {
     var body: some View {
         Section {
             HStack(spacing: 12) {
-                IconTile(symbol: "sparkle.magnifyingglass", color: .pink, size: 36)
+                RowSymbol(name: "doc.text.magnifyingglass", color: .softTeal)
                 VStack(alignment: .leading) {
                     Text("Find old leftovers").font(.headline)
                     Text("Window states not used for 30 days, damaged preference files and disk images that are still mounted.")

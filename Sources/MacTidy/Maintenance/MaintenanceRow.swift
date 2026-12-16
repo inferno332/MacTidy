@@ -12,7 +12,7 @@ struct MaintenanceRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            IconTile(symbol: task.symbol, color: .pink, size: 36)
+            RowSymbol(name: task.symbol, color: .softTeal)
             VStack(alignment: .leading) {
                 Text(task.title).font(.headline)
                 Text(task.note).font(.callout).foregroundStyle(.secondary)
