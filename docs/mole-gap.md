@@ -1,19 +1,19 @@
-# MacTidy so với Mole 1.25.0
+# MacTidy compared with Mole 1.25.0
 
-Cập nhật 2026-12-16. Đã làm 123 trên 127 mục. Trong đó làm một phần: DK-5 (chưa có vuốt), CL-15 (mới bước đầu), TL-10 (chưa gộp phân vùng cùng ổ), NT-3 (tên app chỉ có với micro, từ macOS 14.2), DK-12 (nhóm tệp lớn theo loại, chưa theo ngày).
-UN-13 tạm bỏ: chưa phân biệt chắc chắn được app đã xoá với ổ đĩa đang rút.
-Phần lớn nhận định về Mole lấy từ phần chữ và ghi chú phát hành của app, chưa xem hết trên màn hình.
+Updated 2026-12-16. 123 of 127 items are done. Some of those are only partly done: DK-5 (no swipe yet), CL-15 (first steps only), TL-10 (partitions on the same drive are not grouped yet), NT-3 (app names only for the microphone, from macOS 14.2), DK-12 (large files are grouped by kind, not yet by date).
+UN-13 is on hold: there is no reliable way yet to tell a deleted app from one on an unplugged drive.
+Most findings about Mole come from the app's text and release notes. Not all of them were checked on screen.
 
-## Còn lại
+## Remaining
 
-| Mục | Giá trị | Nội dung |
+| Item | Value | Description |
 |---|---|---|
 | UN-13 | med | Apps outside the two Applications folders |
 | UN-14 | low | Command line tools |
 | PR-8 | low | Energy column |
 | ST-9 | low | Login items and embedded background items |
 
-## Đã làm
+## Done
 
 - OV-1: Swap alone turns the verdict to "Take a look"
 - OV-2: Every accessory is drawn as headphones

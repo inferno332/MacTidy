@@ -1,40 +1,42 @@
-# MacTidy (tên tạm)
+# MacTidy (working title)
 
-App macOS viết bằng SwiftUI để dọn dẹp và theo dõi máy, dùng Mole CLI để tìm file có thể dọn.
+A macOS app written in SwiftUI that cleans up and monitors your Mac. It uses the Mole CLI to find files that can be cleaned.
 
-## Chức năng
+## Features
 
-- **Tổng quan**: việc nên xử lý, CPU từng nhân, GPU, bộ nhớ, ổ đĩa, pin, mạng, nhiệt độ, quạt, và app nào đang dùng nhiều; bấm ô Bộ nhớ, Pin hoặc Còn trống để xem chi tiết; có bảng nhanh trên thanh menu. Có thể bật thông báo khi ổ đĩa sắp đầy.
-- **Dọn dẹp**: cache, log, thư mục build, file cài đặt, file trùng lặp, file lớn lâu không dùng, dữ liệu của app đã gỡ, phiên Claude Code và Codex cũ. Tìm, sắp xếp và xem nhanh file trước khi chọn. Có danh sách luôn bỏ qua.
-- **Gỡ ứng dụng**: gỡ một hoặc nhiều app cùng dữ liệu đi kèm (app đang mở được bỏ qua), hoặc chỉ xóa dữ liệu. Lọc app 6 tháng chưa mở.
-- **Tiến trình**: xem, tìm, thoát hoặc buộc thoát tiến trình của bạn.
-- **Khởi động cùng máy**: bật, tắt tác vụ chạy ngầm của người dùng, bỏ mục đã hỏng, báo khi có mục mới.
-- **Cập nhật**: Homebrew (từng bản hoặc tất cả), App Store và app dùng Sparkle; bỏ qua bản không cần, xem có gì mới khi nguồn cập nhật có trang giới thiệu.
-- **Công cụ**: giữ máy thức, lau màn hình, ẩn icon desktop, tháo ổ ngoài, đo tốc độ mạng, xem app dùng mạng.
-- **Dung lượng ổ đĩa**: bản đồ ô và danh sách, xem nhanh file bằng phím cách.
-- **Bảo trì**: Quick Look, DNS, menu "Mở bằng", AirDrop, bảng nhớ tạm, menu bàn phím, Finder, Dock và vài mục khác.
-- **Lịch sử**: khôi phục cả nhóm hoặc từng mục đã chuyển vào Thùng rác, kể cả khi app bị tắt giữa chừng.
+- **Overview**: what needs attention, per-core CPU, GPU, memory, disk, battery, network, temperature, fans, and which apps use the most. Click Memory, Battery or Free for details. Includes a quick panel in the menu bar and an optional notification when the disk is almost full.
+- **Clean Up**: caches, logs, build folders, installers, duplicate files, large files not used for a long time, data from removed apps, and old Claude Code and Codex sessions. Search, sort and preview files before selecting them. Includes an always-skip list.
+- **Uninstall Apps**: remove one or more apps with their data (running apps are skipped), or only the data. Filter apps not opened for 6 months.
+- **Processes**: view, search, quit or force quit your own processes.
+- **Startup Items**: turn the user's background tasks on or off, remove broken items, and get notified about new ones.
+- **Updates**: Homebrew (one at a time or all), App Store, and apps that use Sparkle. Skip updates you don't need, and see what's new when the update source has a release page.
+- **Tools**: keep the Mac awake, clean the screen, hide desktop icons, eject external disks, test network speed, and see which apps use the network.
+- **Disk Usage**: treemap and list, with file preview using the space bar.
+- **Maintenance**: Quick Look, DNS, the "Open With" menu, AirDrop, clipboard, keyboard menu, Finder, Dock and a few more.
+- **History**: restore a whole group or single items that were moved to the Trash, even if the app was closed partway through.
 
-App không xóa vĩnh viễn. File chỉ vào Thùng rác sau khi bạn chọn và xác nhận, nên ổ đĩa chỉ trống thêm khi bạn dọn Thùng rác.
+MacTidy never deletes permanently. Files only go to the Trash after you select and confirm them, so disk space is freed only when you empty the Trash.
 
-## Giới hạn
+## Limitations
 
-- App do root sở hữu có thể không gỡ được; dịch vụ hệ thống chỉ xem.
-- Gỡ app cài bằng Homebrew không xóa bản ghi của Homebrew.
-- Không có điều khiển quạt, giới hạn sạc và độ sáng màn hình ngoài, vì macOS không có API công khai cho chúng.
-- Dữ liệu của app đã gỡ được đoán theo tên nhà phát triển; hãy xem lại trước khi chọn.
-- Một số cache cần quyền Full Disk Access.
+- Apps owned by root may not be removable. System services are view only.
+- Uninstalling an app installed with Homebrew does not remove Homebrew's record of it.
+- There are no controls for fans, charge limit or external display brightness, because macOS has no public API for them.
+- Data from removed apps is matched by developer name. Review it before selecting.
+- Some caches need Full Disk Access.
 
-## Ngôn ngữ
+## Languages
 
-App theo ngôn ngữ của macOS: tiếng Việt hoặc tiếng Anh, máy dùng ngôn ngữ khác thì hiện tiếng Anh. Muốn đổi riêng cho MacTidy: System Settings > General > Language & Region > Applications. Chữ trong code là tiếng Anh, bản dịch nằm ở `Localization/Localizable.xcstrings`.
+English is the primary language; Vietnamese is available as a translation. The app follows the macOS language and falls back to English for languages it does not support. To change it for MacTidy only: System Settings > General > Language & Region > Applications.
+
+Text in the code is in English. Translations are in `Localization/Localizable.xcstrings`.
 
 ## Build
 
-Cần macOS 14 trở lên, Xcode có Swift 6 và Mole CLI (`brew install mole`). Thiếu Mole thì chỉ phần tìm bộ nhớ đệm và thư mục build, trang xem ổ đĩa và sức khỏe pin không chạy.
+Requires macOS 14 or later, Xcode with Swift 6, and the Mole CLI (`brew install mole`). Without Mole, only the cache and build folder search, the disk usage page and battery health do not work.
 
     scripts/check.sh
     scripts/build-app.sh
     open dist/MacTidy.app
 
-Mã nguồn theo GPL-3.0-or-later. Nguồn gốc: xem [NOTICE.md](NOTICE.md).
+Licensed under GPL-3.0-or-later. For credits, see [NOTICE.md](NOTICE.md).
