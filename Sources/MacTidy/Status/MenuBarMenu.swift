@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import AppKit
+import TidyCore
 
 /// The menu a right click on the menu bar item opens: every page and the quick tools.
 @MainActor
@@ -15,8 +16,8 @@ enum MenuBarMenu {
         menu.addItem(awakeItem(tools.awake))
         menu.addItem(ActionItem(String(localized: "Clean Screen")) { CleanScreen.shared.start() })
         menu.addItem(ActionItem(String(localized: "Hide Desktop Icons"), isOn: tools.hidesDesktop) { DesktopIcons.toggle(tools) })
-        for volume in tools.volumes {
-            menu.addItem(ActionItem(String(localized: "Eject \(volume.name)")) { eject(volume, tools) })
+        for drive in tools.drives {
+            menu.addItem(ActionItem(String(localized: "Eject \(drive.name)")) { eject(drive, tools) })
         }
         menu.addItem(.separator())
         menu.addItem(ActionItem(String(localized: "Settings…")) { PageRequest.shared.showSettings() })
@@ -38,9 +39,9 @@ enum MenuBarMenu {
         return item
     }
 
-    private static func eject(_ volume: ToolsModel.Volume, _ tools: ToolsModel) {
+    private static func eject(_ drive: MountedDrive, _ tools: ToolsModel) {
         Task {
-            await tools.eject(volume)
+            await tools.eject(drive)
             guard let error = tools.error else { return }
             let alert = NSAlert()
             alert.messageText = error

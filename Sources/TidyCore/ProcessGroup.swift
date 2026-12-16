@@ -14,6 +14,11 @@ public struct ProcessGroup: Identifiable, Equatable, Sendable {
     /// The program that started the main process. Nil when macOS did.
     public let launcher: String?
     public let members: [RunningProcess]
+    /// Watts of all members that macOS gives a number for. Nil when there is none.
+    public var power: Double? {
+        let known = members.compactMap(\.power)
+        return known.isEmpty ? nil : known.reduce(0, +)
+    }
 
     public static func build(_ processes: [RunningProcess]) -> [ProcessGroup] {
         let byID = Dictionary(processes.map { ($0.pid, $0) }) { first, _ in first }

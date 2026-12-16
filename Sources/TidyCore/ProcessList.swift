@@ -14,6 +14,10 @@ public struct RunningProcess: Identifiable, Equatable, Sendable {
     var parent: Int32 = 0
     /// Processor time used so far, in nanoseconds. Nil for processes of other users.
     var cpuTime: UInt64?
+    /// Energy used so far, in nanojoules. Nil for processes of other users.
+    var energy: UInt64?
+    /// Live power in watts. Nil until `ProcessCPU` has seen the process twice.
+    public internal(set) var power: Double?
     /// When the process started, in the kernel's clock. Tells two programs with the same number apart.
     var started: UInt64?
     public var id: Int32 { pid }
@@ -64,6 +68,7 @@ public enum ProcessList {
             let usage = usage(of: process.pid)
             if let memory = usage.map({ Int64($0.ri_phys_footprint) }) ?? systemMemory[process.pid] { process.memory = memory }
             process.cpuTime = usage.map(ProcessCPU.nanoseconds)
+            process.energy = usage?.ri_energy_nj
             process.started = usage?.ri_proc_start_abstime
             return process
         }
@@ -76,10 +81,10 @@ public enum ProcessList {
     }
 
     /// Nil for processes of other users.
-    static func usage(of pid: Int32) -> rusage_info_v4? {
-        var usage = rusage_info_v4()
+    static func usage(of pid: Int32) -> rusage_info_v6? {
+        var usage = rusage_info_v6()
         let result = withUnsafeMutablePointer(to: &usage) {
-            $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(pid, RUSAGE_INFO_V4, $0) }
+            $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(pid, RUSAGE_INFO_V6, $0) }
         }
         return result == 0 ? usage : nil
     }

@@ -4,17 +4,9 @@ import TidyCore
 
 @MainActor @Observable
 final class ToolsModel {
-    struct Volume: Identifiable, Equatable {
-        let url: URL
-        let name: String
-        let free: Int64
-        let total: Int64
-        var id: URL { url }
-    }
-
     let awake = KeepAwake()
-    private(set) var volumes: [Volume] = []
-    private(set) var ejecting: Volume.ID?
+    private(set) var drives: [MountedDrive] = []
+    private(set) var ejecting: MountedDrive.ID?
     private(set) var speed: SpeedRecord?
     @ObservationIgnored private var speedTask: Task<Void, Never>?
     @ObservationIgnored private let speedStore = JSONStore<SpeedRecord>(name: "speed-test.json")
@@ -29,16 +21,7 @@ final class ToolsModel {
     init() { speed = speedStore.load() }
 
     func refresh() {
-        let keys: Set<URLResourceKey> = [.volumeLocalizedNameKey, .volumeIsEjectableKey, .volumeIsInternalKey,
-                                         .volumeTotalCapacityKey, .volumeAvailableCapacityKey]
-        let found = FileManager.default.mountedVolumeURLs(
-            includingResourceValuesForKeys: Array(keys), options: .skipHiddenVolumes) ?? []
-        volumes = found.compactMap { url in
-            guard let values = try? url.resourceValues(forKeys: keys),
-                  values.volumeIsEjectable == true || values.volumeIsInternal == false, url.path != "/" else { return nil }
-            return Volume(url: url, name: values.volumeLocalizedName ?? url.lastPathComponent,
-                          free: Int64(values.volumeAvailableCapacity ?? 0), total: Int64(values.volumeTotalCapacity ?? 0))
-        }
+        drives = MountedDrive.group(MountedVolume.others().filter(\.isRemovable))
         addresses = NetworkAddress.current()
         let finder = "com.apple.finder" as CFString
         CFPreferencesAppSynchronize(finder)
@@ -46,22 +29,23 @@ final class ToolsModel {
         hidesDesktop = hidesDesktopWithFinder || DesktopSwitches.current().hidesIcons
     }
 
-    func eject(_ volume: Volume) async {
-        ejecting = volume.id
+    /// Ejecting one volume takes the others of the same drive with it.
+    func eject(_ drive: MountedDrive) async {
+        ejecting = drive.id
         defer { ejecting = nil }
         do {
             // Waits for pending writes, so keep it off the main thread.
-            try await Self.unmount(volume.url)
+            try await Self.unmount(drive.volumes[0].url)
             error = nil
-        } catch { self.error = String(localized: "Could not eject \(volume.name). \(error.localizedDescription)") }
+        } catch { self.error = String(localized: "Could not eject \(drive.name). \(error.localizedDescription)") }
         refresh()
     }
 
-    /// Ejecting one volume takes the others of the same drive with it, so each is looked up again first.
     func ejectAll() async {
-        for volume in volumes {
-            guard volumes.contains(volume) else { continue }
-            await eject(volume)
+        for drive in drives {
+            // Unplugged in the meantime.
+            guard drives.contains(where: { $0.id == drive.id }) else { continue }
+            await eject(drive)
             if error != nil { return }
         }
     }

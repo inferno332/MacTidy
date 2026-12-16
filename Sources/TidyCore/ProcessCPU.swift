@@ -7,12 +7,12 @@ import Foundation
 /// an average over up to a minute instead, so a program that just went quiet
 /// would still look busy.
 public struct ProcessCPU: Sendable {
-    private var previous: [Int32: (busy: UInt64, started: UInt64)] = [:]
+    private var previous: [Int32: (busy: UInt64, energy: UInt64, started: UInt64)] = [:]
     private var lastTime: ContinuousClock.Instant?
 
     public init() {}
 
-    /// Gives each process its live load. Processes it cannot measure keep the
+    /// Gives each process its live load and power. Processes it cannot measure keep the
     /// `ps` value: other users' processes, new ones, ones that replaced a
     /// program with the same number, and all of them after sleep.
     public mutating func apply(to processes: [RunningProcess], now: ContinuousClock.Instant = .now) -> [RunningProcess] {
@@ -22,16 +22,19 @@ public struct ProcessCPU: Sendable {
         lastTime = now
         return processes.map { process in
             guard let busy = process.cpuTime, let started = process.started else { return process }
-            previous[process.pid] = (busy, started)
+            let energy = process.energy ?? 0
+            previous[process.pid] = (busy, energy, started)
             guard let seconds, let old = before[process.pid], old.started == started, busy >= old.busy else { return process }
             var live = process
             live.cpu = Double(busy - old.busy) / 1e9 / seconds * 100
+            // Macs without energy counters report 0 for ever.
+            if energy > 0, energy >= old.energy { live.power = Double(energy - old.energy) / 1e9 / seconds }
             return live
         }
     }
 
     /// The kernel counts in ticks of its own clock, which is not nanoseconds on Apple silicon.
-    static func nanoseconds(_ usage: rusage_info_v4) -> UInt64 {
+    static func nanoseconds(_ usage: rusage_info_v6) -> UInt64 {
         var timebase = mach_timebase_info()
         mach_timebase_info(&timebase)
         let ticks = usage.ri_user_time &+ usage.ri_system_time

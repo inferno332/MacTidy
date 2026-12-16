@@ -9,6 +9,7 @@ struct AppsView: View {
     @AppStorage("appsOrder") private var order = AppOrder.name
     @AppStorage("appsAscending") private var ascending = true
     @State private var filter = AppFilter.all
+    @State private var showsTools = false
 
     var body: some View {
         let apps = visible, unknown = filter == .unused ? apps.filter { usage($0) == .unknown } : []
@@ -64,7 +65,13 @@ struct AppsView: View {
             }
         }
         .searchable(text: $search, prompt: "Search apps")
-        .toolbar { AppsListOptions(order: $order, ascending: $ascending, filter: $filter) }
+        .toolbar {
+            AppsListOptions(order: $order, ascending: $ascending, filter: $filter)
+            ToolbarItem {
+                Button("Command Line Tools", systemImage: "terminal") { showsTools = true }.help("Show the tools installed with Homebrew")
+            }
+        }
+        .sheet(isPresented: $showsTools) { CommandLineTools() }
         .navigationSubtitle(subtitle(count: apps.count))
         .refreshCommand(String(localized: "Refresh"), isEnabled: !model.isLoading && !model.isMoving) { Task { await model.load(refresh: true) } }
         .task { await model.load() }

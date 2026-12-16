@@ -22,6 +22,7 @@ extension AppFilter {
         case .homebrew: String(localized: "Homebrew")
         case .appStore: String(localized: "App Store")
         case .otherDisks: String(localized: "Other Disks")
+        case .elsewhere: String(localized: "Outside Applications")
         }
     }
 }

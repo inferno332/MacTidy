@@ -9,6 +9,9 @@ final class StartupModel {
     private(set) var changing: StartupItem.ID?
     /// Filled in after the list, because each job takes its own question to launchd.
     private(set) var runtimes: [StartupItem.ID: StartupRuntime] = [:]
+    /// Background items inside apps, for the Startup Items page only.
+    private(set) var embedded: [EmbeddedItem] = []
+    private(set) var embeddedRuntimes: [EmbeddedItem.ID: StartupRuntime] = [:]
     private(set) var error: String?
     /// Items added since the user last opened the Startup Items page.
     private(set) var newLabels: Set<String> = []
@@ -28,6 +31,14 @@ final class StartupModel {
     func show() async {
         await load()
         if !Task.isCancelled { memory.markSeen(items) }
+        embedded = await Self.findEmbedded()
+        embeddedRuntimes = await manager.runtimes(of: embedded)
+    }
+
+    /// Reads a few files in every app, so it stays off the main thread.
+    private nonisolated static func findEmbedded() async -> [EmbeddedItem] {
+        await Task.detached { EmbeddedItem.find(in: AppCatalog().appURLs()) }.value
+            .sorted { $0.appName.localizedStandardCompare($1.appName) == .orderedAscending }
     }
 
     func close() { newLabels = memory.newLabels(in: items) }

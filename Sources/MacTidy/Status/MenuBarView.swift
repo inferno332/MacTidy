@@ -26,11 +26,11 @@ struct MenuBarView: View {
                 Spacer()
                 AwakeMenu(awake: tools.awake)
             }
-            ForEach(tools.volumes) { volume in
+            ForEach(tools.drives) { drive in
                 HStack {
-                    Label(volume.name, systemImage: "externaldrive").lineLimit(1)
+                    Label(drive.name, systemImage: "externaldrive").lineLimit(1)
                     Spacer()
-                    Button("Eject") { eject(volume) }.disabled(tools.ejecting != nil)
+                    Button("Eject") { eject(drive) }.disabled(tools.ejecting != nil)
                 }
             }
             LastCleanUpRow { open(.clean) }
@@ -56,9 +56,9 @@ struct MenuBarView: View {
     }
 
     /// The model keeps one error for all tools, so take it right after this eject.
-    private func eject(_ volume: ToolsModel.Volume) {
+    private func eject(_ drive: MountedDrive) {
         Task {
-            await tools.eject(volume)
+            await tools.eject(drive)
             ejectError = tools.error
         }
     }

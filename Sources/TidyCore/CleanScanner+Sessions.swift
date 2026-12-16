@@ -14,21 +14,22 @@ extension CleanScanner {
                 return date < limit
             }
         }
-        return claudeRows(oldSessions(".claude/projects"))
+        return projectRows(oldSessions(".claude/projects"), title: "Claude Code", root: "/.claude/projects/")
+            // Cursor keeps other data of the project beside its transcripts.
+            + projectRows(oldSessions(".cursor/projects").filter { $0.path.contains("/agent-transcripts/") }, title: "Cursor", root: "/.cursor/projects/")
             + codexRows(oldSessions(".codex/sessions"), tool: "Codex", folder: ".codex/sessions")
             + codexRows(oldSessions(".codex/archived_sessions"), tool: String(localized: "Codex (archived)"), folder: ".codex/archived_sessions")
     }
 
-    /// Claude Code keeps one folder for each project.
-    private func claudeRows(_ files: [URL]) -> [CleanItem] {
-        let root = "/.claude/projects/"
+    /// Claude Code and Cursor keep one folder for each project.
+    private func projectRows(_ files: [URL], title: String, root: String) -> [CleanItem] {
         func projectFolder(_ file: URL) -> String {
             guard let end = file.path.range(of: root)?.upperBound else { return file.path }
             return String(file.path[..<end] + file.path[end...].prefix { $0 != "/" })
         }
         return Dictionary(grouping: files, by: projectFolder).map { folder, files in
             let project = files.lazy.compactMap(Self.workingFolder).first.map(Self.short)
-            return sessions(files, title: "Claude Code", project: project ?? (folder as NSString).lastPathComponent, location: folder)
+            return sessions(files, title: title, project: project ?? (folder as NSString).lastPathComponent, location: folder)
         }
     }
 

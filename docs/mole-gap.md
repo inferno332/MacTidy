@@ -1,17 +1,15 @@
 # MacTidy compared with Mole 1.25.0
 
-Updated 2026-12-16. 123 of 127 items are done. Some of those are only partly done: DK-5 (no swipe yet), CL-15 (first steps only), TL-10 (partitions on the same drive are not grouped yet), NT-3 (app names only for the microphone, from macOS 14.2), DK-12 (large files are grouped by kind, not yet by date).
-UN-13 is on hold: there is no reliable way yet to tell a deleted app from one on an unplugged drive.
+Updated 2026-12-16. All 127 items have been worked on. Some are only partly done:
+
+- CL-15: old sessions of Claude Code, Codex and Cursor. Other tools are left out until their files can be checked on a real Mac.
+- NT-3: app names only for the microphone, from macOS 14.2. macOS has no public way to tell which app uses the camera.
+- UN-13: apps in the home folder only, found with Spotlight. They are never reported as removed, because there is no reliable way to tell a deleted app from one on an unplugged drive.
+- UN-14: Homebrew tools only, view only. MacTidy offers the command to copy.
+- ST-9: view only. Only System Settings or the app itself can turn these items off.
+- PR-8: power in watts, for the user's own processes. macOS gives no number for the others.
+
 Most findings about Mole come from the app's text and release notes. Not all of them were checked on screen.
-
-## Remaining
-
-| Item | Value | Description |
-|---|---|---|
-| UN-13 | med | Apps outside the two Applications folders |
-| UN-14 | low | Command line tools |
-| PR-8 | low | Energy column |
-| ST-9 | low | Login items and embedded background items |
 
 ## Done
 
@@ -138,3 +136,7 @@ Most findings about Mole come from the app's text and release notes. Not all of 
 - SE-6: Language and temperature unit
 - NT-4: Low accessory battery
 - NT-5: Finished tasks
+- UN-13: Apps outside the two Applications folders
+- UN-14: Command line tools
+- PR-8: Energy column
+- ST-9: Login items and embedded background items

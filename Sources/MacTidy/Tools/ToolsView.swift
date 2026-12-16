@@ -45,16 +45,22 @@ struct ToolsView: View {
     }
 
     private var volumes: some View {
-        ToolCard(title: String(localized: "External Drives"), note: model.volumes.isEmpty ? String(localized: "No drives connected.") : String(localized: "Eject before you unplug."),
+        ToolCard(title: String(localized: "External Drives"), note: model.drives.isEmpty ? String(localized: "No drives connected.") : String(localized: "Eject before you unplug."),
                  symbol: "externaldrive.fill", color: .gray) {
-            if model.volumes.count > 1 { Button("Eject All") { Task { await model.ejectAll() } }.disabled(model.ejecting != nil) }
+            if model.drives.count > 1 { Button("Eject All") { Task { await model.ejectAll() } }.disabled(model.ejecting != nil) }
         } content: {
-            ForEach(model.volumes) { volume in
+            ForEach(model.drives) { drive in
                 HStack {
-                    Text(volume.name).lineLimit(1)
-                    Spacer()
-                    Text("\(bytes(volume.free)) left").foregroundStyle(.secondary).monospacedDigit()
-                    Button("Eject") { Task { await model.eject(volume) } }.disabled(model.ejecting != nil)
+                    VStack(spacing: 4) {
+                        ForEach(drive.volumes) { volume in
+                            HStack {
+                                Text(volume.name).lineLimit(1)
+                                Spacer()
+                                Text("\(bytes(volume.free)) left").foregroundStyle(.secondary).monospacedDigit()
+                            }
+                        }
+                    }
+                    Button("Eject") { Task { await model.eject(drive) } }.disabled(model.ejecting != nil).help("Eject \(drive.name)")
                 }
             }
         }

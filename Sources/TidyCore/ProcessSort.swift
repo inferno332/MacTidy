@@ -3,7 +3,7 @@ import Foundation
 
 /// The column and direction the process list is sorted by.
 public struct ProcessSort: Equatable, Sendable {
-    public enum Key: String, Sendable { case name, memory, cpu, pid }
+    public enum Key: String, Sendable { case name, memory, cpu, power, pid }
 
     public private(set) var key: Key
     public private(set) var ascending: Bool
@@ -26,6 +26,8 @@ public struct ProcessSort: Equatable, Sendable {
         case .name: first.name.localizedStandardCompare(second.name)
         case .memory: Self.compare(first.memory, second.memory)
         case .cpu: Self.compare(first.cpu, second.cpu)
+        // Unknown power sorts below an idle process.
+        case .power: Self.compare(first.power ?? -1, second.power ?? -1)
         case .pid: Self.compare(first.main.pid, second.main.pid)
         }
         if order == .orderedSame { return first.id < second.id }
