@@ -16,7 +16,7 @@ struct RingGauge<Center: View>: View {
         ZStack {
             Circle().stroke(color.opacity(0.18), lineWidth: lineWidth)
             Circle().trim(from: 0, to: shown)
-                .stroke(color.gradient, style: .init(lineWidth: lineWidth, lineCap: .round))
+                .stroke(color, style: .init(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .animation(reduceMotion || !isAnimated ? nil : .smooth, value: shown)
             center

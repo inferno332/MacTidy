@@ -38,9 +38,11 @@ struct NetworkUsageCard: View {
     @State private var request: StopRequest?
 
     var body: some View {
-        ToolCard(title: String(localized: "Apps Using the Network"), note: note, symbol: "network", color: .blue) {
+        ToolCard(title: String(localized: "Apps Using the Network"), note: note, symbol: "network", color: .softBlue) {
             if model.isMeasuring { ProgressView().controlSize(.small) }
-            Toggle("Live", isOn: $isLive).toggleStyle(.switch).controlSize(.small)
+            // A form would stretch the toggle to push its own label to the left.
+            Text("Live").accessibilityHidden(true)
+            Toggle("Live", isOn: $isLive).labelsHidden().toggleStyle(.switch).controlSize(.small)
                 .help("Measures again every 10 seconds while this page is open")
             Button(model.hasMeasured ? "Measure Again" : "Measure") { Task { await model.measure() } }
                 .disabled(model.isMeasuring || isLive)

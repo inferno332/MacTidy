@@ -15,15 +15,15 @@ struct BatteryTile: View {
     var body: some View {
         let isLow = battery.percent <= 10 && !battery.isPluggedIn
         TileButton(title: String(localized: "Battery")) {
-            Tile(title: String(localized: "Battery"), symbol: battery.isPluggedIn ? "battery.100percent.bolt" : "battery.75percent",
-                 color: isLow ? .red : .green, badge: capacity.map { .init(text: String(localized: "\($0)% health"), isWarning: $0 < 80) },
+            Tile(title: String(localized: "Battery"), symbol: battery.isPluggedIn ? "battery.100percent.bolt" : "battery.75percent", color: .softGreen,
+                 badge: isLow ? .init(text: String(localized: "Low"), isWarning: true) : capacity.map { .init(text: String(localized: "\($0)% health"), isWarning: $0 < 80) },
                  number: "\(battery.percent)", unit: "%", footnote: footnote) {
                 HStack(spacing: 6) {
                     ForEach(accessories.prefix(2)) { AccessoryRing(device: $0) }
                     if let cycles = details?.cycles { Text("\(cycles) cycles").font(.callout).foregroundStyle(.secondary) }
                 }
             } chart: {
-                Sparkline(values: history, color: .green, maximum: max((history.max() ?? 0) * 1.2, 20))
+                Sparkline(values: history, color: .softGreen, maximum: max((history.max() ?? 0) * 1.2, 20))
             }
             .help("The chart shows the power your Mac is using.")
         } details: {

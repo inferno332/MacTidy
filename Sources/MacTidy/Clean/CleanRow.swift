@@ -21,10 +21,10 @@ struct CleanRow: View {
                         Text(place)
                             .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                     }
-                    if let owner { CleanBadge(title: "In use by \(owner.name)", symbol: "lock", color: .orange) }
-                    if item.isInstalled { CleanBadge(title: "App installed", symbol: "checkmark", color: .green) }
+                    if let owner { CleanBadge(title: "In use by \(owner.name)", symbol: "lock.fill", isWarning: true) }
+                    if item.isInstalled { CleanBadge(title: "App installed", symbol: "checkmark") }
                     if item.isSynced {
-                        CleanBadge(title: "In iCloud", symbol: "icloud", color: .blue)
+                        CleanBadge(title: "In iCloud", symbol: "icloud")
                             .help("Removing this file also removes it from your other devices")
                     }
                     Spacer()

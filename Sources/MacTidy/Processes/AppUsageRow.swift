@@ -23,7 +23,7 @@ struct AppUsageRow: View {
             HStack(spacing: 10) {
                 chevron
                 AppIcon(url: group.appURL, fallback: "gearshape", size: 22)
-                Text(group.name).fontWeight(.medium).lineLimit(1)
+                Text(group.name).lineLimit(1)
                 if pin?.isPinned == true { Image(systemName: "pin.fill").font(.caption2).foregroundStyle(.secondary).accessibilityLabel("Pinned") }
                 if group.count > 1 { Text("\(group.count)").font(.caption).foregroundStyle(.secondary).help("\(group.count) processes").accessibilityLabel("\(group.count) processes") }
             }
@@ -33,7 +33,7 @@ struct AppUsageRow: View {
             HStack(spacing: 8) {
                 Spacer(minLength: 0)
                 // Close to its number, so it does not read as memory.
-                FillBar(value: group.cpu / 100, color: isBusy ? .red : .blue, height: 5).frame(width: 48)
+                FillBar(value: group.cpu / 100, color: isBusy ? .orange : .softBlue, height: 4).frame(width: 48)
                 Text(group.cpu.formatted(.number.precision(.fractionLength(1))))
                     .fontWeight(isBusy ? .semibold : .regular).frame(width: 44, alignment: .trailing)
             }
@@ -51,7 +51,7 @@ struct AppUsageRow: View {
         }
         .monospacedDigit()
         .padding(.leading, isMember ? 38 : 14).padding(.trailing, 14).frame(height: 34)
-        .background(.primary.opacity(isHovered ? 0.06 : 0))
+        .background(.primary.opacity(isHovered ? 0.06 : 0), in: .rect(cornerRadius: 6))
         .contentShape(.rect)
         .onHover { isHovered = $0 }
         .contextMenu { menu }

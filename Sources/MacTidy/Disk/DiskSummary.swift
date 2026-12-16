@@ -50,7 +50,7 @@ struct DiskSummary: View {
     private var separator: some View { Image(systemName: "chevron.forward").font(.caption).foregroundStyle(.secondary) }
 
     var body: some View {
-        PageHero(page: .disk, title: bytes(report.totalSize), message: String(localized: "in \(folder)")) {
+        PageHeader(title: bytes(report.totalSize), message: String(localized: "in \(folder)")) {
             EmptyView()
         } content: {
             breadcrumbs

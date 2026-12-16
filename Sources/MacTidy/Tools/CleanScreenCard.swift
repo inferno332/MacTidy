@@ -8,7 +8,7 @@ struct CleanScreenCard: View {
 
     var body: some View {
         ToolCard(title: String(localized: "Clean Screen"), note: String(localized: "Blacks out the screen and locks the keys so you can wipe them. Hold Esc to exit."),
-                 symbol: "bubbles.and.sparkles.fill", color: .cyan) {
+                 symbol: "display", color: .softBlue) {
             Button("Start") { CleanScreen.shared.start() }
         } content: {
             Picker("Ends after", selection: $choice) {

@@ -196,7 +196,6 @@ final class CleanModel {
 
     func dismissResult() { result = nil }
 
-    func size(of category: CleanCategory) -> Int64 { (items[category] ?? []).reduce(0) { $0 + $1.size } }
 
     func moveSelected(using history: HistoryStore) async {
         let chosen = moving, ids = selection

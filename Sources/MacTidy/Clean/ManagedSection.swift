@@ -13,11 +13,11 @@ struct ManagedSection: View {
         let isOpen = isExpanded || isSearching
         CleanGroupHeader(title: String(localized: "Managed by other apps"),
                          note: String(localized: "Large data that is safer to clean up where it was made. Shown for information and not counted above."),
-                         symbol: "externaldrive.badge.person.crop", color: .gray, size: items.reduce(0) { $0 + $1.size },
+                         symbol: "externaldrive.badge.person.crop", color: .secondary, size: items.reduce(0) { $0 + $1.size },
                          count: String(localized: "\(items.count) items"), isOpen: isOpen) {
             isExpanded.toggle()
         } selector: {} accessory: {
-            CleanBadge(title: "Information only", symbol: "info.circle", color: .gray)
+            CleanBadge(title: "Information only", symbol: "info.circle")
         }
         if isOpen {
             ForEach(items) { ManagedRow(item: $0).padding(.leading, 52) }

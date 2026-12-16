@@ -19,7 +19,6 @@ struct OverviewTiles: View {
                 ConditionTile(
                     uptime: details?.uptime,
                     advice: live.advice(batteryCapacity: capacity, brokenStartupItems: brokenStartupItems, newStartupItems: newStartupItems),
-                    cpu: metrics?.cpuPercent ?? 0, memory: metrics?.memory?.percent ?? 0, disk: metrics?.disk?.percent ?? 0,
                     open: open)
                 cpuTile(metrics?.cpuPercent, details)
                 gpuTile(metrics?.gpuPercent, details?.gpuTemperature)
@@ -57,7 +56,7 @@ struct OverviewTiles: View {
 
     private func cpuTile(_ load: Double?, _ details: DetailMetrics?) -> some View {
         TileButton(title: "CPU") {
-            Tile(title: "CPU", symbol: "cpu", color: .blue, badge: degrees(details?.cpuTemperature),
+            Tile(title: "CPU", symbol: "cpu", color: .softBlue, badge: degrees(details?.cpuTemperature),
                  number: percent(load), unit: "%", footnote: processorNote(details)) {
                 CoreBars(cores: details?.cores ?? [])
             }
@@ -68,9 +67,9 @@ struct OverviewTiles: View {
 
     private func gpuTile(_ load: Double?, _ temperature: Double?) -> some View {
         TileButton(title: "GPU") {
-            Tile(title: "GPU", symbol: "display", color: .purple, badge: degrees(temperature),
+            Tile(title: "GPU", symbol: "display", color: .softViolet, badge: degrees(temperature),
                  number: percent(load), unit: "%", footnote: Self.gpuCores.map { String(localized: "\($0) cores") } ?? String(localized: "Graphics")) {
-                Sparkline(values: live.history[.gpu] ?? [], color: .purple)
+                Sparkline(values: live.history[.gpu] ?? [], color: .softViolet)
             }
         } details: {
             GPUDetails(load: load, temperature: temperature, cores: Self.gpuCores)
@@ -81,12 +80,12 @@ struct OverviewTiles: View {
         let isTight = memory.map { $0.pressure != .normal } ?? false
         return TileButton(title: String(localized: "Memory")) {
             Tile(
-                title: String(localized: "Memory"), symbol: "memorychip", color: .orange,
+                title: String(localized: "Memory"), symbol: "memorychip", color: .softRose,
                 badge: memory.map { .init(text: $0.pressure == .critical ? String(localized: "Overloaded") : isTight ? String(localized: "Tight") : String(localized: "Normal"), isWarning: isTight) },
                 number: percent(memory.map { Double($0.used) / Double($0.total) * 100 }), unit: "%",
                 footnote: memory.map { "\(memoryBytes($0.used)) · swap \(memoryBytes($0.swapUsed))" } ?? " "
             ) {
-                Sparkline(values: live.history[.memory] ?? [], color: .orange)
+                Sparkline(values: live.history[.memory] ?? [], color: .softRose)
             }
             .help(memory.map {
                 [
@@ -106,11 +105,11 @@ struct OverviewTiles: View {
         let free = shortBytes(Double(disk.map { $0.total - $0.used } ?? 0)), total = shortBytes(Double(disk?.total ?? 0))
         return TileButton(title: String(localized: "Disk")) {
             Tile(
-                title: String(localized: "Free"), symbol: "internaldrive", color: .teal, badge: .init(text: "\(total.number) \(total.unit)"),
+                title: String(localized: "Free"), symbol: "internaldrive", color: .softTeal, badge: .init(text: "\(total.number) \(total.unit)"),
                 number: free.number, unit: free.unit,
                 footnote: activity.map { String(localized: "Read \(shortRate($0.read)) · write \(shortRate($0.written))") } ?? " "
             ) {
-                FillBar(value: (disk?.percent ?? 0) / 100, color: .teal)
+                FillBar(value: (disk?.percent ?? 0) / 100, color: .softTeal)
             }
             .help(disk.map { "Includes \(bytes($0.purgeable)) that macOS clears when needed." } ?? "")
         } details: {
@@ -124,12 +123,12 @@ struct OverviewTiles: View {
         let top = max(received.max() ?? 0, sent.max() ?? 0, 1024)
         return TileButton(title: String(localized: "Network")) {
             Tile(
-                title: String(localized: "Network"), symbol: "network", color: .indigo, badge: live.connection.map { .init(text: $0) },
+                title: String(localized: "Network"), symbol: "network", color: .softBlue, badge: live.connection.map { .init(text: $0) },
                 number: down.number, unit: down.unit + "/s", footnote: String(localized: "Upload \(shortRate(network?.bytesOut ?? 0))")
             ) {
                 ZStack {
-                    Sparkline(values: received, color: .indigo, maximum: top)
-                    Sparkline(values: sent, color: .pink, maximum: top)
+                    Sparkline(values: sent, color: .secondary, maximum: top)
+                    Sparkline(values: received, color: .softBlue, maximum: top)
                 }
             }
         } details: {
@@ -143,12 +142,12 @@ struct OverviewTiles: View {
         let heat = details?.cpuTemperature
         return TileButton(title: String(localized: "Cooling")) {
             Tile(
-                title: fan == nil ? String(localized: "Temperature") : String(localized: "Fan"), symbol: fan == nil ? "thermometer.medium" : "fan", color: .pink,
+                title: fan == nil ? String(localized: "Temperature") : String(localized: "Fan"), symbol: fan == nil ? "thermometer.medium" : "fan", color: .softViolet,
                 badge: .init(text: state == .nominal ? String(localized: "Cool") : state == .fair ? String(localized: "Warm") : String(localized: "Hot"), isWarning: state != .nominal),
                 number: (fan.map { Int($0.rounded()) } ?? heat.map { Temperature.degrees($0) })?.formatted() ?? "–", unit: fan == nil ? Temperature.unit : String(localized: "RPM"),
                 footnote: fan == 0 ? String(localized: "Fan is resting") : String(localized: "Managed by macOS")
             ) {
-                Sparkline(values: live.history[.heat] ?? [], color: .pink)
+                Sparkline(values: live.history[.heat] ?? [], color: .softViolet)
             }
             .help("The chart shows the CPU temperature.")
         } details: {

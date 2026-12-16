@@ -35,8 +35,8 @@ struct AppUsageList: View {
                 header("PID", .pid).frame(width: AppUsageRow.pidWidth, alignment: .trailing)
                 Color.clear.frame(width: AppUsageRow.menuWidth, height: 1)
             }
-            .font(.callout.weight(.semibold)).foregroundStyle(.secondary)
-            .padding(.horizontal, 14).frame(height: 34)
+            .font(.callout).foregroundStyle(.secondary)
+            .padding(.horizontal, 14).frame(height: 28)
             Divider()
             if let error = model.error { ErrorBanner(message: error).padding(14) }
             StopResultBanner(model: model, request: $request)
@@ -54,7 +54,6 @@ struct AppUsageList: View {
             }
             .overlay { if groups.isEmpty, !query.isEmpty { ContentUnavailableView.search(text: search) } }
         }
-        .cardBackground()
         .stopConfirmation($request, model: model)
         .task(id: query.isPortSearch) { ports = query.isPortSearch ? await ListeningPorts.read() : [:] }
     }

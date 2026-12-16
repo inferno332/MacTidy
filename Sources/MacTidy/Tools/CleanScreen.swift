@@ -156,7 +156,7 @@ private struct CleanScreenHint: View {
                     .stroke(.white.opacity(0.6), style: .init(lineWidth: 4, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .animation(state.isHolding ? .linear(duration: CleanScreen.holdSeconds) : .easeOut(duration: 0.2), value: state.isHolding)
-                Image(systemName: "sparkles").font(.title)
+                Image(systemName: "display").font(.title)
             }
             .frame(width: 64, height: 64)
             Text("Wipe the screen and keyboard. Hold Esc to exit.")

@@ -38,7 +38,6 @@ struct TopProcessesCard: View {
                 if let error = model.error { ErrorBanner(message: error) }
                 StopResultBanner(model: model, request: $request, padding: 0)
             }
-            .card()
             .stopConfirmation($request, model: model)
         }
     }

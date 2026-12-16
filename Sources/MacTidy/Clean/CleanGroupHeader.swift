@@ -17,12 +17,12 @@ struct CleanGroupHeader<Selector: View, Accessory: View>: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: "chevron.right").font(.callout.weight(.semibold)).foregroundStyle(.secondary)
+            Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                 .rotationEffect(.degrees(isOpen ? 90 : 0))
                 .frame(width: 12)
                 .accessibilityHidden(true)
             selector
-            IconTile(symbol: symbol, color: color, size: 36)
+            RowSymbol(name: symbol, color: color)
                 .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
             VStack(alignment: .leading) {
                 HStack(spacing: 8) {

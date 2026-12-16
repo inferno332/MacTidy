@@ -21,6 +21,7 @@ struct MenuBarView: View {
             if let summary = capture.summary { Label(summary, systemImage: "record.circle").foregroundStyle(.orange).lineLimit(2) }
             MetricCards(open: open)
             TopProcessesCard(model: processes)
+            Divider()
             HStack {
                 Label(tools.awake.isOn ? tools.awake.status : String(localized: "Keep Mac Awake"), systemImage: "cup.and.saucer")
                 Spacer()
@@ -82,7 +83,7 @@ private struct LastCleanUpRow: View {
                 } else {
                     Text("Nothing cleaned up yet")
                 }
-            } icon: { Image(systemName: "sparkles") }
+            } icon: { Image(systemName: "trash") }
             .lineLimit(1)
             Spacer()
             Button("Clean Up", action: open)

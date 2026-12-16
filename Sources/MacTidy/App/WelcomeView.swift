@@ -17,9 +17,9 @@ struct WelcomeView: View {
                 Text("Find what takes space on your Mac and clear it out.").foregroundStyle(.secondary)
             }
             VStack(alignment: .leading, spacing: 18) {
-                WelcomeRow(symbol: "trash", color: .gray, title: "You stay in control",
+                WelcomeRow(symbol: "trash", color: .softRose, title: "You stay in control",
                            detail: "Scanning only looks. Files move to the Trash after you select them, and History can put them back.")
-                WelcomeRow(symbol: "terminal", color: .blue, title: "Command-line tool",
+                WelcomeRow(symbol: "terminal", color: .softBlue, title: "Command-line tool",
                            detail: hasMole ? "Found. Caches and project build folders are included in Clean Up."
                            : "Not found. Without it, caches, build folders and Disk Usage are left out. To add it, run this in Terminal: \(command)") {
                     if !hasMole {
@@ -30,7 +30,7 @@ struct WelcomeView: View {
                         Button("Check Again") { hasMole = MoleCLI.isInstalled }
                     }
                 }
-                WelcomeRow(symbol: "lock.open", color: .green, title: "Full Disk Access (optional)", detail: accessDetail) {
+                WelcomeRow(symbol: "lock.open", color: .softGreen, title: "Full Disk Access (optional)", detail: accessDetail) {
                     if access.status != .granted {
                         Link("Open System Settings", destination: FullDiskAccess.settingsURL)
                     }
@@ -61,7 +61,7 @@ private struct WelcomeRow<Actions: View>: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
-            IconTile(symbol: symbol, color: color, size: 34)
+            RowSymbol(name: symbol, color: color)
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.headline)
                 Text(detail).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)

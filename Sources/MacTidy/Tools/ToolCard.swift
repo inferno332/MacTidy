@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
 
+/// One tool, as a row of the form on the Tools page.
 struct ToolCard<Control: View, Content: View>: View {
     let title: String
     let note: String
@@ -12,7 +13,7 @@ struct ToolCard<Control: View, Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
-                IconTile(symbol: symbol, color: color, size: 40)
+                RowSymbol(name: symbol, color: color)
                 VStack(alignment: .leading) {
                     Text(title).font(.headline)
                     Text(note).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -20,9 +21,10 @@ struct ToolCard<Control: View, Content: View>: View {
                 Spacer()
                 control
             }
-            content
+            // In line with the title.
+            content.padding(.leading, 42)
         }
-        .card()
+        .padding(.vertical, 4)
     }
 }
 

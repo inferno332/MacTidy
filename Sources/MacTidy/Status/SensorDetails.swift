@@ -13,8 +13,8 @@ struct CPUDetails: View {
         if !cores.isEmpty {
             CoreBars(cores: cores, height: 56).frame(height: 56)
             HStack(spacing: 12) {
-                legend(String(localized: "Performance"), .blue)
-                if efficiency > 0 { legend(String(localized: "Efficiency"), .teal) }
+                legend(String(localized: "Performance"), .softBlue)
+                if efficiency > 0 { legend(String(localized: "Efficiency"), .softBlue.opacity(0.45)) }
             }
             .font(.caption).foregroundStyle(.secondary)
             Divider()

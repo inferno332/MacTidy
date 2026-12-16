@@ -40,7 +40,6 @@ struct HistoryRow: View {
             }
         } label: {
             HStack(spacing: 12) {
-                IconTile(symbol: "trash.fill", color: .gray, size: 32)
                 VStack(alignment: .leading) {
                     Text(batch.title)
                     Text("\(batch.date, format: .dateTime.day().month().hour().minute()) · \(batch.items.count) items · \(bytes(batch.size))")

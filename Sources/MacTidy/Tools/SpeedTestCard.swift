@@ -9,7 +9,7 @@ struct SpeedTestCard: View {
 
     var body: some View {
         ToolCard(title: String(localized: "Network Speed Test"), note: String(localized: "Uses Apple's tool and servers. Takes about 15 seconds and uses data."),
-                 symbol: "speedometer", color: .green) {
+                 symbol: "speedometer", color: .softGreen) {
             if model.isTestingSpeed {
                 ProgressView().controlSize(.small)
                 Button("Cancel", action: model.cancelSpeedTest)
@@ -27,11 +27,11 @@ struct SpeedTestCard: View {
     private func result(_ record: SpeedRecord) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 40) {
-                figure(String(localized: "Download"), megabits(record.result.download), "Mbps", .indigo)
-                figure(String(localized: "Upload"), megabits(record.result.upload), "Mbps", .pink)
-                if let latency = record.result.latency { figure(String(localized: "Latency"), Int(latency).formatted(), "ms", .orange) }
+                figure(String(localized: "Download"), megabits(record.result.download), "Mbps")
+                figure(String(localized: "Upload"), megabits(record.result.upload), "Mbps")
+                if let latency = record.result.latency { figure(String(localized: "Latency"), Int(latency).formatted(), "ms") }
                 if let rpm = record.result.responsiveness, let level = record.result.level {
-                    figure(String(localized: "Responsiveness"), level.name, "\(Int(rpm).formatted()) RPM", .teal)
+                    figure(String(localized: "Responsiveness"), level.name, "\(Int(rpm).formatted()) RPM")
                         .help("How many round trips fit in a minute while the line is busy. Higher is better for calls and games.")
                 }
             }
@@ -59,11 +59,11 @@ struct SpeedTestCard: View {
 
     private func megabits(_ value: Double) -> String { (value / 1_000_000).formatted(.number.precision(.fractionLength(0...1))) }
 
-    private func figure(_ name: String, _ value: String, _ unit: String, _ color: Color) -> some View {
+    private func figure(_ name: String, _ value: String, _ unit: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(name).font(.callout).foregroundStyle(.secondary)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(value).font(.system(.title, design: .rounded, weight: .semibold)).foregroundStyle(color).monospacedDigit()
+                Text(value).font(.title2.weight(.semibold)).monospacedDigit()
                 Text(unit).foregroundStyle(.secondary)
             }
         }
