@@ -364,6 +364,21 @@ struct ProcessCPUTests {
         #expect(later[0].cpu == 7)
     }
 
+    @Test func turnsEnergyIntoWatts() {
+        func process(energy: UInt64) -> RunningProcess {
+            var process = RunningProcess(pid: 5, owner: getuid(), cpu: 0, memory: 1, path: "/bin/x")
+            (process.cpuTime, process.energy, process.started) = (0, energy, 1)
+            return process
+        }
+        var sampler = ProcessCPU()
+        #expect(sampler.apply(to: [process(energy: 1_000_000_000)], now: start)[0].power == nil)
+        #expect(sampler.apply(to: [process(energy: 4_000_000_000)], now: start + .seconds(2))[0].power == 1.5)
+        // A Mac without energy counters reports 0, which is not the same as using no power.
+        var silent = ProcessCPU()
+        _ = silent.apply(to: [process(energy: 0)], now: start)
+        #expect(silent.apply(to: [process(energy: 0)], now: start + .seconds(2))[0].power == nil)
+    }
+
     /// Catches a missing or doubled mach timebase conversion, which is off by a factor of about 40 on Apple silicon.
     @Test func ownBusyLoopReadsAsAboutOneCore() throws {
         func busyNanoseconds() throws -> UInt64 { ProcessCPU.nanoseconds(try #require(ProcessList.usage(of: getpid()))) }

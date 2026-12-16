@@ -36,14 +36,24 @@ public struct StartupManager: Sendable {
     public func runtimes(of items: [StartupItem]) async -> [StartupItem.ID: StartupRuntime] {
         await withTaskGroup(of: (StartupItem.ID, StartupRuntime).self) { group in
             for item in items {
-                group.addTask { (item.id, await runtime(of: item)) }
+                group.addTask { (item.id, await runtime(of: item.label, in: domain(of: item.scope))) }
             }
             return await group.reduce(into: [:]) { $0[$1.0] = $1.1 }
         }
     }
 
-    private func runtime(of item: StartupItem) async -> StartupRuntime {
-        let output = try? await CommandRunner.run(launchctl, ["print", "\(domain(of: item.scope))/\(item.label)"])
+    /// launchd lists a job inside an app only while the user lets it run.
+    public func runtimes(of items: [EmbeddedItem]) async -> [EmbeddedItem.ID: StartupRuntime] {
+        await withTaskGroup(of: (EmbeddedItem.ID, StartupRuntime).self) { group in
+            for item in items {
+                group.addTask { (item.id, await runtime(of: item.label, in: item.kind == .daemon ? "system" : userDomain)) }
+            }
+            return await group.reduce(into: [:]) { $0[$1.0] = $1.1 }
+        }
+    }
+
+    private func runtime(of label: String, in domain: String) async -> StartupRuntime {
+        let output = try? await CommandRunner.run(launchctl, ["print", "\(domain)/\(label)"])
         return output.map { StartupRuntime.parse("\n" + String(decoding: $0, as: UTF8.self)) } ?? .notLoaded
     }
 

@@ -10,6 +10,10 @@ struct AppNotes: View {
     let isRunning: Bool
 
     var body: some View {
+        if app.isElsewhere {
+            Label("Kept in \((app.url.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath), not in an Applications folder.",
+                  systemImage: "folder")
+        }
         if isRunning {
             Label("The app is open. It is asked to quit before it moves.", systemImage: "play.circle.fill")
         }

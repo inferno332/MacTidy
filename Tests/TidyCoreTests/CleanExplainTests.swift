@@ -54,6 +54,15 @@ struct AISessionTests {
         await CleanScanner(home: sandbox.home.path).aiSessions().sorted { $0.title < $1.title }
     }
 
+    @Test func takesOnlyTheTranscriptsOfCursor() async throws {
+        try session(".cursor/projects/w-one/agent-transcripts/a/a.jsonl", in: nil, daysOld: 100)
+        try session(".cursor/projects/w-one/agent-transcripts/b/b.jsonl", in: nil, daysOld: 1)
+        try session(".cursor/projects/w-one/state/log.jsonl", in: nil, daysOld: 100)
+        let rows = await rows()
+        #expect(rows.map(\.title) == ["Cursor: w-one"])
+        #expect(rows[0].requests.map { ($0.path as NSString).lastPathComponent } == ["a.jsonl"])
+    }
+
     @Test func listsOneRowPerProjectWithItsDates() async throws {
         try session(".claude/projects/-w-one/a.jsonl", in: "/w/one", daysOld: 100)
         try session(".claude/projects/-w-one/a/subagents/b.jsonl", in: nil, daysOld: 70)

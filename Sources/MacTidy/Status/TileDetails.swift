@@ -62,7 +62,7 @@ struct StorageDetails: View {
     let disk: LiveMetrics.Usage
     @State private var snapshots: Int?
     @State private var hasChecked = false
-    @State private var volumes = MountedVolume.others().filter { $0.total > 0 }
+    @State private var drives = Self.connected()
 
     var body: some View {
         FillBar(value: disk.percent / 100, color: .teal)
@@ -76,25 +76,31 @@ struct StorageDetails: View {
                 snapshots = await LocalSnapshots.count()
                 hasChecked = true
             }
-        if !volumes.isEmpty {
+        if !drives.isEmpty {
             Divider()
-            ForEach(volumes) { volume in
+            ForEach(drives) { drive in
                 HStack {
-                    DetailRow(name: volume.name, value: String(localized: "\(bytes(volume.free)) free of \(bytes(volume.total))"))
-                    if volume.isEjectable {
-                        Button("Eject", systemImage: "eject.fill") { eject(volume) }
-                            .labelStyle(.iconOnly).buttonStyle(.borderless).help("Eject \(volume.name)")
+                    VStack {
+                        ForEach(drive.volumes) { volume in
+                            DetailRow(name: volume.name, value: String(localized: "\(bytes(volume.free)) free of \(bytes(volume.total))"))
+                        }
+                    }
+                    if drive.volumes.contains(where: \.isEjectable) {
+                        Button("Eject", systemImage: "eject.fill") { eject(drive) }
+                            .labelStyle(.iconOnly).buttonStyle(.borderless).help("Eject \(drive.name)")
                     }
                 }
             }
         }
     }
 
-    private func eject(_ volume: MountedVolume) {
+    private static func connected() -> [MountedDrive] { MountedDrive.group(MountedVolume.others().filter { $0.total > 0 }) }
+
+    private func eject(_ drive: MountedDrive) {
         // Waits for pending writes, so keep it off the main thread.
         Task.detached {
-            try? NSWorkspace().unmountAndEjectDevice(at: volume.url)
-            await MainActor.run { volumes = MountedVolume.others().filter { $0.total > 0 } }
+            try? NSWorkspace().unmountAndEjectDevice(at: drive.volumes[0].url)
+            await MainActor.run { drives = Self.connected() }
         }
     }
 }

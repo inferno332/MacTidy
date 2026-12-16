@@ -36,6 +36,16 @@ struct StartupView: View {
                     Text("View only. System services need administrator rights. Security software is left to its vendor.")
                         .font(.callout).foregroundStyle(.secondary)
                 }
+                if !embedded.isEmpty {
+                    Section {
+                        ForEach(embedded) { EmbeddedItemRow(item: $0, runtime: model.embeddedRuntimes[$0.id]) }
+                    } header: {
+                        Text("Built into apps")
+                    } footer: {
+                        Text("View only. Turn these off in System Settings or in the settings of the app.")
+                            .font(.callout).foregroundStyle(.secondary)
+                    }
+                }
                 Section("Apps opened at login") {
                     LabeledContent {
                         Link("Open System Settings", destination: URL(
@@ -68,6 +78,13 @@ struct StartupView: View {
 
     private var shown: [StartupItem] {
         model.items.filter { (query.isEmpty || $0.matches(query)) && passes($0) }
+    }
+
+    /// Only launchd's answer is known about these, so they are never "new" or "broken".
+    private var embedded: [EmbeddedItem] {
+        model.embedded.filter { item in
+            (query.isEmpty || item.matches(query)) && (filter == .all || filter == .on && model.embeddedRuntimes[item.id]?.isLoaded == true)
+        }
     }
 
     private func passes(_ item: StartupItem) -> Bool {

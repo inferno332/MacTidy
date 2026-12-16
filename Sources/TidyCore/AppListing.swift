@@ -7,7 +7,7 @@ public enum AppOrder: String, CaseIterable, Identifiable, Sendable {
 }
 
 public enum AppFilter: String, CaseIterable, Identifiable, Sendable {
-    case all, unused, openNow, homebrew, appStore, otherDisks
+    case all, unused, openNow, homebrew, appStore, otherDisks, elsewhere
     public var id: Self { self }
 
     /// "Unused" keeps apps whose last use is unknown: that is no sign of use.
@@ -19,6 +19,7 @@ public enum AppFilter: String, CaseIterable, Identifiable, Sendable {
         case .homebrew: app.isHomebrew
         case .appStore: app.isAppStore
         case .otherDisks: app.isExternal
+        case .elsewhere: app.isElsewhere
         }
     }
 }

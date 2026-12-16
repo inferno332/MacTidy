@@ -23,6 +23,8 @@ public struct InstalledApp: Identifiable, Equatable, Sendable {
     public var electronFeed: ElectronFeed?
     /// On a disk other than the startup disk.
     public var isExternal = false
+    /// In the home folder, outside the Applications folders.
+    public var isElsewhere = false
     public var traits: Set<Trait> = []
     public var id: String { url.path }
     public var displayName: String { localizedName ?? name }
@@ -81,6 +83,36 @@ public struct AppCatalog: Sendable {
             $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending
         }
     }
+
+    /// Apps kept in other folders of the home folder, such as Downloads. Spotlight finds them, so an app
+    /// missing here is no proof that it is gone.
+    public func appsElsewhere(home: URL = .homeDirectory) async -> [InstalledApp] {
+        let output = try? await CommandRunner.run(
+            URL(filePath: "/usr/bin/mdfind"), ["-0", "-onlyin", home.path, "kMDItemContentType == 'com.apple.application-bundle'"])
+        let paths = String(decoding: output ?? Data(), as: UTF8.self).split(separator: "\0").map(String.init)
+        let brewed = homebrew.casks()
+        return paths.filter { isElsewhere($0, home: home.path) }.compactMap { path in
+            var app = read(URL(filePath: path), brewed: brewed)
+            app?.isElsewhere = true
+            return app
+        }
+    }
+
+    /// Folders that hold apps a developer builds, or parts of other software.
+    private static let workFolders: Set<String> = ["build", "dist", "deriveddata", "node_modules", "pods", "vendor", "target", "out"]
+
+    /// Only apps the user put there: not hidden, not part of something else, and not build results.
+    func isElsewhere(_ path: String, home: String) -> Bool {
+        guard path.hasPrefix(home + "/"), !folders.contains(where: { path.hasPrefix($0.path + "/") }) else { return false }
+        let parents = path.dropFirst(home.count + 1).split(separator: "/").dropLast().map { $0.lowercased() }
+        return !parents.isEmpty && parents[0] != "library" && !parents.contains { folder in
+            folder.hasPrefix(".") || Self.workFolders.contains(folder)
+                || [".app", ".bundle", ".framework", ".xcarchive", ".photoslibrary"].contains { folder.hasSuffix($0) }
+        }
+    }
+
+    /// Where the apps are, without reading them.
+    public func appURLs() -> [URL] { folders.flatMap(appURLs) }
 
     private func appURLs(in folder: URL) -> [URL] {
         let walker = FileManager.default.enumerator(

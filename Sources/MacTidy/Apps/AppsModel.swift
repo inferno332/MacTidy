@@ -83,8 +83,14 @@ final class AppsModel {
             sizes = [:]
             found = [:]
         }
-        apps = await catalog.installedApps()
+        let installed = await catalog.installedApps()
+        // Shown at once; asking Spotlight takes longer.
+        if apps.isEmpty { apps = installed }
+        let elsewhere = await catalog.appsElsewhere()
         isLoading = false
+        // A search that was cut short finds nothing, which must not drop apps from the list.
+        guard !Task.isCancelled else { return }
+        apps = installed + elsewhere
         // A restored app must not be offered for removal by Homebrew.
         staleCasks = HomebrewRecord().stale(staleCasks)
         let gone = selectedIDs.subtracting(apps.map(\.id))
@@ -219,7 +225,8 @@ final class AppsModel {
 
     private func removeApp(_ app: InstalledApp, using history: HistoryStore) async -> RemovalResult {
         await history.remove(
-            [.init(path: app.url.path, size: size(of: app) ?? 0, purpose: .app)], title: uninstallTitle(app))
+            // Outside the Applications folders an app is a file like any other, so the stricter rules for those apply.
+            [.init(path: app.url.path, size: size(of: app) ?? 0, purpose: app.isElsewhere ? .userFile : .app)], title: uninstallTitle(app))
     }
 
     private func removeData(_ data: [Leftover], of app: InstalledApp, using history: HistoryStore) async -> RemovalResult {

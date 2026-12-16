@@ -30,6 +30,8 @@ struct AppUsageList: View {
                 header(String(localized: "Memory"), .memory).frame(width: AppUsageRow.memoryWidth, alignment: .trailing)
                 header("CPU", .cpu, help: String(localized: "Sort by CPU. 100% is one fully busy core."))
                     .frame(width: AppUsageRow.cpuWidth, alignment: .trailing)
+                header(String(localized: "Power"), .power, help: String(localized: "Sort by power. macOS gives no number for processes of other users."))
+                    .frame(width: AppUsageRow.powerWidth, alignment: .trailing)
                 header("PID", .pid).frame(width: AppUsageRow.pidWidth, alignment: .trailing)
                 Color.clear.frame(width: AppUsageRow.menuWidth, height: 1)
             }

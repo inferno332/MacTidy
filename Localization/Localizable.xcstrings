@@ -117,6 +117,16 @@
     "%@, %@": {
       "shouldTranslate": false
     },
+    "%@, needed by %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, cần cho %@"
+          }
+        }
+      }
+    },
     "%@, same as %@": {
       "localizations": {
         "vi": {
@@ -823,6 +833,16 @@
         }
       }
     },
+    "Background job": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tác vụ nền"
+          }
+        }
+      }
+    },
     "Battery": {
       "localizations": {
         "vi": {
@@ -853,12 +873,42 @@
         }
       }
     },
+    "Brought along by other tools": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cài kèm theo công cụ khác"
+          }
+        }
+      }
+    },
     "Browsers": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Trình duyệt"
+          }
+        }
+      }
+    },
+    "Built into apps": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Có sẵn trong ứng dụng"
+          }
+        }
+      }
+    },
+    "Command Line Tools": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Công cụ dòng lệnh"
           }
         }
       }
@@ -1684,6 +1734,16 @@
         }
       }
     },
+    "Group by Last Use": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhóm theo lần dùng cuối"
+          }
+        }
+      }
+    },
     "Health": {
       "localizations": {
         "vi": {
@@ -1784,6 +1844,26 @@
         }
       }
     },
+    "Installed by you": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn đã cài"
+          }
+        }
+      }
+    },
+    "Installed with Homebrew. To remove one, run its command in Terminal. Homebrew deletes it permanently.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã cài bằng Homebrew. Để gỡ, hãy chạy lệnh của công cụ đó trong Terminal. Homebrew xóa vĩnh viễn."
+          }
+        }
+      }
+    },
     "Installer files": {
       "localizations": {
         "vi": {
@@ -1824,6 +1904,16 @@
         }
       }
     },
+    "Kept in %@, not in an Applications folder.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nằm trong %@, không phải thư mục Ứng dụng."
+          }
+        }
+      }
+    },
     "Large files not used for 3 months": {
       "localizations": {
         "vi": {
@@ -1850,6 +1940,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Danh sách"
+          }
+        }
+      }
+    },
+    "Login item": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mục đăng nhập"
           }
         }
       }
@@ -2213,6 +2313,16 @@
         }
       }
     },
+    "No command line tools": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có công cụ dòng lệnh"
+          }
+        }
+      }
+    },
     "No drives connected.": {
       "localizations": {
         "vi": {
@@ -2263,6 +2373,16 @@
         }
       }
     },
+    "Not active": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không hoạt động"
+          }
+        }
+      }
+    },
     "Not checked yet": {
       "localizations": {
         "vi": {
@@ -2279,6 +2399,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chưa quét"
+          }
+        }
+      }
+    },
+    "Not used for over a year": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không dùng hơn một năm"
           }
         }
       }
@@ -2309,6 +2439,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Không có gì để dọn"
+          }
+        }
+      }
+    },
+    "Nothing was installed with Homebrew.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa cài gì bằng Homebrew."
           }
         }
       }
@@ -2551,6 +2691,16 @@
         }
       }
     },
+    "Outside Applications": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngoài thư mục Ứng dụng"
+          }
+        }
+      }
+    },
     "Outside the area the app may clean": {
       "localizations": {
         "vi": {
@@ -2657,6 +2807,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Thư mục build trong project"
+          }
+        }
+      }
+    },
+    "Put files you have not used for long first": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đưa các tệp lâu không dùng lên đầu"
           }
         }
       }
@@ -3171,6 +3331,16 @@
         }
       }
     },
+    "Show the tools installed with Homebrew": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem các công cụ đã cài bằng Homebrew"
+          }
+        }
+      }
+    },
     "Shows details": {
       "localizations": {
         "vi": {
@@ -3227,6 +3397,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sắp xếp theo %@"
+          }
+        }
+      }
+    },
+    "Sort by power. macOS gives no number for processes of other users.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sắp xếp theo công suất. macOS không cho số liệu về tiến trình của người dùng khác."
           }
         }
       }
@@ -3327,6 +3507,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hệ thống %@"
+          }
+        }
+      }
+    },
+    "System service": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dịch vụ hệ thống"
           }
         }
       }
@@ -3769,6 +3959,46 @@
         }
       }
     },
+    "Used in the last 6 months": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dùng trong 6 tháng qua"
+          }
+        }
+      }
+    },
+    "Used in the last 7 days": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dùng trong 7 ngày qua"
+          }
+        }
+      }
+    },
+    "Used in the last month": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dùng trong tháng qua"
+          }
+        }
+      }
+    },
+    "Used in the last year": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dùng trong năm qua"
+          }
+        }
+      }
+    },
     "Uses Apple's tool and servers. Takes about 15 seconds and uses data.": {
       "localizations": {
         "vi": {
@@ -3795,6 +4025,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kiểu xem"
+          }
+        }
+      }
+    },
+    "View only. Turn these off in System Settings or in the settings of the app.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ xem. Tắt các mục này trong Cài đặt hệ thống hoặc trong cài đặt của ứng dụng."
           }
         }
       }

@@ -15,6 +15,7 @@ struct DiskView: View {
     @State private var usage: [String: Date] = [:]
     /// Shows only large files of this kind.
     @State private var kind: FileKind?
+    @AppStorage("largeFilesByAge") private var groupsByAge = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -39,6 +40,7 @@ struct DiskView: View {
             }
         }
         .disabled(model.isMoving)
+        .modifier(DiskSwipe(model: model))
         .onAppear(perform: model.checkMole)
         .quickLookPreview($previewed)
         .sheet(isPresented: $isReviewing) { DiskReview(model: model) }
@@ -89,8 +91,8 @@ struct DiskView: View {
         case .files:
             let all = report.largeFilesBySize
             let files = kind.map { kind in all.filter { FileKind(path: $0.path) == kind } } ?? all
-            FileKindFilter(files: all, chosen: $kind)
-            DiskEntryList(model: model, entries: files, scrollTarget: nil, pending: $pending, previewed: $previewed) { entry in
+            FileKindFilter(files: all, chosen: $kind, groupsByAge: $groupsByAge)
+            DiskEntryList(model: model, entries: files, sections: groupsByAge ? ages(of: files) : [], scrollTarget: nil, pending: $pending, previewed: $previewed) { entry in
                 LargeFileRow(entry: entry, lastUsed: usage[entry.path])
             }
             .overlay { if files.isEmpty { ContentUnavailableView("No large files", systemImage: "doc") } }
@@ -100,6 +102,12 @@ struct DiskView: View {
                     FileUsage.lastUsed(of: URL(filePath: file.path)).map { (file.path, $0) }
                 })
             }
+        }
+    }
+
+    private func ages(of files: [DiskReport.Entry]) -> [DiskEntryList<LargeFileRow>.Heading] {
+        FileAge.group(files, lastUsed: usage).map { age, files in
+            .init(title: "\(age.title), \(bytes(files.reduce(0) { $0 + $1.size }))", entries: files)
         }
     }
 

@@ -5,7 +5,7 @@ import TidyCore
 
 /// One app or process. A group with helpers has a chevron that shows them.
 struct AppUsageRow: View {
-    static let memoryWidth: CGFloat = 80, cpuWidth: CGFloat = 130, pidWidth: CGFloat = 60, menuWidth: CGFloat = 24
+    static let memoryWidth: CGFloat = 80, cpuWidth: CGFloat = 130, powerWidth: CGFloat = 70, pidWidth: CGFloat = 60, menuWidth: CGFloat = 24
     let group: ProcessGroup
     let startup: [StartupItem]
     /// Nil for a process shown inside its group: it has nothing to expand.
@@ -38,6 +38,9 @@ struct AppUsageRow: View {
                     .fontWeight(isBusy ? .semibold : .regular).frame(width: 44, alignment: .trailing)
             }
             .frame(width: Self.cpuWidth)
+            Text(verbatim: group.power.map { "\($0.formatted(.number.precision(.fractionLength(2)))) W" } ?? "–")
+                .foregroundStyle(group.power == nil ? .tertiary : .primary)
+                .frame(width: Self.powerWidth, alignment: .trailing)
             Text("\(group.main.pid, format: .number.grouping(.never))").foregroundStyle(.secondary)
                 .frame(width: Self.pidWidth, alignment: .trailing)
             Menu { menu } label: { Image(systemName: "ellipsis").frame(width: Self.menuWidth, height: 28).contentShape(.rect) }
