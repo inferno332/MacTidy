@@ -1,0 +1,112 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import Foundation
+
+public struct StartupManager: Sendable {
+    private let folders: [(URL, StartupItem.Scope)]
+    private let launchctl = URL(filePath: "/bin/launchctl")
+    private var userDomain: String { "gui/\(getuid())" }
+
+    public init() {
+        self.init(folders: [
+            (.libraryDirectory.appending(path: "LaunchAgents"), .user),
+            (URL(filePath: "/Library/LaunchAgents"), .shared),
+            (URL(filePath: "/Library/LaunchDaemons"), .system),
+        ])
+    }
+
+    init(folders: [(URL, StartupItem.Scope)]) { self.folders = folders }
+
+    private func domain(of scope: StartupItem.Scope) -> String { scope == .system ? "system" : userDomain }
+
+    public func items() async -> [StartupItem] {
+        async let user = overrides(in: userDomain)
+        async let system = overrides(in: "system")
+        let (userOverrides, systemOverrides) = await (user, system)
+        return folders.flatMap { folder, scope -> [StartupItem] in
+            let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+            return files.filter { $0.pathExtension == "plist" }.compactMap { file in
+                Self.read(file, scope: scope, overrides: scope == .system ? systemOverrides : userOverrides)
+            }
+        }
+        .sorted { $0.label.localizedStandardCompare($1.label) == .orderedAscending }
+    }
+
+    /// Asks launchd about each item at once. Run it after `items()`, because
+    /// every job costs a process.
+    public func runtimes(of items: [StartupItem]) async -> [StartupItem.ID: StartupRuntime] {
+        await withTaskGroup(of: (StartupItem.ID, StartupRuntime).self) { group in
+            for item in items {
+                group.addTask { (item.id, await runtime(of: item)) }
+            }
+            return await group.reduce(into: [:]) { $0[$1.0] = $1.1 }
+        }
+    }
+
+    private func runtime(of item: StartupItem) async -> StartupRuntime {
+        let output = try? await CommandRunner.run(launchctl, ["print", "\(domain(of: item.scope))/\(item.label)"])
+        return output.map { StartupRuntime.parse("\n" + String(decoding: $0, as: UTF8.self)) } ?? .notLoaded
+    }
+
+    private func overrides(in domain: String) async -> [String: Bool] {
+        let output = try? await CommandRunner.run(launchctl, ["print-disabled", domain])
+        return Self.parseDisabled(String(decoding: output ?? Data(), as: UTF8.self))
+    }
+
+    public func setEnabled(_ enabled: Bool, for item: StartupItem) async throws {
+        guard item.canToggle else { return }
+        let service = "\(userDomain)/\(item.label)"
+        _ = try await CommandRunner.run(launchctl, [enabled ? "enable" : "disable", service])
+        // Loading fails harmlessly when the job is already in the wanted state.
+        if enabled {
+            _ = try? await CommandRunner.run(launchctl, ["bootstrap", userDomain, item.file.path])
+        } else {
+            _ = try? await CommandRunner.run(launchctl, ["bootout", service])
+        }
+    }
+
+    /// Stops a job whose file is about to be removed. Unlike turning it off,
+    /// this leaves no record that would block the app after a new install.
+    public func unload(_ item: StartupItem) async {
+        guard item.canToggle else { return }
+        _ = try? await CommandRunner.run(launchctl, ["bootout", "\(userDomain)/\(item.label)"])
+    }
+
+    /// Stops the jobs of these launch files, so they can be moved.
+    public func unload(files: Set<String>) async {
+        guard !files.isEmpty else { return }
+        for item in await items() where files.contains(item.file.path) { await unload(item) }
+    }
+
+    /// Label to whether launchctl has it disabled. An `enable` record also
+    /// shows up here, and it wins over a `Disabled` key in the file.
+    static func parseDisabled(_ text: String) -> [String: Bool] {
+        var states: [String: Bool] = [:]
+        for line in text.split(separator: "\n") {
+            guard let match = line.firstMatch(of: /"([^"]+)" => (disabled|true|enabled|false)/) else { continue }
+            states[String(match.1)] = match.2 == "disabled" || match.2 == "true"
+        }
+        return states
+    }
+
+    static func read(_ file: URL, scope: StartupItem.Scope, overrides: [String: Bool]) -> StartupItem? {
+        guard let data = try? Data(contentsOf: file),
+              let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+              let label = plist["Label"] as? String else { return nil }
+        let program = plist["Program"] as? String
+            ?? (plist["ProgramArguments"] as? [String])?.first ?? plist["BundleProgram"] as? String ?? ""
+        let isAbsent = program.hasPrefix("/") && !FileManager.default.fileExists(atPath: program)
+        let isOffline = isAbsent && isOnDisconnectedDisk(program)
+        return StartupItem(
+            label: label, file: file, program: program, scope: scope,
+            isEnabled: overrides[label].map { !$0 } ?? (plist["Disabled"] as? Bool != true),
+            isProgramMissing: isAbsent && !isOffline, isOnDisconnectedDisk: isOffline,
+            behavior: LaunchBehavior(plist))
+    }
+
+    /// A path under /Volumes whose drive is not mounted.
+    static func isOnDisconnectedDisk(_ path: String) -> Bool {
+        let parts = path.split(separator: "/")
+        guard parts.count > 1, parts[0] == "Volumes" else { return false }
+        return !FileManager.default.fileExists(atPath: "/Volumes/\(parts[1])")
+    }
+}

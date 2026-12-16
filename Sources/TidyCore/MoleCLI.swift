@@ -3,32 +3,41 @@ import Foundation
 
 public enum MoleError: LocalizedError {
     case notInstalled
-    case failed(code: Int32, message: String)
+    case previewMissing
 
     public var errorDescription: String? {
         switch self {
-        case .notInstalled:
-            return "Không tìm thấy Mole CLI. Cài bằng: brew install mole"
-        case let .failed(code, message):
-            return "Mole CLI báo lỗi (mã \(code)). \(message)"
+        case .notInstalled: String(localized: "Mole CLI not found. Caches, Disk Usage and battery health need it. Install it with Homebrew: brew install mole")
+        case .previewMissing: String(localized: "Mole could not create the preview list. Try scanning again.")
         }
     }
 }
 
-/// Runs read-only Mole commands. Arguments are passed directly, never through a
-/// shell, and only `status` and `analyze` are exposed, so nothing can be deleted.
+/// Runs read-only Mole commands. Cleanup commands are exposed only with
+/// `--dry-run`: the app moves files itself, after the user selects them.
 public struct MoleCLI: Sendable {
     public let executable: URL
+    private let previewFile: URL
 
-    public init(executable: URL) { self.executable = executable }
+    public init(executable: URL, home: URL = .homeDirectory) {
+        self.executable = executable
+        previewFile = home.appending(path: ".config/mole/clean-list.txt")
+    }
 
-    /// Apps opened from Finder do not inherit the shell PATH.
     public static func locate() throws -> MoleCLI {
         for path in ["/opt/homebrew/bin/mo", "/usr/local/bin/mo"]
         where FileManager.default.isExecutableFile(atPath: path) {
-            return MoleCLI(executable: URL(fileURLWithPath: path))
+            return MoleCLI(executable: URL(filePath: path))
         }
         throw MoleError.notInstalled
+    }
+
+    public static var isInstalled: Bool { (try? locate()) != nil }
+
+    /// The version number from the first line of `mo --version`.
+    public func version() async throws -> String {
+        let text = String(decoding: try await run(["--version"]), as: UTF8.self)
+        return text.firstMatch(of: /\d+(\.\d+)+/).map { String($0.0) } ?? text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     public func status() async throws -> SystemStatus {
@@ -39,43 +48,25 @@ public struct MoleCLI: Sendable {
         try MoleJSON.decode(DiskReport.self, from: await run(["analyze", "--json", folder.path]))
     }
 
-    func run(_ arguments: [String]) async throws -> Data {
-        let process = Process()
-        process.executableURL = executable
-        process.arguments = arguments
-        var environment = ProcessInfo.processInfo.environment
-        environment["PATH"] = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-        process.environment = environment
-        process.standardInput = FileHandle.nullDevice
-        let out = Pipe(), err = Pipe()
-        process.standardOutput = out
-        process.standardError = err
-
-        try Task.checkCancellation()
-        try process.run()
-        return try await withTaskCancellationHandler {
-            // Drain both pipes at once so a full buffer cannot block the child.
-            async let output = Self.readAll(out)
-            async let errors = Self.readAll(err)
-            let (data, errorData) = await (output, errors)
-            process.waitUntilExit()
-            try Task.checkCancellation()
-            guard process.terminationStatus == 0 else {
-                let text = String(decoding: errorData, as: UTF8.self)
-                    .trimmingCharacters(in: .whitespacesAndNewlines)
-                throw MoleError.failed(code: process.terminationStatus, message: text)
-            }
-            return data
-        } onCancel: {
-            process.terminate()
-        }
+    public func cleanPreview() async throws -> CleanPreview {
+        let started = Date.now
+        let output = try await run(["clean", "--dry-run"])
+        // Mole writes the list to a fixed file. Reject one left by an earlier run.
+        let modified = try? FileManager.default
+            .attributesOfItem(atPath: previewFile.path)[.modificationDate] as? Date
+        guard let modified, modified >= started.addingTimeInterval(-1) else { throw MoleError.previewMissing }
+        return CleanPreview(
+            entries: MolePreview.parseCleanList(try String(contentsOf: previewFile, encoding: .utf8)),
+            managed: MolePreview.parseManaged(String(decoding: output, as: UTF8.self), home: URL.homeDirectory.path))
     }
 
-    private static func readAll(_ pipe: Pipe) async -> Data {
-        await withCheckedContinuation { continuation in
-            DispatchQueue.global(qos: .userInitiated).async {
-                continuation.resume(returning: pipe.fileHandleForReading.readDataToEndOfFile())
-            }
-        }
+    public func purgePreview() async throws -> [PreviewEntry] {
+        let output = try await run(["purge", "--dry-run"])
+        return MolePreview.parsePurge(
+            String(decoding: output, as: UTF8.self), home: URL.homeDirectory.path)
+    }
+
+    func run(_ arguments: [String]) async throws -> Data {
+        try await CommandRunner.run(executable, arguments)
     }
 }

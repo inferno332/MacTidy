@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import SwiftUI
+
+@main
+struct MacTidyApp: App {
+    @NSApplicationDelegateAdaptor private var delegate: AppDelegate
+
+    init() { Notifier.shared.install() }
+
+    var body: some Scene {
+        Window("MacTidy", id: "main") {
+            RootView()
+                .frame(minWidth: 1080, minHeight: 700)
+                .environment(delegate.tools)
+                .environment(delegate.history)
+                .environment(delegate.live)
+                .environment(delegate.removedApps)
+        }
+        .defaultSize(width: 1240, height: 800)
+        .commands { AppCommands(tools: delegate.tools) }
+
+        Window("System Report", id: SystemReportView.windowID) { SystemReportView().environment(delegate.live) }
+            .windowResizability(.contentSize)
+
+        Settings { SettingsView() }
+            .windowResizability(.contentSize)
+    }
+}

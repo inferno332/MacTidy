@@ -1,0 +1,98 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import AppKit
+import SwiftUI
+
+struct RootView: View {
+    @SceneStorage("page") private var page = Page.status
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
+    @Environment(LiveModel.self) private var live
+    @Environment(RemovedAppsModel.self) private var removedApps
+    // Models live here so a scan survives switching pages.
+    @State private var status = StatusModel()
+    @State private var clean = CleanModel()
+    @State private var apps = AppsModel()
+    @State private var processes = ProcessesModel()
+    @State private var startup = StartupModel()
+    @State private var updates = UpdatesModel()
+    @State private var disk = DiskModel()
+    @State private var maintenance = MaintenanceModel()
+    @State private var access = AccessModel()
+    @AppStorage("welcomeShown") private var welcomeShown = false
+    @State private var isWelcoming = false
+
+    var body: some View {
+        NavigationSplitView {
+            List(selection: Binding($page)) {
+                ForEach(Page.groups, id: \.pages) { group in
+                    if let title = group.title {
+                        Section(title) { rows(group.pages) }
+                    } else {
+                        rows(group.pages)
+                    }
+                }
+            }
+            .navigationSplitViewColumnWidth(min: 190, ideal: 200)
+        } detail: {
+            Group {
+                switch page {
+                case .status: StatusView(model: status, startup: startup, processes: processes) { page = $0 }
+                case .clean: CleanView(model: clean)
+                case .apps: AppsView(model: apps)
+                case .disk: DiskView(model: disk)
+                case .history: HistoryView()
+                case .processes: ProcessesView(model: processes, startup: startup.items)
+                case .startup: StartupView(model: startup)
+                case .updates: UpdatesView(model: updates)
+                case .maintenance: MaintenanceView(model: maintenance)
+                case .tools: ToolsView()
+                }
+            }
+            .safeAreaInset(edge: .top, spacing: 0) { WaitingNotice() }
+            .navigationTitle(page.title)
+            .scrollContentBackground(.hidden)
+            .background(PageBackground(color: page.color))
+        }
+        .sheet(isPresented: $isWelcoming) { WelcomeView() }
+        .sheet(item: Bindable(removedApps).reviewing) { RemovedAppSheet(model: removedApps, removed: $0) }
+        // Outside the sheet, so the sheet gets it too.
+        .environment(access)
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in access.refresh() }
+        .focusedSceneValue(\.page, $page)
+        .onAppear {
+            PageRequest.shared.showWindow = { openWindow(id: "main") }
+            PageRequest.shared.openSettings = { openSettings() }
+            processes.onRead = live.track
+            isWelcoming = !welcomeShown
+            welcomeShown = true
+        }
+        .onChange(of: PageRequest.shared.page, initial: true) {
+            guard let requested = PageRequest.shared.page else { return }
+            page = requested
+            PageRequest.shared.page = nil
+        }
+    }
+
+    private func rows(_ pages: [Page]) -> some View {
+        ForEach(pages) { page in
+            Label {
+                Text(page.title)
+            } icon: {
+                IconTile(symbol: page.symbol, color: page.color, size: 22)
+            }
+            .padding(.vertical, 2)
+            .badge(badge(page))
+        }
+    }
+
+    /// What each page found, so it can be seen without opening it.
+    private func badge(_ page: Page) -> Text? {
+        func count(_ number: Int) -> Text? { number > 0 ? Text(number, format: .number) : nil }
+        return switch page {
+        case .clean: clean.totalSize > 0 ? Text(bytes(clean.totalSize)) : nil
+        case .updates: count(updates.pendingCount)
+        case .startup: count(startup.newLabels.count)
+        default: nil
+        }
+    }
+}

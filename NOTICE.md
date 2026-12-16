@@ -1,7 +1,7 @@
-# Ghi nguồn
+# Credits
 
-MacTidy dùng [Mole CLI](https://github.com/tw93/Mole) của tw93 và các cộng tác viên,
-phát hành theo GPL-3.0-or-later. MacTidy cũng theo GPL-3.0-or-later; xem `LICENSE`.
+MacTidy uses the [Mole CLI](https://github.com/tw93/Mole) by tw93 and contributors,
+released under GPL-3.0-or-later. MacTidy is also licensed under GPL-3.0-or-later; see `LICENSE`.
 
-"Mole" và logo Mole là thương hiệu của dự án Mole. MacTidy là dự án độc lập, không
-liên kết với Mole và không được Mole bảo trợ.
+"Mole" and the Mole logo are trademarks of the Mole project. MacTidy is an independent
+project, not affiliated with or endorsed by Mole.
