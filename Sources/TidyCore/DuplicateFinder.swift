@@ -10,6 +10,10 @@ public struct DuplicateFinder: Sendable {
         public var kept: Set<String> = []
     }
 
+    private struct File { let path: String; let size: Int64; let created: Double; let stamp: FileStamp }
+    /// Enough to tell most files apart without reading them whole.
+    private static let start = 64 << 10
+
     private let home: String
     public init(home: String = URL.homeDirectory.path) { self.home = home }
 
@@ -21,7 +25,6 @@ public struct DuplicateFinder: Sendable {
     }
 
     func group(_ paths: [String]) -> Result {
-        struct File { let path: String; let size: Int64; let created: Double; let stamp: FileStamp }
         var bySize: [Int64: [File]] = [:], seen = Set<UInt64>()
         for path in paths {
             var info = stat()
@@ -35,12 +38,8 @@ public struct DuplicateFinder: Sendable {
         }
         var result = Result()
         for files in bySize.values where files.count > 1 {
-            var same: [SHA256.Digest: [File]] = [:]
-            for file in files {
-                if Task.isCancelled { return Result() }
-                if let digest = Self.digest(file.path) { same[digest, default: []].append(file) }
-            }
-            for copies in same.values where copies.count > 1 {
+            // Only files that start the same are read to the end.
+            for copies in Self.alike(files, upTo: Self.start).flatMap({ Self.alike($0) }) {
                 let sorted = copies.sorted { ($0.created, $0.path) < ($1.created, $1.path) }
                 let original = sorted[0].path, kept = KeptCopy(path: original, stamp: sorted[0].stamp)
                 result.kept.insert(original)
@@ -51,18 +50,30 @@ public struct DuplicateFinder: Sendable {
                 }
             }
         }
+        if Task.isCancelled { return Result() }
         result.items.sort { $0.size > $1.size }
         return result
     }
 
-    private static func digest(_ path: String) -> SHA256.Digest? {
-        guard let file = try? FileHandle(forReadingFrom: URL(filePath: path)) else { return nil }
+    /// Groups of two or more files with the same content, up to `limit` bytes.
+    private static func alike(_ files: [File], upTo limit: Int = .max) -> [[File]] {
+        var same: [SHA256.Digest: [File]] = [:]
+        for file in files {
+            if let digest = digest(file.path, upTo: limit) { same[digest, default: []].append(file) }
+        }
+        return same.values.filter { $0.count > 1 }
+    }
+
+    /// Nil when the file cannot be read or the search was cancelled.
+    private static func digest(_ path: String, upTo limit: Int) -> SHA256.Digest? {
+        guard !Task.isCancelled, let file = try? FileHandle(forReadingFrom: URL(filePath: path)) else { return nil }
         defer { try? file.close() }
-        var hash = SHA256()
+        var hash = SHA256(), left = limit
         do {
             while try autoreleasepool(invoking: {
-                guard let part = try file.read(upToCount: 4 << 20), !part.isEmpty else { return false }
+                guard left > 0, let part = try file.read(upToCount: min(left, 4 << 20)), !part.isEmpty else { return false }
                 hash.update(data: part)
+                left -= part.count
                 return !Task.isCancelled
             }) {}
         } catch { return nil }
