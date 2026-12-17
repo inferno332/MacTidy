@@ -5,12 +5,20 @@ import TidyCore
 
 /// A field that takes the next key combination typed into it. Esc cancels.
 struct ShortcutRecorder: NSViewRepresentable {
+    /// What the shortcut does, for VoiceOver.
+    let title: String
     let shortcut: KeyShortcut?
     let onRecord: (KeyShortcut) -> Void
 
-    func makeNSView(context: Context) -> RecorderView { RecorderView() }
+    func makeNSView(context: Context) -> RecorderView {
+        let view = RecorderView()
+        view.setAccessibilityElement(true)
+        view.setAccessibilityRole(.button)
+        return view
+    }
 
     func updateNSView(_ view: RecorderView, context: Context) {
+        view.setAccessibilityLabel(title)
         view.shortcut = shortcut
         view.onRecord = onRecord
     }
@@ -22,7 +30,19 @@ struct ShortcutRecorder: NSViewRepresentable {
 
         override var acceptsFirstResponder: Bool { true }
         override var intrinsicContentSize: NSSize { NSSize(width: 130, height: 22) }
-        override func mouseDown(with event: NSEvent) { window?.makeFirstResponder(self); isRecording = true }
+        override func mouseDown(with event: NSEvent) { startRecording() }
+        override func accessibilityPerformPress() -> Bool { startRecording(); return true }
+        override func accessibilityValue() -> Any? { text }
+
+        private func startRecording() {
+            window?.makeFirstResponder(self)
+            isRecording = true
+        }
+
+        private var text: String {
+            isRecording ? String(localized: "Type shortcut") : shortcut?.display ?? String(localized: "Record Shortcut")
+        }
+
         override func resignFirstResponder() -> Bool { isRecording = false; return super.resignFirstResponder() }
 
         override func performKeyEquivalent(with event: NSEvent) -> Bool {
@@ -48,7 +68,6 @@ struct ShortcutRecorder: NSViewRepresentable {
             let path = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 5, yRadius: 5)
             (isRecording ? NSColor.controlAccentColor.withAlphaComponent(0.15) : .quaternaryLabelColor).setFill()
             path.fill()
-            let text = isRecording ? String(localized: "Type shortcut") : shortcut?.display ?? String(localized: "Record Shortcut")
             let attributes: [NSAttributedString.Key: Any] = [
                 .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
                 .foregroundColor: shortcut == nil && !isRecording ? NSColor.secondaryLabelColor : NSColor.labelColor,

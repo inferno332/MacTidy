@@ -36,7 +36,7 @@ final class MenuBarPanel: NSObject, NSWindowDelegate {
         panel.delegate = nil
         panel.orderOut(nil)
         // Ends the tasks of the views.
-        panel.contentViewController = nil
+        panel.contentView = nil
         live.isPanelOpen = false
         button?.highlight(false)
     }
@@ -59,9 +59,19 @@ final class MenuBarPanel: NSObject, NSWindowDelegate {
     private func makePanel() -> Panel {
         let view = MenuBarView { [weak self] in self?.close() }
             .environment(live).environment(tools).environment(history).environment(capture)
-            .background(MenuMaterial())
-        let host = NSHostingController(rootView: view)
+        let host = NSHostingView(rootView: view)
         host.safeAreaRegions = []
+        host.translatesAutoresizingMaskIntoConstraints = false
+        // The translucent background of system menus.
+        let material = NSVisualEffectView()
+        material.material = .menu
+        material.state = .active
+        material.addSubview(host)
+        // The content alone sets the size. As the panel's own content it would get the height of the hidden title bar on top.
+        NSLayoutConstraint.activate([
+            host.topAnchor.constraint(equalTo: material.topAnchor), host.bottomAnchor.constraint(equalTo: material.bottomAnchor),
+            host.leadingAnchor.constraint(equalTo: material.leadingAnchor), host.trailingAnchor.constraint(equalTo: material.trailingAnchor),
+        ])
         // A hidden title bar gives the panel the system's corners and shadow.
         let panel = Panel(contentRect: .zero, styleMask: [.titled, .fullSizeContentView, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.titleVisibility = .hidden
@@ -72,8 +82,8 @@ final class MenuBarPanel: NSObject, NSWindowDelegate {
         panel.level = .statusBar
         panel.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
         panel.title = "MacTidy"
-        panel.contentViewController = host
-        panel.setContentSize(host.view.fittingSize)
+        panel.contentView = material
+        panel.setContentSize(host.fittingSize)
         panel.onEscape = { [weak self] in self?.close() }
         panel.delegate = self
         return panel
@@ -117,16 +127,4 @@ final class MenuBarPanel: NSObject, NSWindowDelegate {
     }
 
     @objc private func spaceChanged() { close() }
-}
-
-/// The translucent background of system menus.
-private struct MenuMaterial: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSVisualEffectView {
-        let view = NSVisualEffectView()
-        view.material = .menu
-        view.state = .active
-        return view
-    }
-
-    func updateNSView(_: NSVisualEffectView, context: Context) {}
 }

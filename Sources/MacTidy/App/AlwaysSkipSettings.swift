@@ -17,7 +17,7 @@ struct AlwaysSkipSettings: View {
                 }
                 Button("Add Folder or File…", action: choose)
             } footer: {
-                Text(error ?? String(localized: "MacTidy never moves these items, even if you select them by mistake. This covers Clean Up, Uninstall Apps and Disk Usage."))
+                Text(error ?? String(localized: "MacTidy never moves these items, even if you select them by mistake. This covers Clean Up, Uninstall Apps, Disk Usage and Maintenance."))
             }
         }
         .formStyle(.grouped)
