@@ -303,6 +303,25 @@ struct DuplicateTests {
         #expect(result.items.flatMap(\.requests).map(\.path) == [copy])
         #expect(result.kept == [first])
     }
+
+    /// Only the start is read at first, so a difference further on must still count.
+    @Test func comparesFilesToTheEnd() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        func make(_ name: String, last: UInt8, age: Double) throws -> String {
+            let file = folder.appending(path: name)
+            try (Data(repeating: 7, count: 5_000_000) + [last]).write(to: file)
+            try FileManager.default.setAttributes([.creationDate: Date.now.addingTimeInterval(-age)], ofItemAtPath: file.path)
+            return file.path
+        }
+        let first = try make("a.mov", last: 1, age: 900), copy = try make("b.mov", last: 1, age: 10)
+        let other = try make("c.mov", last: 2, age: 5)
+        let result = DuplicateFinder(home: folder.path).group([other, copy, first])
+        #expect(result.items.flatMap(\.requests).map(\.path) == [copy])
+        #expect(result.kept == [first])
+        #expect(DuplicateFinder(home: folder.path).group([first, other]).items.isEmpty)
+    }
 }
 
 struct RemovedCaskTests {

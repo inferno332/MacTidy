@@ -96,7 +96,11 @@ final class AppsModel {
         let gone = selectedIDs.subtracting(apps.map(\.id))
         if !gone.isEmpty { selectedIDs.subtract(gone) }
         if refresh { await findLeftovers() }
-        for app in apps where size(of: app) == nil { guard await measure(app) else { return } }
+        let waiting = apps.filter { size(of: $0) == nil }
+        let keys = Dictionary(waiting.map { ($0.url, $0.cacheKey) }) { first, _ in first }
+        await FileSize.measure(waiting.map(\.url)) { url, size in
+            if let key = keys[url] { sizes[key] = size }
+        }
     }
 
     /// False when cancelled: a size counted halfway must not be kept.
