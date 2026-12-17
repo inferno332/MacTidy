@@ -4,7 +4,7 @@ A macOS app written in SwiftUI that cleans up and monitors your Mac. It uses the
 
 ## Features
 
-- **Overview**: what needs attention, per-core CPU, GPU, memory, disk, battery, network, temperature, fans, and which apps use the most. Click Memory, Battery or Free for details. Includes a quick panel in the menu bar and an optional notification when the disk is almost full.
+- **Overview**: what needs attention, per-core CPU, GPU, memory, disk, battery, network, temperature, fans, and the five apps that use the most. Click Memory, Battery or Free for details. Includes a quick panel in the menu bar and an optional notification when the disk is almost full.
 - **Clean Up**: caches, logs, build folders, installers, duplicate files, large files not used for a long time, data from removed apps, and old Claude Code, Codex and Cursor sessions. Search, sort and preview files before selecting them. Includes an always-skip list.
 - **Uninstall Apps**: remove one or more apps with their data (running apps are skipped), or only the data. Filter apps not opened for 6 months, and find apps kept outside the Applications folders. Lists Homebrew command line tools with the command to remove them.
 - **Processes**: view, search, quit or force quit your own processes, with memory, CPU and power use.

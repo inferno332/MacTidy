@@ -25,11 +25,12 @@ extension UpdateChecker {
         online: [AppUpdate], homebrew: [AppUpdate], apps: [InstalledApp],
         caskApp: (String) -> URL? = { app(ofCask: $0) }
     ) -> [AppUpdate] {
-        let reported = Set(online.compactMap(\.app))
+        let reported = Set(online.compactMap(\.app?.path))
         return online + homebrew.compactMap { update in
             guard case let .homebrew(name, true) = update.source, let url = caskApp(name) else { return update }
-            guard !reported.contains(url) else { return nil }
-            let installed = apps.first { $0.url == url }
+            // By path: one URL may end in a slash where the other does not.
+            guard !reported.contains(url.path) else { return nil }
+            let installed = apps.first { $0.url.path == url.path }
             return .init(name: installed?.name ?? url.deletingPathExtension().lastPathComponent, current: update.current,
                          latest: update.latest, source: update.source, app: url)
         }

@@ -12,7 +12,6 @@ struct MaintenanceView: View {
                 RemovalSummary(result: result, dismiss: model.finds.dismissResult).padding([.horizontal, .top], 20)
             }
             List {
-                OptimizeCheckSection(model: model)
                 Section {
                     ForEach(MaintenanceTask.allCases) { task in
                         MaintenanceRow(task: task, outcome: model.outcomes[task], lastRun: model.lastRun[task]) { Task { await model.run(task) } }
@@ -20,6 +19,7 @@ struct MaintenanceView: View {
                 } footer: {
                     Text("None of these tasks delete your files or need a password.").font(.callout).foregroundStyle(.secondary)
                 }
+                Section { DSStoreRow() }
                 MaintenanceFindsSection(model: model.finds)
             }
             if !model.finds.chosen.isEmpty {

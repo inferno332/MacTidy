@@ -11,6 +11,9 @@ struct AppUsageList: View {
     let startup: [StartupItem]
     /// False lists every process on its own row.
     var isGrouped = true
+    /// Shows only the heaviest apps, after the pinned ones, with a button that opens the whole list.
+    var top: Top?
+    struct Top { let count: Int; let showAll: () -> Void }
     /// Identifiers, one per line.
     @AppStorage("pinnedApps") private var pinned = ""
     @AppStorage("processSortKey") private var sortKey = ProcessSort.Key.memory
@@ -25,14 +28,21 @@ struct AppUsageList: View {
         let groups = visible
         VStack(spacing: 0) {
             HStack(spacing: 12) {
-                header(String(localized: "Apps and processes (\(groups.count))"), .name, help: String(localized: "Sort by name"))
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                Group {
+                    if top == nil {
+                        header(String(localized: "Apps and processes (\(groups.count))"), .name, help: String(localized: "Sort by name"))
+                    } else {
+                        Text("Top apps")
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 header(String(localized: "Memory"), .memory).frame(width: AppUsageRow.memoryWidth, alignment: .trailing)
                 header("CPU", .cpu, help: String(localized: "Sort by CPU. 100% is one fully busy core."))
                     .frame(width: AppUsageRow.cpuWidth, alignment: .trailing)
                 header(String(localized: "Power"), .power, help: String(localized: "Sort by power. macOS gives no number for processes of other users."))
                     .frame(width: AppUsageRow.powerWidth, alignment: .trailing)
-                header("PID", .pid).frame(width: AppUsageRow.pidWidth, alignment: .trailing)
+                Group { if top == nil { header("PID", .pid) } else { Text(verbatim: "PID") } }
+                    .frame(width: AppUsageRow.pidWidth, alignment: .trailing)
                 Color.clear.frame(width: AppUsageRow.menuWidth, height: 1)
             }
             .font(.callout).foregroundStyle(.secondary)
@@ -48,6 +58,9 @@ struct AppUsageList: View {
                         if isGrouped, isOpen(group) {
                             ForEach(members(of: group)) { row($0, isMember: true) }
                         }
+                    }
+                    if let top {
+                        Button("Show All", action: top.showAll).padding(.vertical, 8)
                     }
                 }
                 .padding(.vertical, 4)
@@ -80,29 +93,35 @@ struct AppUsageList: View {
         Button {
             var next = sort
             next.select(key)
-            (sortKey, sortAscending) = (next.key, next.ascending)
+            (sortKey, sortAscending) = (next.key, top == nil && next.ascending)
         } label: {
             HStack(spacing: 3) {
                 Text(title)
-                if sortKey == key { Image(systemName: sortAscending ? "chevron.up" : "chevron.down").font(.caption2) }
+                if sort.key == key { Image(systemName: sort.ascending ? "chevron.up" : "chevron.down").font(.caption2) }
             }
         }
         .buttonStyle(.plain)
-        .foregroundStyle(sortKey == key ? .primary : .secondary)
+        .foregroundStyle(sort.key == key ? .primary : .secondary)
         .help(help ?? String(localized: "Sort by \(title)"))
-        .accessibilityAddTraits(sortKey == key ? .isSelected : [])
+        .accessibilityAddTraits(sort.key == key ? .isSelected : [])
     }
 
-    private var sort: ProcessSort { .init(key: sortKey, ascending: sortAscending) }
+    /// The heaviest apps make sense only by use, whatever order the whole list has.
+    private var sort: ProcessSort {
+        guard top != nil else { return .init(key: sortKey, ascending: sortAscending) }
+        return .init(key: [.memory, .cpu, .power].contains(sortKey) ? sortKey : .memory, ascending: false)
+    }
 
     private var visible: [ProcessGroup] {
         let pins = pins
         let found = (isGrouped ? model.groups : model.groups.flatMap(\.memberRows)).filter(query.matches)
-        return found.sorted { first, second in
+        let sorted = found.sorted { first, second in
             let isFirstPinned = pins.contains(first.id)
             if isFirstPinned != pins.contains(second.id) { return isFirstPinned }
             return sort.areInOrder(first, second)
         }
+        guard let top else { return sorted }
+        return Array(sorted.prefix(sorted.count { pins.contains($0.id) } + top.count))
     }
 
     private var query: ProcessSearch { .init(search, ports: ports) }

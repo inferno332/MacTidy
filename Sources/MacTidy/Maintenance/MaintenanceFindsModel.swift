@@ -16,6 +16,10 @@ final class MaintenanceFindsModel {
     var chosenImages: Set<MountedImage.ID> = []
 
     var chosen: [MaintenanceFind] { ((savedStates ?? []) + (preferences ?? [])).filter { chosenFiles.contains($0.id) } }
+    /// The search ran and every group came back empty.
+    var foundNothing: Bool {
+        !isScanning && imageErrors.isEmpty && savedStates?.isEmpty == true && preferences?.isEmpty == true && images?.isEmpty == true
+    }
     var chosenSize: Int64 { chosen.reduce(0) { $0 + $1.size } }
 
     func scan() async {
