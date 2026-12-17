@@ -60,8 +60,7 @@ public struct Trasher: Sendable {
         for request in requests {
             if Task.isCancelled { break }
             do {
-                let url = try pathGuard.validate(request.path, for: request.purpose)
-                if ProtectedPaths.blocks(url.path, protected) || ProtectedPaths.blocks(request.path, protected) { throw PathRejection.excluded }
+                let url = try pathGuard.check(request.path, for: request.purpose, protected: protected)
                 if let app = openApp(request) { throw PathRejection.inUse(app: app) }
                 if let stamp = request.stamp, !stamp.matches(url.path) { throw PathRejection.changed }
                 if let kept = request.kept, !kept.isUnchanged { throw PathRejection.keptCopyChanged }

@@ -46,7 +46,7 @@ struct ProcessReason: View {
             return String(localized: "Starts with your Mac through the startup item “\(item.label)”.")
         }
         if let launcher = group.launcher { return String(localized: "Started by \(launcher).") }
-        if ["/System/", "/usr/", "/sbin/", "/bin/"].contains(where: path.hasPrefix), !path.hasPrefix("/usr/local/") {
+        if group.main.isPartOfMacOS {
             return String(localized: "Part of macOS. It starts and stops by itself.")
         }
         return group.appURL == nil

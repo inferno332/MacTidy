@@ -56,7 +56,6 @@ final class StartupModel {
         defer { changing = nil }
         let title = String(localized: "Startup item \(item.label)")
         await OperationGate.shared.run(title) {
-            await manager.unload(item)
             let result = await history.remove([.init(path: item.file.path, size: 0, purpose: .leftover)], title: title)
             error = result.failures.first?.reason
         }

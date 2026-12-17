@@ -76,13 +76,19 @@ public struct StartupManager: Sendable {
 
     /// Stops a job whose file is about to be removed. Unlike turning it off,
     /// this leaves no record that would block the app after a new install.
-    public func unload(_ item: StartupItem) async {
+    private func unload(_ item: StartupItem) async {
         guard item.canToggle else { return }
         _ = try? await CommandRunner.run(launchctl, ["bootout", "\(userDomain)/\(item.label)"])
     }
 
-    /// Stops the jobs of these launch files, so they can be moved.
-    public func unload(files: Set<String>) async {
+    /// The launch files among the items. Files picked by hand are never launch files that may move.
+    static func launchFiles(in requests: [RemovalRequest]) -> Set<String> {
+        Set(requests.filter { $0.purpose != .userFile && LibraryKind(path: $0.path) == .startupItem }.map(\.path))
+    }
+
+    /// Stops the jobs of the launch files among the items. launchd keeps a job running when only its file goes.
+    public func unload(before requests: [RemovalRequest]) async {
+        let files = Self.launchFiles(in: requests)
         guard !files.isEmpty else { return }
         for item in await items() where files.contains(item.file.path) { await unload(item) }
     }

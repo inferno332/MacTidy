@@ -35,6 +35,24 @@ struct TrasherTests {
         for item in result.moved { try? FileManager.default.removeItem(at: item.trashed) }
     }
 
+    @Test func dataOfAToolStays() async throws {
+        let model = try sandbox.file(".ollama/models/blob"), link = sandbox.home.appending(path: "work")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: model.deletingLastPathComponent())
+        let paths = [model.path, link.path + "/blob"]
+        let result = await Trasher(pathGuard: sandbox.pathGuard).move(paths.map { .init(path: $0, size: 1, purpose: .userFile) })
+        #expect(result.moved.isEmpty)
+        #expect(result.failures.map(\.reason) == paths.map { _ in PathRejection.ownedByTool("Ollama").localizedDescription })
+        #expect(FileManager.default.fileExists(atPath: model.path))
+    }
+
+    /// Uninstalling Docker itself may take its data along.
+    @Test func dataOfAnUninstalledToolMoves() async throws {
+        let data = try sandbox.file("Library/Containers/com.docker.docker/MacTidyTest-\(UUID().uuidString)")
+        let result = await Trasher(pathGuard: sandbox.pathGuard).move([.init(path: data.path, size: 1, purpose: .leftover)])
+        #expect(result.moved.count == 1)
+        for item in result.moved { try? FileManager.default.removeItem(at: item.trashed) }
+    }
+
     @Test func restoreNeverOverwrites() async throws {
         let original = try sandbox.file("a/new", bytes: 3)
         let trashed = try sandbox.file("b/old", bytes: 9)

@@ -95,7 +95,6 @@ final class RemovedAppsModel {
                 message = String(localized: "\(removed.app.displayName) is installed again, so its data was not moved.")
                 return
             }
-            await StartupManager().unload(files: Set(data.map(\.path)))
             result = await history.remove(data.map { .init(path: $0.path, size: $0.size, purpose: .leftover) }, title: title)
             found[removed.id] = nil
         }
