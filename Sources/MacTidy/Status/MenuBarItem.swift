@@ -74,7 +74,11 @@ final class MenuBarItem: NSObject {
         guard let button = item.button, let event = NSApp.currentEvent else { return }
         if event.type == .rightMouseDown || event.modifierFlags.contains(.control) {
             panel.close()
-            showMenu(from: button)
+            // The button still waits for the mouse to come up. A menu opened now would take that event,
+            // and the button would miss the next click. The default mode runs again once the click is over.
+            RunLoop.main.perform(inModes: [.default]) { [weak self] in
+                MainActor.assumeIsolated { self?.showMenu(from: button) }
+            }
         } else {
             panel.toggle(below: button)
         }

@@ -7197,12 +7197,12 @@
         }
       }
     },
-    "MacTidy never moves these items, even if you select them by mistake. This covers Clean Up, Uninstall Apps and Disk Usage.": {
+    "MacTidy never moves these items, even if you select them by mistake. This covers Clean Up, Uninstall Apps, Disk Usage and Maintenance.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "MacTidy không bao giờ chuyển các mục này, kể cả khi bạn chọn nhầm. Áp dụng cho cả Dọn dẹp, Gỡ ứng dụng và Dung lượng ổ đĩa."
+            "value": "MacTidy không bao giờ chuyển các mục này, kể cả khi bạn chọn nhầm. Áp dụng cho cả Dọn dẹp, Gỡ ứng dụng, Dung lượng ổ đĩa và Bảo trì."
           }
         }
       }
