@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import AppKit
+import TidyCore
 
 /// Asks an open app to quit and opens it again. Never forces it.
 @MainActor
@@ -11,12 +12,9 @@ enum RunningApp {
 
     /// False when the app is still open after the wait, for example because
     /// it asked about unsaved work.
-    static func quit(_ app: NSRunningApplication, waiting seconds: Int = 10) async -> Bool {
-        app.terminate()
-        for _ in 0..<(seconds * 5) where !app.isTerminated {
-            try? await Task.sleep(for: .milliseconds(200))
-        }
-        return app.isTerminated
+    static func quit(_ app: NSRunningApplication) async -> Bool {
+        await AppQuit.quit([app.processIdentifier], interval: .milliseconds(200),
+                           terminate: { _ in app.terminate() }, isOpen: { _ in !app.isTerminated }).isEmpty
     }
 
     static func reopen(_ url: URL) {

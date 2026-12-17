@@ -67,19 +67,14 @@ public enum MolePreview {
         }
     }
 
-    private static func withoutColors(_ text: String) -> String { text.replacing(/\u{1B}\[[0-9;]*[A-Za-z]/, with: "") }
+    static func withoutColors(_ text: String) -> String { text.replacing(/\u{1B}\[[0-9;]*[A-Za-z]/, with: "") }
 
     static func removingNested(_ entries: [PreviewEntry]) -> [PreviewEntry] {
         let all = Set(entries.map(\.path))
         var seen = Set<String>()
         return entries.filter { entry in
             guard seen.insert(entry.path).inserted else { return false }
-            var parent = (entry.path as NSString).deletingLastPathComponent
-            while parent.count > 1 {
-                if all.contains(parent) { return false }
-                parent = (parent as NSString).deletingLastPathComponent
-            }
-            return true
+            return !entry.path.pathAndFolders.dropFirst().contains(where: all.contains)
         }
     }
 

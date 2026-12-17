@@ -23,7 +23,7 @@ struct EmbeddedItemRow: View {
         .help(item.file.path)
         .contextMenu {
             Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([item.file]) }
-            Button("Copy Label") { NSPasteboard.general.copy(item.label) }
+            Button("Copy Label") { Clipboard.copy(item.label) }
         }
     }
 

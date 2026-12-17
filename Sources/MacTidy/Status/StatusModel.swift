@@ -5,7 +5,6 @@ import TidyCore
 @MainActor @Observable
 final class StatusModel {
     private(set) var status: SystemStatus?
-    private(set) var checked: Date?
     private(set) var error: String?
     private(set) var isLoading = false
 
@@ -15,7 +14,6 @@ final class StatusModel {
         defer { isLoading = false }
         do {
             status = try await MoleCLI.locate().status()
-            checked = .now
             error = nil
         } catch {
             if !Task.isCancelled { self.error = error.localizedDescription }

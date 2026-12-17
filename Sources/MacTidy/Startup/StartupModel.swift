@@ -18,18 +18,24 @@ final class StartupModel {
     private let manager = StartupManager()
     private let memory = StartupMemory()
 
+    /// The list alone, which is all the overview shows.
     func load() async {
         isLoading = true
         items = await manager.items()
         // Badges stay until the page closes, although its items are already seen.
         newLabels = newLabels.intersection(items.map(\.label)).union(memory.newLabels(in: items))
         isLoading = false
+    }
+
+    /// Also asks launchd about each job, which starts one process per item.
+    private func loadAll() async {
+        await load()
         runtimes = await manager.runtimes(of: items)
     }
 
     /// For the Startup Items page: what it lists counts as seen.
     func show() async {
-        await load()
+        await loadAll()
         if !Task.isCancelled { memory.markSeen(items) }
         embedded = await Self.findEmbedded()
         embeddedRuntimes = await manager.runtimes(of: embedded)
@@ -45,7 +51,7 @@ final class StartupModel {
 
     /// Moves the leftover launch file to the Trash; its program is already gone.
     func removeBroken(_ item: StartupItem, using history: HistoryStore) async {
-        guard item.isProgramMissing, item.scope == .user else { return }
+        guard item.isRemovable else { return }
         changing = item.id
         defer { changing = nil }
         let title = String(localized: "Startup item \(item.label)")
@@ -54,7 +60,7 @@ final class StartupModel {
             let result = await history.remove([.init(path: item.file.path, size: 0, purpose: .leftover)], title: title)
             error = result.failures.first?.reason
         }
-        await load()
+        await loadAll()
     }
 
     func toggle(_ item: StartupItem) async {
@@ -64,6 +70,6 @@ final class StartupModel {
             try await manager.setEnabled(!item.isEnabled, for: item)
             error = nil
         } catch { self.error = error.localizedDescription }
-        await load()
+        await loadAll()
     }
 }

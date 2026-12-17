@@ -24,8 +24,7 @@ struct HistoryRow: View {
                         }
                         .disabled(!item.isInTrash).help("Show in Trash")
                         Button("Copy Path", systemImage: "doc.on.doc") {
-                            NSPasteboard.general.clearContents()
-                            NSPasteboard.general.setString(item.original.path, forType: .string)
+                            Clipboard.copy(item.original.path)
                         }
                         .help("Copy Path")
                     }

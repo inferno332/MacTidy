@@ -21,6 +21,8 @@ public struct StartupItem: Identifiable, Equatable, Sendable {
         if scope == .system { .needsAdministrator } else if Self.isSecuritySoftware(label) { .security } else { nil }
     }
     public var canToggle: Bool { lock == nil }
+    /// The user's own launch file whose program is gone. Never security software.
+    public var isRemovable: Bool { isProgramMissing && scope == .user && canToggle }
     /// The outermost app that contains the program.
     public var appURL: URL? {
         program.range(of: ".app/").map { URL(filePath: program[..<$0.lowerBound] + ".app") }

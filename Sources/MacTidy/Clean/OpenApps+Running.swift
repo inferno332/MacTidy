@@ -19,8 +19,8 @@ extension OpenApp {
         func instances() -> [NSRunningApplication] {
             NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).filter { !$0.isTerminated }
         }
-        instances().forEach { $0.terminate() }
-        for _ in 0..<20 where !instances().isEmpty { try? await Task.sleep(for: .milliseconds(250)) }
-        return instances().isEmpty
+        return await AppQuit.quit([bundleID], timeout: .seconds(5),
+                                  terminate: { _ in instances().forEach { $0.terminate() } },
+                                  isOpen: { _ in !instances().isEmpty }).isEmpty
     }
 }

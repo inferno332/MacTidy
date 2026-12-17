@@ -130,7 +130,7 @@ struct CleanView: View {
             let items = model.items[category] ?? []
             return model.selection.isEmpty ? filter.apply(to: items) : items.filter { model.selection.contains($0.id) }
         }
-        NSPasteboard.general.copy(rows.markdownTable(category: \.title))
+        Clipboard.copy(rows.markdownTable(category: \.title))
     }
 
     private func syncWarning(_ moving: [CleanItem]) -> String? {

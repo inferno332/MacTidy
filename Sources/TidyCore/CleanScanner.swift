@@ -72,10 +72,8 @@ public struct CleanScanner: Sendable {
     /// Big stand-alone files nobody opened lately. Spotlight answers this, so
     /// no folder is walked. Databases and files inside packages are left out.
     public func largeFiles(minimum: Int64 = 200_000_000, unusedFor days: Int = 90, now: Date = .now) async -> [CleanItem] {
-        let found = try? await CommandRunner.run(
-            URL(filePath: "/usr/bin/mdfind"), ["-0", "-onlyin", home, "kMDItemFSSize > \(minimum)"])
         let limit = now.addingTimeInterval(-Double(days) * 86_400)
-        return String(decoding: found ?? Data(), as: UTF8.self).split(separator: "\0").map(String.init)
+        return await Spotlight.paths("kMDItemFSSize > \(minimum)", in: home)
             .filter { Self.isLargeFile($0, home: home) }
             .map { URL(filePath: $0) }
             .filter { Self.isUnused($0, since: limit) }

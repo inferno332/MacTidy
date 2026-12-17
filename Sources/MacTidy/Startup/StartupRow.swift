@@ -30,7 +30,7 @@ struct StartupRow: View {
             Button("Details", systemImage: "info.circle") { showsDetails = true }
                 .labelStyle(.iconOnly).buttonStyle(.borderless).help("What it is and when it starts")
                 .popover(isPresented: $showsDetails) { StartupDetails(item: item) }
-            if item.isProgramMissing, let remove { Button("Move to Trash…", action: remove) }
+            if let remove { Button("Move to Trash…", action: remove) }
             if item.canToggle {
                 Toggle("Run \(item.displayName) at login", isOn: Binding(get: { item.isEnabled }, set: { _ in toggle() }))
                     .labelsHidden().toggleStyle(.switch).controlSize(.small)
@@ -46,8 +46,7 @@ struct StartupRow: View {
                 Button("Show Program in Finder") { NSWorkspace.shared.activateFileViewerSelecting([program]) }
             }
             Button("Copy Label") {
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(item.label, forType: .string)
+                Clipboard.copy(item.label)
             }
         }
     }

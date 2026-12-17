@@ -24,8 +24,7 @@ struct WelcomeView: View {
                            : "Not found. Without it, caches, build folders and Disk Usage are left out. To add it, run this in Terminal: \(command)") {
                     if !hasMole {
                         Button("Copy Command") {
-                            NSPasteboard.general.clearContents()
-                            NSPasteboard.general.setString(command, forType: .string)
+                            Clipboard.copy(command)
                         }
                         Button("Check Again") { hasMole = MoleCLI.isInstalled }
                     }

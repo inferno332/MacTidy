@@ -62,12 +62,11 @@ struct StorageDetails: View {
     let disk: LiveMetrics.Usage
     @State private var snapshots: Int?
     @State private var hasChecked = false
-    @State private var drives = Self.connected()
 
     var body: some View {
         FillBar(value: disk.percent / 100, color: .softTeal)
         DetailRow(name: String(localized: "Used"), value: bytes(disk.used))
-        DetailRow(name: String(localized: "Free"), value: bytes(disk.total - disk.used))
+        DetailRow(name: String(localized: "Free"), value: bytes(disk.free))
         DetailRow(name: String(localized: "Of that, cleared by macOS when needed"), value: bytes(disk.purgeable))
         DetailRow(name: String(localized: "Total"), value: bytes(disk.total))
         Divider()
@@ -76,6 +75,15 @@ struct StorageDetails: View {
                 snapshots = await LocalSnapshots.count()
                 hasChecked = true
             }
+        ConnectedDrives()
+    }
+}
+
+/// A view of its own, so the drives are read when the popover opens and not with every redraw of the tile.
+private struct ConnectedDrives: View {
+    @State private var drives = Self.connected()
+
+    var body: some View {
         if !drives.isEmpty {
             Divider()
             ForEach(drives) { drive in

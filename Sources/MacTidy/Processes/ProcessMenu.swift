@@ -26,16 +26,11 @@ struct ProcessMenu: View {
             NSWorkspace.shared.activateFileViewerSelecting([group.appURL ?? URL(filePath: group.main.path)])
         }
         .disabled(!group.main.path.hasPrefix("/"))
-        Button("Copy Name", systemImage: "doc.on.doc") { copy(group.name) }
-        Button("Copy PID", systemImage: "number") { copy("\(group.main.pid)") }
+        Button("Copy Name", systemImage: "doc.on.doc") { Clipboard.copy(group.name) }
+        Button("Copy PID", systemImage: "number") { Clipboard.copy("\(group.main.pid)") }
         Divider()
         Button("Quit…", systemImage: "rectangle.portrait.and.arrow.right") { stop(false) }.disabled(!group.main.canStop)
         Button("Force Quit…", systemImage: "xmark.octagon") { stop(true) }.disabled(!group.main.canStop)
         if let refusal = group.main.stopRefusal { Text(refusal.text) }
-    }
-
-    private func copy(_ text: String) {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(text, forType: .string)
     }
 }

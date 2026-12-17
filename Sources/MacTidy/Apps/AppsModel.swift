@@ -96,19 +96,16 @@ final class AppsModel {
         let gone = selectedIDs.subtracting(apps.map(\.id))
         if !gone.isEmpty { selectedIDs.subtract(gone) }
         if refresh { await findLeftovers() }
+        await measure(apps)
+    }
+
+    /// Measures the apps that have no size yet. Each size shows as soon as it is known.
+    private func measure(_ apps: [InstalledApp]) async {
         let waiting = apps.filter { size(of: $0) == nil }
         let keys = Dictionary(waiting.map { ($0.url, $0.cacheKey) }) { first, _ in first }
         await FileSize.measure(waiting.map(\.url)) { url, size in
             if let key = keys[url] { sizes[key] = size }
         }
-    }
-
-    /// False when cancelled: a size counted halfway must not be kept.
-    private func measure(_ app: InstalledApp) async -> Bool {
-        let size = await Self.size(of: app.url)
-        guard !Task.isCancelled else { return false }
-        sizes[app.cacheKey] = size
-        return true
     }
 
     /// Shows the app's data for review, with the app itself kept.
@@ -122,8 +119,6 @@ final class AppsModel {
         result = nil
         staleCasks = []
     }
-
-    private nonisolated static func size(of url: URL) async -> Int64 { FileSize.allocated(at: url) }
 
     /// Runs again whenever the selection changes; the old search is cancelled.
     /// Apps that stay selected keep their results and the user's choices.
@@ -148,12 +143,11 @@ final class AppsModel {
             guard found[app.cacheKey] == nil else { continue }
             found[app.cacheKey] = search
             // Sensitive and very large data waits for the user's own tick.
-            chosenLeftovers.formUnion(search.items.filter { $0.isCertain && $0.caution == nil }.map(\.id))
+            chosenLeftovers.formUnion(search.items.filter(\.startsTicked).map(\.id))
         }
         // The total must not leave out an app that is still being measured.
-        for app in selectedApps where size(of: app) == nil {
-            guard await measure(app), selectedIDs == ids else { return }
-        }
+        await measure(selectedApps)
+        guard !Task.isCancelled, selectedIDs == ids else { return }
         isFindingLeftovers = false
     }
 

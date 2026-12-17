@@ -21,7 +21,7 @@ struct StartupGroupList: View {
     private func row(_ item: StartupItem) -> some View {
         StartupRow(item: item, isChanging: model.changing == item.id, isNew: model.newLabels.contains(item.label),
                    runtime: model.runtimes[item.id],
-                   remove: item.canToggle && item.scope == .user ? { pending = item } : nil) { Task { await model.toggle(item) } }
+                   remove: item.isRemovable ? { pending = item } : nil) { Task { await model.toggle(item) } }
     }
 
     private func header(_ group: StartupGroup) -> some View {

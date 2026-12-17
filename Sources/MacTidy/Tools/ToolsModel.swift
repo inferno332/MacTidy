@@ -8,9 +8,9 @@ final class ToolsModel {
     private(set) var drives: [MountedDrive] = []
     private(set) var ejecting: MountedDrive.ID?
     private(set) var speed: SpeedRecord?
-    @ObservationIgnored private var speedTask: Task<Void, Never>?
+    private var speedTask: Task<Void, Never>?
     @ObservationIgnored private let speedStore = JSONStore<SpeedRecord>(name: "speed-test.json")
-    private(set) var isTestingSpeed = false
+    var isTestingSpeed: Bool { speedTask != nil }
     private(set) var addresses: [NetworkAddress] = []
     private(set) var hidesDesktop = false
     /// Hidden the older way, by restarting Finder.
@@ -57,12 +57,8 @@ final class ToolsModel {
     /// `network` is how the Mac is connected now, saved with the result.
     func startSpeedTest(network: String?) {
         guard speedTask == nil else { return }
-        isTestingSpeed = true
         speedTask = Task {
-            defer {
-                speedTask = nil
-                isTestingSpeed = false
-            }
+            defer { speedTask = nil }
             do {
                 let record = SpeedRecord(result: try await SpeedResult.measure(), network: network)
                 speed = record

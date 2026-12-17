@@ -36,12 +36,7 @@ public struct DiskSelection: Equatable, Sendable {
     /// it is left out here and its size is not counted twice.
     public var toMove: [DiskReport.Entry] {
         picked.values.filter { entry in
-            var folder = (entry.path as NSString).deletingLastPathComponent
-            while folder.count > 1 {
-                if picked[folder] != nil { return false }
-                folder = (folder as NSString).deletingLastPathComponent
-            }
-            return true
+            !entry.path.pathAndFolders.dropFirst().contains { picked[$0] != nil }
         }.sorted { $0.size > $1.size }
     }
 

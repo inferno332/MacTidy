@@ -93,16 +93,11 @@ struct UpdateFailureNote: View {
                 DisclosureGroup("Details") {
                     VStack(alignment: .leading, spacing: 6) {
                         if !failure.details.isEmpty { Text(failure.details).font(.caption).textSelection(.enabled) }
-                        if let command = failure.command { Button("Copy Command") { copy(command) }.controlSize(.small) }
+                        if let command = failure.command { Button("Copy Command") { Clipboard.copy(command) }.controlSize(.small) }
                     }
                 }
                 .font(.callout)
             }
         }
-    }
-
-    private func copy(_ text: String) {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(text, forType: .string)
     }
 }

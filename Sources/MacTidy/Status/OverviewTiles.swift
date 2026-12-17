@@ -102,7 +102,7 @@ struct OverviewTiles: View {
     }
 
     private func storageTile(_ disk: LiveMetrics.Usage?, _ activity: DetailMetrics.DiskActivity?) -> some View {
-        let free = shortBytes(Double(disk.map { $0.total - $0.used } ?? 0)), total = shortBytes(Double(disk?.total ?? 0))
+        let free = shortBytes(Double(disk?.free ?? 0)), total = shortBytes(Double(disk?.total ?? 0))
         return TileButton(title: String(localized: "Disk")) {
             Tile(
                 title: String(localized: "Free"), symbol: "internaldrive", color: .softTeal, badge: .init(text: "\(total.number) \(total.unit)"),
