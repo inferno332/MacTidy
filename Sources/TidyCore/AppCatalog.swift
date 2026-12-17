@@ -87,9 +87,7 @@ public struct AppCatalog: Sendable {
     /// Apps kept in other folders of the home folder, such as Downloads. Spotlight finds them, so an app
     /// missing here is no proof that it is gone.
     public func appsElsewhere(home: URL = .homeDirectory) async -> [InstalledApp] {
-        let output = try? await CommandRunner.run(
-            URL(filePath: "/usr/bin/mdfind"), ["-0", "-onlyin", home.path, "kMDItemContentType == 'com.apple.application-bundle'"])
-        let paths = String(decoding: output ?? Data(), as: UTF8.self).split(separator: "\0").map(String.init)
+        let paths = await Spotlight.paths("kMDItemContentType == 'com.apple.application-bundle'", in: home.path)
         let brewed = homebrew.casks()
         return paths.filter { isElsewhere($0, home: home.path) }.compactMap { path in
             var app = read(URL(filePath: path), brewed: brewed)

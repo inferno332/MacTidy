@@ -31,8 +31,7 @@ struct RemovalFailures: View {
             Text("\(kind.title) (\(count))").font(.callout.weight(.medium))
             Spacer()
             if kind == .permission {
-                Link("Allow Full Disk Access…", destination: URL(
-                    string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")!)
+                Link("Allow Full Disk Access…", destination: FullDiskAccess.settingsURL)
             }
         }
         .padding(.top, 6)
@@ -57,8 +56,7 @@ private struct FailureRow: View {
                     .help("Show in Finder")
                 }
                 Button("Copy Path", systemImage: "doc.on.doc") {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(failure.path, forType: .string)
+                    Clipboard.copy(failure.path)
                 }
                 .help("Copy Path")
             }

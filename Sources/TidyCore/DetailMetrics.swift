@@ -143,25 +143,16 @@ public struct DetailSampler {
     }
 
     private func memory() -> DetailMetrics.Memory? {
-        var info = vm_statistics64()
-        var count = mach_msg_type_number_t(MemoryLayout<vm_statistics64>.size / MemoryLayout<integer_t>.size)
-        let result = withUnsafeMutablePointer(to: &info) {
-            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
-                host_statistics64(host, HOST_VM_INFO64, $0, &count)
-            }
-        }
-        guard result == KERN_SUCCESS else { return nil }
+        guard let info = SystemReading.memory(host) else { return nil }
         let page = Int64(getpagesize())
         var swap = xsw_usage(), swapSize = MemoryLayout<xsw_usage>.size
         sysctlbyname("vm.swapusage", &swap, &swapSize, nil, 0)
-        var level: Int32 = 1, levelSize = MemoryLayout<Int32>.size
-        sysctlbyname("kern.memorystatus_vm_pressure_level", &level, &levelSize, nil, 0)
         return .init(
             app: max(Int64(info.internal_page_count) - Int64(info.purgeable_count), 0) * page,
             wired: Int64(info.wire_count) * page, compressed: Int64(info.compressor_page_count) * page,
             cached: (Int64(info.external_page_count) + Int64(info.purgeable_count)) * page,
             total: Int64(ProcessInfo.processInfo.physicalMemory), swapUsed: Int64(swap.xsu_used),
-            pressure: .init(rawValue: Int(level)) ?? .normal)
+            pressure: IdleHelpers.pressure())
     }
 
     private mutating func disk() -> DetailMetrics.DiskActivity? {
@@ -207,38 +198,21 @@ public struct DetailSampler {
         let system = systemPower.add(sensors?.systemWatts) ?? milliwatts("SystemLoad")
         let input = isPluggedIn ? inputPower.add(sensors?.inputWatts) ?? milliwatts("SystemPowerIn") : inputPower.add(nil)
         let flow = batteryPower.add(BatteryPower.signed(sensors?.batteryWatts, reported: reported, isPluggedIn: isPluggedIn))
+        let details = SystemReading.internalBattery()
         return .init(cycles: number("CycleCount"), watts: flow,
                      chargerWatts: charger.map(\.intValue).flatMap { $0 > 0 ? $0 : nil },
                      systemWatts: system, inputWatts: input,
-                     minutesLeft: Self.minutesLeft(),
+                     minutesLeft: details.flatMap(Self.minutesLeft),
                      temperature: number("Temperature").map { Double($0) / 100 }.flatMap { (0...100).contains($0) ? $0 : nil },
                      voltage: number("Voltage").map { Double($0) / 1000 }.flatMap { (3...30).contains($0) ? $0 : nil },
-                     condition: Self.batteryHealth().flatMap(BatteryCondition.init(reported:)))
-    }
-
-    private static func batteryHealth() -> String? {
-        guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
-              let sources = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef] else { return nil }
-        for source in sources {
-            guard let details = IOPSGetPowerSourceDescription(info, source)?.takeUnretainedValue() as? [String: Any],
-                  details[kIOPSTypeKey] as? String == kIOPSInternalBatteryType else { continue }
-            return details[kIOPSBatteryHealthKey] as? String
-        }
-        return nil
+                     condition: (details?[kIOPSBatteryHealthKey] as? String).flatMap(BatteryCondition.init(reported:)))
     }
 
     /// The same estimate macOS shows. Nil while it is still calculating.
-    private static func minutesLeft() -> Int? {
-        guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
-              let sources = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef] else { return nil }
-        for source in sources {
-            guard let details = IOPSGetPowerSourceDescription(info, source)?.takeUnretainedValue() as? [String: Any],
-                  details[kIOPSTypeKey] as? String == kIOPSInternalBatteryType else { continue }
-            let isCharging = details[kIOPSIsChargingKey] as? Bool ?? false
-            let minutes = details[isCharging ? kIOPSTimeToFullChargeKey : kIOPSTimeToEmptyKey] as? Int
-            return minutes.flatMap { $0 > 0 ? $0 : nil }
-        }
-        return nil
+    private static func minutesLeft(_ details: [String: Any]) -> Int? {
+        let isCharging = details[kIOPSIsChargingKey] as? Bool ?? false
+        let minutes = details[isCharging ? kIOPSTimeToFullChargeKey : kIOPSTimeToEmptyKey] as? Int
+        return minutes.flatMap { $0 > 0 ? $0 : nil }
     }
 
     private static func property(_ service: io_object_t, _ key: String) -> Any? {

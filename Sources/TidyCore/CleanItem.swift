@@ -91,7 +91,7 @@ extension [CleanItem] {
         var seen = Set<String>()
         return compactMap { item in
             item.keeping { request in
-                guard !Self.pathAndFolders(request.path).dropFirst().contains(where: paths.contains) else { return false }
+                guard !request.path.pathAndFolders.dropFirst().contains(where: paths.contains) else { return false }
                 return seen.insert(request.path).inserted
             }
         }
@@ -107,15 +107,6 @@ extension [CleanItem] {
         }
     }
 
-    private static func pathAndFolders(_ path: String) -> [String] {
-        var all = [path], folder = (path as NSString).deletingLastPathComponent
-        while folder.count > 1 {
-            all.append(folder)
-            folder = (folder as NSString).deletingLastPathComponent
-        }
-        return all
-    }
-
     public static func isInCloud(_ path: String) -> Bool {
         (try? URL(filePath: path).resourceValues(forKeys: [.isUbiquitousItemKey]))?.isUbiquitousItem == true
     }
@@ -124,11 +115,11 @@ extension [CleanItem] {
     /// list, and rows that hold the last copy of a duplicate, also when that
     /// copy sits deep inside a folder.
     public func usable(listed: Set<String>, kept: Set<String>, protected: [String]) -> [CleanItem] {
-        let holdsKept = Set(kept.flatMap(Self.pathAndFolders))
+        let holdsKept = Set(kept.flatMap(\.pathAndFolders))
         return filter { item in
             !item.requests.contains { request in
                 holdsKept.contains(request.path) || ProtectedPaths.blocks(request.path, protected)
-                    || Self.pathAndFolders(request.path).contains(where: listed.contains)
+                    || request.path.pathAndFolders.contains(where: listed.contains)
             }
         }
     }

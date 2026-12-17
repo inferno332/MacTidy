@@ -131,7 +131,7 @@ final class CleanModel {
 
     func checkFreeSpace() {
         var sampler = LiveSampler()
-        freeSpace = sampler.diskUsage().map { $0.total - $0.used }
+        freeSpace = sampler.diskUsage().map(\.free)
     }
 
     func checkMole() { isMoleMissing = !MoleCLI.isInstalled }

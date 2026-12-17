@@ -39,7 +39,7 @@ struct SystemReportView: View {
             ("Mole", moleVersion),
             ("Homebrew", UpdateChecker.hasHomebrew ? String(localized: "Installed") : String(localized: "Not installed")),
             (String(localized: "Full Disk Access"), FullDiskAccess().status().title),
-            (String(localized: "Free space"), disk.map { bytes($0.total - $0.used) } ?? "–"),
+            (String(localized: "Free space"), disk.map { bytes($0.free) } ?? "–"),
             (String(localized: "Condition"), advice.isEmpty ? String(localized: "No problems found") : advice.joined(separator: "; ")),
         ]
     }

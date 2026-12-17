@@ -18,9 +18,7 @@ public struct DuplicateFinder: Sendable {
     public init(home: String = URL.homeDirectory.path) { self.home = home }
 
     public func scan(minimum: Int64 = 20_000_000) async -> Result {
-        let found = try? await CommandRunner.run(
-            URL(filePath: "/usr/bin/mdfind"), ["-0", "-onlyin", home, "kMDItemFSSize > \(minimum)"])
-        let paths = String(decoding: found ?? Data(), as: UTF8.self).split(separator: "\0").map(String.init)
+        let paths = await Spotlight.paths("kMDItemFSSize > \(minimum)", in: home)
         return group(paths.filter { CleanScanner.isPersonalFile($0, home: home) })
     }
 

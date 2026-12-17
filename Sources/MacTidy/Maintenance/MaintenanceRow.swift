@@ -39,8 +39,7 @@ struct MaintenanceRow: View {
             }
             if let command = task.adminCommand {
                 Button("Copy Command", systemImage: "doc.on.doc") {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(command, forType: .string)
+                    Clipboard.copy(command)
                 }
                 .help("Copy the command that restarts the resolver. Run it in Terminal.")
             }

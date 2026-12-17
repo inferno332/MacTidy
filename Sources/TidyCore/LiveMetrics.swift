@@ -92,14 +92,7 @@ public struct LiveSampler {
 
     /// App memory + wired + compressed, as Activity Monitor counts "Memory Used".
     private func memory() -> LiveMetrics.Usage? {
-        var info = vm_statistics64()
-        var count = mach_msg_type_number_t(MemoryLayout<vm_statistics64>.size / MemoryLayout<integer_t>.size)
-        let result = withUnsafeMutablePointer(to: &info) {
-            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
-                host_statistics64(host, HOST_VM_INFO64, $0, &count)
-            }
-        }
-        guard result == KERN_SUCCESS else { return nil }
+        guard let info = SystemReading.memory(host) else { return nil }
         let pages = Int64(info.internal_page_count) - Int64(info.purgeable_count)
             + Int64(info.wire_count) + Int64(info.compressor_page_count)
         return .init(used: max(pages, 0) * Int64(getpagesize()),
@@ -176,16 +169,9 @@ public struct LiveSampler {
     }
 
     private func battery() -> LiveMetrics.Battery? {
-        guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
-              let sources = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef] else { return nil }
-        for source in sources {
-            guard let details = IOPSGetPowerSourceDescription(info, source)?.takeUnretainedValue() as? [String: Any],
-                  details[kIOPSTypeKey] as? String == kIOPSInternalBatteryType,
-                  let capacity = details[kIOPSCurrentCapacityKey] as? Int else { continue }
-            return .init(percent: capacity, isCharging: details[kIOPSIsChargingKey] as? Bool ?? false,
-                         isPluggedIn: details[kIOPSPowerSourceStateKey] as? String == kIOPSACPowerValue,
-                         isFull: details[kIOPSIsChargedKey] as? Bool ?? false)
-        }
-        return nil
+        guard let details = SystemReading.internalBattery(), let capacity = details[kIOPSCurrentCapacityKey] as? Int else { return nil }
+        return .init(percent: capacity, isCharging: details[kIOPSIsChargingKey] as? Bool ?? false,
+                     isPluggedIn: details[kIOPSPowerSourceStateKey] as? String == kIOPSACPowerValue,
+                     isFull: details[kIOPSIsChargedKey] as? Bool ?? false)
     }
 }

@@ -30,7 +30,7 @@ struct MetricCards: View {
                 if let disk = metrics.disk {
                     link(.disk) {
                         MetricCard(title: String(localized: "Disk"), symbol: "internaldrive", color: .softTeal, percent: disk.percent,
-                                   detail: String(localized: "\(bytes(disk.total - disk.used)) left"))
+                                   detail: String(localized: "\(bytes(disk.free)) left"))
                     }
                 }
                 if let battery = metrics.battery {

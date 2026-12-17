@@ -17,8 +17,7 @@ struct ProcessFacts: View {
                 Text(command).font(.caption.monospaced()).lineLimit(4).textSelection(.enabled)
             }
             Button("Copy Summary") {
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString((lines + [details.command].compactMap { $0 }).joined(separator: "\n"), forType: .string)
+                Clipboard.copy((lines + [details.command].compactMap { $0 }).joined(separator: "\n"))
             }
             .buttonStyle(.link)
         }

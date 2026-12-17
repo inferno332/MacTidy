@@ -37,7 +37,6 @@ final class LiveModel {
     @ObservationIgnored private var sampler = LiveSampler()
     @ObservationIgnored private var detailSampler = DetailSampler()
     @ObservationIgnored private var diskAlert = DiskAlert(hasNotified: UserDefaults.standard.bool(forKey: LiveModel.toldDiskFullKey))
-    @ObservationIgnored private var task: Task<Void, Never>?
 
     init() {
         path.pathUpdateHandler = { [weak self] path in
@@ -46,7 +45,7 @@ final class LiveModel {
             Task { @MainActor in if self?.connection != name { self?.connection = name } }
         }
         path.start(queue: .global(qos: .utility))
-        task = Task { [weak self] in
+        Task { [weak self] in
             while !Task.isCancelled {
                 guard let isFirst = self?.sample() else { return }
                 // A short first gap makes the rate-based meters appear quickly.

@@ -50,7 +50,7 @@ public struct OptimizeCheck: Equatable, Sendable {
             title = nil
             lines = []
         }
-        for raw in output.replacing(/\u{1B}\[[0-9;]*[A-Za-z]/, with: "").split(separator: "\n") {
+        for raw in MolePreview.withoutColors(output).split(separator: "\n") {
             let line = raw.trimmingCharacters(in: .whitespaces)
             if line.hasPrefix("➤") {
                 finish()
