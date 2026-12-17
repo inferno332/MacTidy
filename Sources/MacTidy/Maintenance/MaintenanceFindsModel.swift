@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import AppKit
+import Foundation
 import TidyCore
 
 /// What maintenance can find that the user may remove. Nothing starts selected.
@@ -36,11 +36,9 @@ final class MaintenanceFindsModel {
         defer { isWorking = false }
         let title = String(localized: "\(moving.count) items from Maintenance")
         let outcome = await OperationGate.shared.run(title) {
-            let open = Dictionary(NSWorkspace.shared.runningApplications.compactMap { app in
-                app.bundleIdentifier.map { ($0, app.localizedName ?? $0) }
-            }) { first, _ in first }
-            return await history.remove(moving.map(\.request), title: title) { request in
-                open[URL(filePath: request.path).deletingPathExtension().lastPathComponent]
+            await history.remove(moving.map(\.request), title: title) {
+                // An app may have opened after the files were chosen.
+                OpenApps.running().owner(of: $0)?.name
             }
         }
         guard let outcome else { return }

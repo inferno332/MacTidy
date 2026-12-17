@@ -178,7 +178,6 @@ final class AppsModel {
         var outcome = await removeApp(app, using: history)
         // Keep the data when the app itself could not be moved.
         if !outcome.moved.isEmpty {
-            await StartupManager().unload(files: Set(data.map(\.path)))
             let rest = await removeData(data, of: app, using: history)
             outcome.moved += rest.moved
             outcome.failures += rest.failures
@@ -206,9 +205,7 @@ final class AppsModel {
             outcome.moved += part.moved
             outcome.failures += part.failures
         }
-        let data = plan.data(afterMoving: moved)
-        await StartupManager().unload(files: Set(data.flatMap(\.items).map(\.path)))
-        for (app, items) in data {
+        for (app, items) in plan.data(afterMoving: moved) {
             let part = await removeData(items, of: app, using: history)
             outcome.moved += part.moved
             outcome.failures += part.failures

@@ -46,6 +46,9 @@ public struct OpenApps: Sendable {
         }
         guard purpose == .cache || purpose == .leftover else { return nil }
         if let app = parts.lazy.compactMap({ byID[$0] }).first { return app }
+        // Settings and saved windows carry the ID with an extension.
+        if purpose == .leftover, let name = parts.last as NSString?, ["plist", "savedState"].contains(name.pathExtension),
+           let app = byID[name.deletingPathExtension] { return app }
         // By name only right below `~/Library/<folder>`, where the name is the app's own.
         return zip(parts, parts.dropFirst()).lazy.compactMap { folder, name in
             Self.namedFolders.contains(folder) ? byName[name.lowercased()] : nil

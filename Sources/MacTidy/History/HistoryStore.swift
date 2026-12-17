@@ -33,6 +33,7 @@ final class HistoryStore {
     ) async -> RemovalResult {
         var batch = HistoryBatch(title: title, items: [])
         activeMoves += 1
+        await StartupManager().unload(before: requests)
         let result = await Trasher().move(requests, onMove: { [journal, batch] in journal.append($0, to: batch) }, openApp: openApp)
         activeMoves -= 1
         if !result.moved.isEmpty {

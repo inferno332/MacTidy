@@ -28,16 +28,20 @@ public struct RunningProcess: Identifiable, Equatable, Sendable {
     }
     /// Why the process cannot be stopped from here. Nil when it can.
     /// Stopping parts of macOS can log the user out, so they are view-only.
-    /// Apple's own apps, such as Calculator or Safari, are the user's to quit.
     public var stopRefusal: StopRefusal? {
         if owner != getuid() { return .otherUser }
         if pid == getpid() { return .thisApp }
         guard path.hasPrefix("/") else { return .unknownProgram }
-        let isSystem = ["/System/", "/usr/", "/sbin/", "/bin/", "/Library/Apple/"].contains { path.hasPrefix($0) }
-        let isAppleApp = path.contains("/System/Applications/") && path.contains(".app/Contents/MacOS/")
-        return isSystem && !isAppleApp ? .partOfMacOS : nil
+        return isPartOfMacOS ? .partOfMacOS : nil
     }
     public var canStop: Bool { stopRefusal == nil }
+    /// Comes with macOS and runs by itself. Apple's own apps are the user's to open and quit,
+    /// and `/usr/local` holds what the user installed.
+    public var isPartOfMacOS: Bool {
+        guard !path.hasPrefix("/usr/local/") else { return false }
+        let isSystem = ["/System/", "/usr/", "/sbin/", "/bin/", "/Library/Apple/"].contains { path.hasPrefix($0) }
+        return isSystem && !(path.contains("/System/Applications/") && path.contains(".app/Contents/MacOS/"))
+    }
 }
 
 public enum StopRefusal: Equatable, Sendable {

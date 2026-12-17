@@ -135,6 +135,10 @@ struct OpenAppsTests {
         ("/u/Library/Application Support/example", .cache, true), ("/u/Library/Caches/Examples/x", .cache, false),
         ("/u/Library/Caches/Other/Example", .cache, false),
         ("/u/Library/Caches/com.example/x", .cache, false), ("/u/Movies/com.example.app/x.mov", .userFile, false),
+        ("/u/Library/Preferences/com.example.app.plist", .leftover, true),
+        ("/u/Library/Saved Application State/com.example.app.savedState", .leftover, true),
+        ("/u/Library/Preferences/com.example.app.helper.plist", .leftover, false),
+        ("/u/Library/Preferences/com.example.app.plist", .cache, false),
     ])
     func needsTheExactBundleIDOrName(path: String, purpose: PathGuard.Purpose, isOwned: Bool) {
         #expect((apps.owner(of: RemovalRequest(path: path, size: 1, purpose: purpose)) != nil) == isOwned)

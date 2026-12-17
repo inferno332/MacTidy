@@ -19,6 +19,13 @@ struct SharedRulesTests {
         #expect(!data(.identifier, .large).startsTicked)
     }
 
+    @Test func findsTheLaunchFilesAmongRemovedItems() {
+        func request(_ path: String, _ purpose: PathGuard.Purpose = .leftover) -> RemovalRequest { .init(path: path, size: 1, purpose: purpose) }
+        let job = "/u/Library/LaunchAgents/com.acme.helper.plist"
+        #expect(StartupManager.launchFiles(in: [request(job), request("/u/Library/Preferences/com.acme.plist"), request("/u/Library/Caches/x")]) == [job])
+        #expect(StartupManager.launchFiles(in: [request(job, .userFile)]).isEmpty)
+    }
+
     @Test func removesOnlyTheUsersOwnBrokenLaunchFiles() {
         func item(_ label: String = "com.acme.helper", scope: StartupItem.Scope = .user, isMissing: Bool = true) -> StartupItem {
             .init(label: label, file: URL(filePath: "/a.plist"), program: "/x", scope: scope, isEnabled: true, isProgramMissing: isMissing)

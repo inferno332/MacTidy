@@ -24,6 +24,16 @@ import Testing
         #expect(process(999_999, "/opt/x").stopRefusal == nil)
     }
 
+    @Test(arguments: [
+        ("/System/Library/x", true), ("/usr/bin/x", true), ("/Library/Apple/x", true),
+        ("/System/Applications/Calculator.app/Contents/Resources/helper", true),
+        ("/System/Applications/Calculator.app/Contents/MacOS/Calculator", false),
+        ("/usr/local/bin/node", false), ("/opt/x", false), ("/Applications/A.app/Contents/MacOS/A", false),
+    ]) func tellsMacOSFromWhatTheUserRuns(path: String, isPart: Bool) {
+        #expect(process(999_999, path).isPartOfMacOS == isPart)
+        #expect((process(999_999, path).stopRefusal == .partOfMacOS) == isPart)
+    }
+
     @Test func aReasonMeansItCannotBeStopped() {
         let paths = ["/System/Applications/Calculator.app/Contents/MacOS/Calculator", "/usr/bin/x", "/opt/x", "x",
                      "/System/Applications/Calculator.app/Contents/Resources/helper"]

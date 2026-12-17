@@ -89,6 +89,20 @@ public struct PathGuard: Sendable {
         return URL(filePath: target)
     }
 
+    /// Every rule about the place of an item, asked by the preview and again right before the move.
+    func check(_ path: String, for purpose: Purpose, protected: [String]) throws -> URL {
+        // Uninstalling the tool may take its data along; picking files out of it may not.
+        func checkOwner(_ path: String) throws {
+            if purpose == .userFile, let owner = ToolData.at(path, home: home) { throw PathRejection.ownedByTool(owner.tool) }
+        }
+        try checkOwner(path)
+        let url = try validate(path, for: purpose)
+        // The path may lead there through a link.
+        try checkOwner(url.path)
+        if ProtectedPaths.blocks(url.path, protected) || ProtectedPaths.blocks(path, protected) { throw PathRejection.excluded }
+        return url
+    }
+
     private func checkHome(_ target: String, _ purpose: Purpose) throws {
         guard isInside(target, home) else { throw PathRejection.outsideAllowedArea }
         // APFS is case-insensitive by default, so compare that way.
