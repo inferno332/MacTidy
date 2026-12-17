@@ -10,10 +10,10 @@ public enum UpdateCoverage {
 
     /// Apps whose source answered and found nothing newer. Homebrew counts only when its own check worked.
     public static func upToDate(apps: [InstalledApp], check: UpdateCheck, homebrewAnswered: Bool) -> [InstalledApp] {
-        let reported = Set(check.updates.compactMap(\.app))
+        let reported = Set(check.updates.compactMap(\.app?.path))
         return apps.filter { app in
             (hasOwnSource(app) || (app.isHomebrew && homebrewAnswered))
-                && !check.failed.contains(app.name) && !reported.contains(app.url)
+                && !check.failed.contains(app.name) && !reported.contains(app.url.path)
         }
     }
 

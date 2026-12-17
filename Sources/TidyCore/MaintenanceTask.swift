@@ -4,7 +4,7 @@ import Foundation
 /// Maintenance that rebuilds system caches with Apple's own tools. No task
 /// deletes user files or needs an administrator password.
 public enum MaintenanceTask: String, CaseIterable, Identifiable, Sendable {
-    case quickLook, dns, launchServices, sharing, clipboard, inputMenu, controlCenter, notifications, finder, dock, networkDSStore
+    case quickLook, dns, launchServices, sharing, clipboard, inputMenu, controlCenter, notifications, finder, dock
     public var id: Self { self }
 
     public var commands: [(tool: String, arguments: [String])] {
@@ -14,9 +14,6 @@ public enum MaintenanceTask: String, CaseIterable, Identifiable, Sendable {
         case .launchServices: [(
             "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister",
             ["-gc", "-R", "-f", "/Applications"])]
-        case .networkDSStore: ["DSDontWriteNetworkStores", "DSDontWriteUSBStores"].map {
-            ("/usr/bin/defaults", ["write", "com.apple.desktopservices", $0, "-bool", "true"])
-        }
         case .sharing: [("/usr/bin/killall", ["sharingd"])]
         case .clipboard: [("/usr/bin/killall", ["pboard"])]
         case .inputMenu: [("/usr/bin/killall", ["TextInputMenuAgent"])]

@@ -2024,6 +2024,16 @@
         }
       }
     },
+    "macOS did not accept the change.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS không chấp nhận thay đổi này."
+          }
+        }
+      }
+    },
     "MacTidy": {
       "shouldTranslate": false
     },
@@ -2313,16 +2323,6 @@
         }
       }
     },
-    "No drives connected.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chưa cắm ổ nào."
-          }
-        }
-      }
-    },
     "No longer in the Trash": {
       "localizations": {
         "vi": {
@@ -2399,6 +2399,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Không dùng hơn một năm"
+          }
+        }
+      }
+    },
+    "Nothing found": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không tìm thấy gì"
           }
         }
       }
@@ -3727,6 +3737,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Công cụ sẽ tải lại gói khi bạn dùng tới."
+          }
+        }
+      }
+    },
+    "Top apps": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App dùng nhiều nhất"
           }
         }
       }
@@ -8263,66 +8283,6 @@
         }
       }
     },
-    "Check what needs doing": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kiểm tra việc cần làm"
-          }
-        }
-      }
-    },
-    "Look over about twenty system checks. Nothing is changed.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Xem qua khoảng hai mươi mục kiểm tra hệ thống. Không có gì bị thay đổi."
-          }
-        }
-      }
-    },
-    "Checked %@. %lld worth doing.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Đã kiểm tra %@. %lld mục nên làm."
-          }
-        }
-      }
-    },
-    "Fine": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ổn"
-          }
-        }
-      }
-    },
-    "Worth doing": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nên làm"
-          }
-        }
-      }
-    },
-    "Not available": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Không khả dụng"
-          }
-        }
-      }
-    },
     "Find old leftovers": {
       "localizations": {
         "vi": {
@@ -8373,26 +8333,6 @@
         }
       }
     },
-    "No window states older than 30 days.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Không có trạng thái cửa sổ nào cũ hơn 30 ngày."
-          }
-        }
-      }
-    },
-    "No damaged preference files.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Không có tệp tùy chọn nào bị hỏng."
-          }
-        }
-      }
-    },
     "Last used %@": {
       "localizations": {
         "vi": {
@@ -8419,16 +8359,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ảnh đĩa không ai dùng (%lld)"
-          }
-        }
-      }
-    },
-    "No mounted disk images are idle.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Không có ảnh đĩa nào đang gắn mà nhàn rỗi."
           }
         }
       }
@@ -9023,16 +8953,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "This is what Mole would do, in its own words. Nothing was changed. To fix something, use the tasks below.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Đây là những gì Mole sẽ làm, theo lời của Mole. Chưa có gì thay đổi. Muốn sửa, hãy dùng các tác vụ bên dưới."
           }
         }
       }

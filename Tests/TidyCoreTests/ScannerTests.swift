@@ -124,14 +124,17 @@ struct UpdateMergeTests {
     }
 
     @Test func dropsCaskTheAppAlreadyReports() {
-        let both = app("Updatest"), caskOnly = app("MongoDB Compass")
+        let both = InstalledApp(url: URL(string: "file:///Applications/Updatest.app/")!, name: "Updatest", bundleID: "x", version: "1", build: "1",
+                                feedURL: nil, isAppStore: false, lastUsed: nil)
+        let caskOnly = app("MongoDB Compass")
         let online = AppUpdate(name: "Updatest", current: "3", latest: "4", source: .sparkle(app: both.url), app: both.url)
         let merged = UpdateChecker.merge(
             online: [online],
             homebrew: [brew("updatest", isCask: true), brew("mongodb-compass", isCask: true),
                        brew("unknown", isCask: true), brew("updatest", isCask: false)],
             apps: [both, caskOnly],
-            caskApp: { ["updatest": both.url, "mongodb-compass": caskOnly.url][$0] })
+            // Homebrew's link has no slash at the end, the catalog's URL does.
+            caskApp: { ["updatest": URL(string: "file:///Applications/Updatest.app")!, "mongodb-compass": caskOnly.url][$0] })
         // The command-line tool only shares a name with the app, so it stays.
         #expect(merged.map(\.name) == ["Updatest", "MongoDB Compass", "unknown", "updatest"])
         #expect(merged[1].app == caskOnly.url)

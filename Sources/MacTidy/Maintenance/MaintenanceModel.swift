@@ -7,9 +7,6 @@ final class MaintenanceModel {
     enum Outcome: Equatable { case running, done, wasNotRunning, failed(String) }
     private(set) var outcomes: [MaintenanceTask: Outcome] = [:]
     private(set) var lastRun: [MaintenanceTask: Date]
-    private(set) var check: OptimizeCheck?
-    private(set) var isChecking = false
-    private(set) var checkError: String?
     let finds = MaintenanceFindsModel()
 
     private let defaults: UserDefaults
@@ -31,16 +28,5 @@ final class MaintenanceModel {
             lastRun[task] = .now
             defaults.set(Dictionary(uniqueKeysWithValues: lastRun.map { ($0.key.rawValue, $0.value) }), forKey: Self.lastRunKey)
         } catch { outcomes[task] = .failed(error.localizedDescription) }
-    }
-
-    /// Asks Mole what `mo optimize` would change. It never runs it for real.
-    func runCheck() async {
-        guard !isChecking else { return }
-        isChecking = true
-        checkError = nil
-        defer { isChecking = false }
-        do {
-            check = try await MoleCLI.locate().optimizeCheck()
-        } catch { checkError = error.localizedDescription }
     }
 }

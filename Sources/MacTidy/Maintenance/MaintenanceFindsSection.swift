@@ -21,21 +21,20 @@ struct MaintenanceFindsSection: View {
                 Button("Look") { Task { await model.scan() } }.disabled(model.isScanning || model.isWorking)
             }
             .padding(.vertical, 8)
-            files(model.savedStates, title: String(localized: "Saved window states"),
-                  empty: String(localized: "No window states older than 30 days."))
-            files(model.preferences, title: String(localized: "Damaged preference files"),
-                  empty: String(localized: "No damaged preference files."))
+            if model.foundNothing { Text("Nothing found").foregroundStyle(.secondary) }
+            files(model.savedStates, title: String(localized: "Saved window states"))
+            files(model.preferences, title: String(localized: "Damaged preference files"))
             images
+            ForEach(model.imageErrors, id: \.self) { ErrorBanner(message: $0) }
         } footer: {
             Text("Files go to the Trash and can be restored in History. Apple's own preference files are never listed.")
                 .font(.callout).foregroundStyle(.secondary)
         }
     }
 
-    @ViewBuilder private func files(_ finds: [MaintenanceFind]?, title: String, empty: String) -> some View {
-        if let finds {
+    @ViewBuilder private func files(_ finds: [MaintenanceFind]?, title: String) -> some View {
+        if let finds, !finds.isEmpty {
             DisclosureGroup("\(title) (\(finds.count))") {
-                if finds.isEmpty { Text(empty).foregroundStyle(.secondary) }
                 ForEach(finds) { find in
                     Toggle(isOn: $model.chosenFiles[contains: find.id]) {
                         HStack {
@@ -55,18 +54,14 @@ struct MaintenanceFindsSection: View {
     }
 
     @ViewBuilder private var images: some View {
-        if let images = model.images {
+        if let images = model.images, !images.isEmpty {
             DisclosureGroup("Disk images nobody is using (\(images.count))") {
-                if images.isEmpty { Text("No mounted disk images are idle.").foregroundStyle(.secondary) }
                 ForEach(images) { image in
                     Toggle(image.name, isOn: $model.chosenImages[contains: image.id])
                         .help(image.imagePath)
                 }
-                if !images.isEmpty {
-                    Button("Eject Selected…", systemImage: "eject") { isEjecting = true }
-                        .disabled(model.chosenImages.isEmpty || model.isWorking)
-                }
-                ForEach(model.imageErrors, id: \.self) { ErrorBanner(message: $0) }
+                Button("Eject Selected…", systemImage: "eject") { isEjecting = true }
+                    .disabled(model.chosenImages.isEmpty || model.isWorking)
             }
             .confirmationDialog("Eject \(model.chosenImages.count) disk images?", isPresented: $isEjecting) {
                 Button("Eject") { Task { await model.eject() } }

@@ -4,43 +4,13 @@ import Testing
 @testable import TidyCore
 
 struct MaintenanceFindTests {
-    private let dryRun = """
-    Optimize
-    ➤ DNS & Spotlight Check
-      → DNS cache flushed
-      → Spotlight index verified
-
-    ➤ Broken Config Repair
-      → All preference files valid
-
-    ➤ Database Optimization
-      ◎ Close these apps before database optimization: Messages
-
-    ➤ Periodic Maintenance
-      → Periodic maintenance skipped (not available on this macOS version)
-
-    ➤ Prevent Finder .DS_Store
-      → .DS_Store prevention enabled on network & USB volumes
-    ======================================================================
-    Dry Run Complete, No Changes Made
-    """
-
-    @Test func theCheckNeverRunsOptimizeForReal() {
-        #expect(OptimizeCheck.arguments == ["optimize", "--dry-run"])
-    }
-
-    @Test func sortsTheDryRunIntoThreeVerdicts() {
-        let check = OptimizeCheck.parse(dryRun)
-        #expect(check.sections.count == 5)
-        #expect(check.sections(.worthDoing).map(\.title) == ["DNS & Spotlight Check", "Prevent Finder .DS_Store"])
-        #expect(check.sections(.fine).map(\.title) == ["Broken Config Repair"])
-        #expect(check.sections(.notAvailable).map(\.title) == ["Database Optimization", "Periodic Maintenance"])
-    }
-
-    @Test(arguments: [("Quarantine database already clean", OptimizeCheck.Verdict.fine), ("Knowledge database cleaned (was 60 MB)", .worthDoing),
-                      (".DS_Store prevention already enabled on network & USB volumes", .fine)])
-    func tellsSettledFromPlanned(line: String, verdict: OptimizeCheck.Verdict) {
-        #expect(OptimizeCheck.Section(title: "Check", lines: [line]).verdict == verdict)
+    @Test func dsStoreSettingTurnsOnAndOff() {
+        let setting = DSStoreSetting(domain: "dev.local.mactidy.test.\(UUID().uuidString)")
+        #expect(!setting.preventsFiles)
+        #expect(setting.setPreventsFiles(true))
+        #expect(setting.preventsFiles)
+        #expect(setting.setPreventsFiles(false))
+        #expect(!setting.preventsFiles)
     }
 
     @Test func findsOnlyOldSavedStates() throws {

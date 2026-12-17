@@ -21,6 +21,8 @@ struct UpdatesView: View {
             }
         }
         .navigationSubtitle(subtitle)
+        .onAppear(perform: model.dropSettled)
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in model.dropSettled() }
         .sheet(isPresented: $isAskingAll) {
             UpdateAllSheet(count: model.automatic.count, openApps: model.openApps) { left in
                 Task { await model.applyAll(leaving: left) }

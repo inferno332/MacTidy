@@ -14,7 +14,7 @@ struct ToolsView: View {
                 }
                 CleanScreenCard()
                 DesktopIconsCard(model: model)
-                volumes
+                if !model.drives.isEmpty { volumes }
             }
             Section { SpeedTestCard(model: model) }
             Section { NetworkUsageCard() }
@@ -39,7 +39,7 @@ struct ToolsView: View {
     }
 
     private var volumes: some View {
-        ToolCard(title: String(localized: "External Drives"), note: model.drives.isEmpty ? String(localized: "No drives connected.") : String(localized: "Eject before you unplug."),
+        ToolCard(title: String(localized: "External Drives"), note: String(localized: "Eject before you unplug."),
                  symbol: "externaldrive", color: .softTeal) {
             if model.drives.count > 1 { Button("Eject All") { Task { await model.ejectAll() } }.disabled(model.ejecting != nil) }
         } content: {

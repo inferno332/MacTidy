@@ -26,6 +26,16 @@ final class UpdatesModel {
         updates = record.updates
         checkedAt = record.date
         hasChecked = true
+        dropSettled()
+    }
+
+    /// Takes out what was installed outside MacTidy since the check.
+    func dropSettled() {
+        guard !isBusy, !isChecking else { return }
+        let left = updates.filter { progress[$0.id] != nil || !UpdateChecker.isSettled($0) }
+        guard left.count < updates.count else { return }
+        updates = left
+        persist()
     }
 
     /// Finished rows stay at the bottom until the next check.
@@ -80,7 +90,7 @@ final class UpdatesModel {
             result.asked += 1
             if homebrewFailed { result.failed.append("Homebrew") }
         }
-        result.updates = UpdateChecker.merge(online: result.updates, homebrew: homebrew, apps: apps)
+        result.updates = UpdateChecker.merge(online: result.updates, homebrew: homebrew, apps: apps).filter { !UpdateChecker.isSettled($0) }
         lastCheck = result
         if !result.isOffline {
             upToDate = UpdateCoverage.upToDate(apps: apps, check: result, homebrewAnswered: !homebrewFailed)
