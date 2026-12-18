@@ -23,13 +23,14 @@ struct CleanView: View {
             if model.isScanning && !model.hasResults {
                 PageProgress(message: model.phase, cancel: model.cancel)
             } else if !model.hasResults {
-                PageStart(page: .clean, title: model.hasScanned ? String(localized: "Nothing to clean up") : String(localized: "Find files you can clean up"),
-                          message: String(localized: "Caches, build folders, installer files, data from removed apps and old AI sessions. Scanning only looks. Nothing moves to the Trash until you select it.")) {
-                    Button("Scan Mac", action: model.scan).startAction()
+                GardenStart(disorder: model.hasScanned ? 0 : 0.6, verse: startVerse,
+                            detail: model.hasScanned ? nil : String(localized: "Caches, build folders, installer files, data from removed apps and old AI sessions. Scanning only looks. Nothing moves to the Trash until you select it.")) {
+                    Button(model.hasScanned ? "Scan Again" : "Scan Mac", action: model.scan).startAction()
                 }
                 .overlay(alignment: .bottom) { MovedSoFar().padding(20) }
             } else {
-                PageHeader(title: bytes(model.totalSize), message: String(localized: "can be cleaned up. Nothing is selected for you.")) {
+                GardenHeader(disorder: Zen.disorder(for: model.totalSize), title: bytes(model.totalSize),
+                             message: String(localized: "can be cleaned up. Nothing is selected for you.")) {
                     Menu("Select") {
                         Button("Recommended") { model.select(CleanCategory.allCases.filter(\.isRebuildable), matching: filter) }
                         Button("All Shown", action: selectShown)
@@ -121,6 +122,15 @@ struct CleanView: View {
             }
             .help("Change the order inside each group")
         }
+    }
+
+    /// One quiet line for the empty page: an invitation, the swept garden, or what was just gathered.
+    private var startVerse: String {
+        if let result = model.result, !result.moved.isEmpty {
+            return String(localized: "Swept. \(bytes(result.movedSize)) of leaves are in the Trash.")
+        }
+        return model.hasScanned ? String(localized: "The garden is swept. Nothing to clean up.")
+            : String(localized: "Leaves gather where no one looks.")
     }
 
     private func selectShown() { model.select(CleanCategory.allCases, matching: filter) }

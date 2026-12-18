@@ -1,6 +1,36 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Leaves gather where no one looks.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lá rụng gom lại ở những nơi không ai nhìn tới."
+          }
+        }
+      }
+    },
+    "The garden is swept. Nothing to clean up.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vườn đã quét sạch. Không có gì để dọn."
+          }
+        }
+      }
+    },
+    "Swept. %@ of leaves are in the Trash.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã quét. %@ lá rụng đã nằm trong Thùng rác."
+          }
+        }
+      }
+    },
     "Update All…": {
       "localizations": {
         "vi": {
@@ -1953,16 +1983,6 @@
         }
       }
     },
-    "Find files you can clean up": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tìm file có thể dọn"
-          }
-        }
-      }
-    },
     "Finder will restart and its open windows will close.": {
       "localizations": {
         "vi": {
@@ -2811,16 +2831,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chưa chọn mục nào"
-          }
-        }
-      }
-    },
-    "Nothing to clean up": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Không có gì để dọn"
           }
         }
       }
