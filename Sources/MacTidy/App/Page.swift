@@ -47,6 +47,26 @@ enum Page: String, CaseIterable, Identifiable {
         }
     }
 
+    /// The fill behind the sidebar symbol, as in System Settings: strong system colors,
+    /// each page its own, so the sidebar can be read by color.
+    /// The page's tile, in the garden's paper: warm leaf colors for the pages that
+    /// free space, cool moss, water and stone for the ones that look after the system.
+    var tileColor: Color {
+        let (r, g, b): (Double, Double, Double) = switch self {
+        case .status: (0.36, 0.50, 0.28)
+        case .clean: (0.78, 0.24, 0.16)
+        case .apps: (0.86, 0.46, 0.16)
+        case .disk: (0.76, 0.56, 0.22)
+        case .history: (0.48, 0.33, 0.24)
+        case .processes: (0.16, 0.45, 0.47)
+        case .startup: (0.30, 0.46, 0.30)
+        case .updates: (0.22, 0.36, 0.52)
+        case .maintenance: (0.42, 0.43, 0.44)
+        case .tools: (0.28, 0.40, 0.40)
+        }
+        return Color(red: r, green: g, blue: b)
+    }
+
     var color: Color {
         switch self {
         case .status, .processes: .softBlue
@@ -55,5 +75,21 @@ enum Page: String, CaseIterable, Identifiable {
         case .disk, .maintenance: .softTeal
         case .history, .startup: .softGreen
         }
+    }
+}
+
+/// A cream symbol on a small tile of colored card, cut like the garden's paper.
+struct PageIcon: View {
+    let page: Page
+
+    var body: some View {
+        Image(systemName: page.symbol)
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(Color(red: 0.99, green: 0.96, blue: 0.90))
+            .frame(width: 20, height: 20)
+            .background(page.tileColor, in: .rect(cornerRadius: 5, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(.black.opacity(0.25), lineWidth: 0.5))
+            .shadow(color: .black.opacity(0.25), radius: 0.8, y: 0.8)
+            .accessibilityHidden(true)
     }
 }

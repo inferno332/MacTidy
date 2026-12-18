@@ -63,7 +63,7 @@ struct SpeedTestCard: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(name).font(.callout).foregroundStyle(.secondary)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(value).font(.title2.weight(.semibold)).monospacedDigit()
+                Text(value).figure(value, size: .title2)
                 Text(unit).foregroundStyle(.secondary)
             }
         }

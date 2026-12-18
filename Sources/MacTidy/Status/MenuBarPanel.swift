@@ -59,6 +59,7 @@ final class MenuBarPanel: NSObject, NSWindowDelegate {
     private func makePanel() -> Panel {
         let view = MenuBarView { [weak self] in self?.close() }
             .environment(live).environment(tools).environment(history).environment(capture)
+            .tint(.brand)
         let host = NSHostingView(rootView: view)
         host.safeAreaRegions = []
         host.translatesAutoresizingMaskIntoConstraints = false

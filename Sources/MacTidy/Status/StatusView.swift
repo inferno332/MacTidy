@@ -12,6 +12,7 @@ struct StatusView: View {
 
     var body: some View {
         VStack(spacing: 12) {
+            Sky(open: open).padding(.horizontal, -16).padding(.top, -4)
             if let error = model.error { ErrorBanner(message: error) }
             OverviewTiles(status: model.status, brokenStartupItems: startup.items.count(where: \.isProgramMissing),
                           newStartupItems: startup.newLabels.count, open: open)

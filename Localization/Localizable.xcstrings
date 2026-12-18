@@ -1,6 +1,106 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Program is missing" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chương trình không còn"
+          }
+        }
+      }
+    },
+    "Up to date" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã mới nhất"
+          }
+        }
+      }
+    },
+    "Not run yet" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa chạy lần nào"
+          }
+        }
+      }
+    },
+    "can be cleaned up. Click a pile to select it.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "có thể dọn. Bấm vào một đống lá để chọn."
+          }
+        }
+      }
+    },
+    "Selected": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã chọn"
+          }
+        }
+      }
+    },
+    "Partly selected": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã chọn một phần"
+          }
+        }
+      }
+    },
+    "Not selected": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa chọn"
+          }
+        }
+      }
+    },
+    "Leaves gather where no one looks.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lá rụng gom lại ở những nơi không ai nhìn tới."
+          }
+        }
+      }
+    },
+    "The garden is swept. Nothing to clean up.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vườn đã quét sạch. Không có gì để dọn."
+          }
+        }
+      }
+    },
+    "Swept. %@ of leaves are in the Trash.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã quét. %@ lá rụng đã nằm trong Thùng rác."
+          }
+        }
+      }
+    },
     "Update All…": {
       "localizations": {
         "vi": {
@@ -1953,16 +2053,6 @@
         }
       }
     },
-    "Find files you can clean up": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tìm file có thể dọn"
-          }
-        }
-      }
-    },
     "Finder will restart and its open windows will close.": {
       "localizations": {
         "vi": {
@@ -2811,16 +2901,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chưa chọn mục nào"
-          }
-        }
-      }
-    },
-    "Nothing to clean up": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Không có gì để dọn"
           }
         }
       }
@@ -4587,16 +4667,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Video, file nén, ảnh và mô hình AI của bạn trên 200 MB. Không tạo lại được."
-          }
-        }
-      }
-    },
-    "can be cleaned up. Nothing is selected for you.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "có thể dọn. Chưa có gì được chọn sẵn."
           }
         }
       }

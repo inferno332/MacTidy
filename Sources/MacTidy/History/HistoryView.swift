@@ -19,6 +19,7 @@ struct HistoryView: View {
                 PageStart(page: .history, title: String(localized: "Nothing here yet"),
                           message: String(localized: "Anything MacTidy moves to the Trash appears here so you can restore it.")) { EmptyView() }
             } else {
+                Baskets(batches: history.batches)
                 List {
                     ForEach(days) { day in
                         Section(day.day.formatted(.dateTime.weekday(.wide).day().month().year())) {
