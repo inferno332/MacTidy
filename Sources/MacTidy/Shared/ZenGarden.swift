@@ -12,6 +12,8 @@ struct ZenGarden: View, Animatable {
     /// 0 is tidy, 1 is as untidy as the picture gets.
     var disorder: Double
     var stones: [Stone] = Stone.trio
+    /// The maple in the top corner, the garden's one landmark. Off where the garden is small.
+    var showsMaple = true
     @Environment(\.colorScheme) private var scheme
 
     nonisolated var animatableData: Double {
@@ -39,6 +41,7 @@ struct ZenGarden: View, Animatable {
             drawPools(in: context, stones: placed, palette: palette)
             for stone in placed { drawStone(in: context, stone: stone, palette: palette) }
             drawLeaves(in: context, size: size, stones: placed, palette: palette)
+            if showsMaple { drawMaple(in: context, size: size, palette: palette) }
         }
         .accessibilityHidden(true)
     }
@@ -48,7 +51,7 @@ struct ZenGarden: View, Animatable {
     /// Lays one cut piece of card: a warm shadow that falls away from the light
     /// (top left) and widens with `lift`, the printed ink, a pale lip only on the
     /// edges that face the light, and a thin ink line at the cut.
-    private func cut(_ shape: Path, _ ink: Color, lift: Double, in context: GraphicsContext, _ palette: Zen.Palette, edge: Bool = true) {
+    fileprivate func cut(_ shape: Path, _ ink: Color, lift: Double, in context: GraphicsContext, _ palette: Zen.Palette, edge: Bool = true) {
         var shadow = context
         shadow.addFilter(.shadow(color: palette.shadow, radius: lift * 1.1, x: lift * 0.7, y: lift))
         shadow.fill(shape, with: .color(ink))
@@ -89,7 +92,7 @@ struct ZenGarden: View, Animatable {
     }
 
     /// An uneven round shape, as if cut by hand.
-    private func blob(center: CGPoint, rx: Double, ry: Double, seed: Double, roughness: Double) -> Path {
+    fileprivate func blob(center: CGPoint, rx: Double, ry: Double, seed: Double, roughness: Double) -> Path {
         let count = 14
         let points = (0..<count).map { index -> CGPoint in
             let angle = Double(index) / Double(count) * 2 * .pi
@@ -140,17 +143,75 @@ struct ZenGarden: View, Animatable {
         var numbers = SeededNumbers(seed: 7)
         for index in 0..<total {
             let x = numbers.next() * size.width, y = numbers.next() * size.height
-            let angle = numbers.next() * 2 * .pi, length = 7 + numbers.next() * 7, tone = numbers.next()
+            let angle = numbers.next() * 2 * .pi, length = 10 + numbers.next() * 8, tone = numbers.next()
             guard index < count, !stones.contains(where: { hypot(x - $0.center.x, y - $0.center.y) < $0.radius * 1.1 }) else { continue }
             var leaf = context
             leaf.translateBy(x: x, y: y)
             leaf.rotate(by: .radians(angle))
-            var shape = Path()
-            shape.move(to: CGPoint(x: -length / 2, y: 0))
-            shape.addQuadCurve(to: CGPoint(x: length / 2, y: 0), control: CGPoint(x: 0, y: -length * 0.42))
-            shape.addQuadCurve(to: CGPoint(x: -length / 2, y: 0), control: CGPoint(x: 0, y: length * 0.42))
-            let color = tone < 0.4 ? palette.leaf : tone < 0.75 ? palette.leafDark : palette.leafPale
-            cut(shape, color, lift: 1.5, in: leaf, palette, edge: length > 10)
+            let color = tone < 0.45 ? palette.leaf : tone < 0.8 ? palette.leafDark : palette.leafPale
+            cut(Self.mapleLeaf(size: length), color, lift: 1.8, in: leaf, palette)
+        }
+    }
+}
+
+extension ZenGarden {
+    /// A five-lobed maple leaf cut from card, centered on the origin, `size` wide.
+    static func mapleLeaf(size: Double) -> Path {
+        let lobes: [Double] = [1, 0.82, 0.82, 0.58, 0.58]
+        let angles: [Double] = [-90, -90 + 62, -90 - 62, -90 + 128, -90 - 128]
+        let order = [0, 1, 3, 4, 2]
+        var path = Path()
+        let r = size / 2
+        for (step, index) in order.enumerated() {
+            let a = angles[index] * .pi / 180
+            let tip = CGPoint(x: cos(a) * r * lobes[index], y: sin(a) * r * lobes[index] + r * 0.12)
+            let next = angles[order[(step + 1) % order.count]] * .pi / 180
+            var gap = (a + next) / 2
+            if step == order.count - 1 { gap = .pi / 2 }
+            if step == 2 { gap = .pi / 2 }
+            let notch = CGPoint(x: cos(gap) * r * 0.3, y: sin(gap) * r * 0.3 + r * 0.12)
+            if step == 0 { path.move(to: tip) } else { path.addLine(to: tip) }
+            path.addLine(to: notch)
+        }
+        path.closeSubpath()
+        return path
+    }
+
+    /// A maple leaning in from the top left: a bark branch and a crown of cut-paper
+    /// clusters in three reds, with leaves pinned on the front layer.
+    fileprivate func drawMaple(in context: GraphicsContext, size: CGSize, palette: Zen.Palette) {
+        let h = size.height
+        var branch = Path()
+        branch.move(to: CGPoint(x: -10, y: h * 0.30))
+        branch.addQuadCurve(to: CGPoint(x: size.width * 0.30, y: h * 0.10), control: CGPoint(x: size.width * 0.12, y: h * 0.30))
+        branch.addLine(to: CGPoint(x: size.width * 0.30, y: h * 0.13))
+        branch.addQuadCurve(to: CGPoint(x: -10, y: h * 0.40), control: CGPoint(x: size.width * 0.12, y: h * 0.36))
+        branch.closeSubpath()
+        cut(branch, palette.bark, lift: 4, in: context, palette)
+
+        let clusters: [(x: Double, y: Double, r: Double)] = [
+            (0.02, 0.02, 0.26), (0.13, 0.0, 0.22), (0.24, 0.04, 0.17), (0.31, 0.10, 0.12), (0.06, 0.18, 0.15),
+        ]
+        for (layer, tone) in palette.crown.enumerated() {
+            for (index, cluster) in clusters.enumerated() {
+                let shrink = 1 - Double(layer) * 0.22
+                let center = CGPoint(x: cluster.x * size.width + Double(layer) * h * 0.012,
+                                     y: cluster.y * h + Double(layer) * h * 0.01)
+                let shape = blob(center: center, rx: cluster.r * h * 1.15 * shrink, ry: cluster.r * h * shrink,
+                                 seed: Double(index) * 1.9 + Double(layer), roughness: 0.16)
+                cut(shape, tone, lift: 3 - Double(layer) * 0.6, in: context, palette)
+            }
+        }
+        // Leaves pinned on the crown: the countable motif that makes it read as a tree.
+        var numbers = SeededNumbers(seed: 31)
+        for _ in 0..<22 {
+            let cluster = clusters[Int(numbers.next() * Double(clusters.count))]
+            let angle = numbers.next() * 2 * .pi, distance = numbers.next() * cluster.r * h * 0.8
+            var leaf = context
+            leaf.translateBy(x: cluster.x * size.width + cos(angle) * distance * 1.15, y: cluster.y * h + sin(angle) * distance)
+            leaf.rotate(by: .radians(numbers.next() * 1.2 - 0.6))
+            let tone = numbers.next()
+            cut(Self.mapleLeaf(size: h * (0.07 + tone * 0.03)), tone < 0.5 ? palette.leafPale : palette.leaf, lift: 1.5, in: leaf, palette)
         }
     }
 }
@@ -160,12 +221,12 @@ extension ZenGarden.Stone {
     static let trio = [
         ZenGarden.Stone(x: 0.72, y: 0.5, size: 0.16),
         ZenGarden.Stone(x: 0.79, y: 0.74, size: 0.07),
-        ZenGarden.Stone(x: 0.22, y: 0.38, size: 0.1),
+        ZenGarden.Stone(x: 0.26, y: 0.66, size: 0.1),
     ]
 }
 
 /// Repeatable numbers in 0..<1, so the leaves fall in the same places every time.
-private struct SeededNumbers {
+fileprivate struct SeededNumbers {
     private var state: UInt64
     init(seed: UInt64) { state = seed &* 0x9E3779B97F4A7C15 }
     mutating func next() -> Double {
@@ -181,23 +242,28 @@ enum Zen {
         let bands: [Color]
         /// Rings around the stones, from the inner one out.
         let pools: [Color]
-        let ink, lip, shadow, stone, stoneLight, moss, leaf, leafDark, leafPale: Color
+        let ink, lip, shadow, stone, stoneLight, moss, leaf, leafDark, leafPale, bark: Color
+        /// The maple's crown, from the back layer to the front.
+        let crown: [Color]
 
         init(_ scheme: ColorScheme) {
             func tone(_ r: Double, _ g: Double, _ b: Double) -> Color { Color(red: r, green: g, blue: b) }
             if scheme == .dark {
-                bands = [tone(0.19, 0.18, 0.16), tone(0.24, 0.22, 0.19), tone(0.17, 0.16, 0.14), tone(0.22, 0.20, 0.17)]
-                pools = [tone(0.27, 0.25, 0.22), tone(0.24, 0.23, 0.20), tone(0.21, 0.20, 0.18)]
-                ink = Color(red: 0.03, green: 0.02, blue: 0.01).opacity(0.75)
-                lip = .white.opacity(0.10)
-                // Shadows take the world's color: a deep warm brown at night, never grey.
-                shadow = Color(red: 0.06, green: 0.03, blue: 0.01).opacity(0.75)
-                stone = tone(0.30, 0.31, 0.31)
-                stoneLight = tone(0.40, 0.41, 0.40)
-                moss = tone(0.42, 0.55, 0.34)
-                leaf = tone(0.74, 0.46, 0.22)
-                leafDark = tone(0.62, 0.30, 0.20)
-                leafPale = tone(0.82, 0.66, 0.36)
+                // Dusk: deep teal sand, so the warm maple is the one bright thing.
+                bands = [tone(0.10, 0.16, 0.18), tone(0.14, 0.21, 0.23), tone(0.09, 0.14, 0.16), tone(0.12, 0.19, 0.21)]
+                pools = [tone(0.20, 0.28, 0.29), tone(0.17, 0.25, 0.26), tone(0.14, 0.21, 0.23)]
+                ink = Color(red: 0.01, green: 0.03, blue: 0.05).opacity(0.8)
+                lip = .white.opacity(0.12)
+                // Shadows take the world's color: navy at dusk, never grey.
+                shadow = Color(red: 0.01, green: 0.04, blue: 0.08).opacity(0.8)
+                stone = tone(0.36, 0.34, 0.32)
+                stoneLight = tone(0.50, 0.47, 0.43)
+                moss = tone(0.45, 0.60, 0.33)
+                leaf = tone(0.92, 0.32, 0.20)
+                leafDark = tone(0.98, 0.56, 0.20)
+                leafPale = tone(0.98, 0.78, 0.32)
+                bark = tone(0.22, 0.14, 0.11)
+                crown = [tone(0.50, 0.10, 0.12), tone(0.76, 0.18, 0.15), tone(0.93, 0.40, 0.18)]
             } else {
                 bands = [tone(0.90, 0.86, 0.78), tone(0.95, 0.92, 0.85), tone(0.87, 0.82, 0.73), tone(0.93, 0.89, 0.81)]
                 pools = [tone(0.98, 0.96, 0.92), tone(0.95, 0.92, 0.86), tone(0.92, 0.88, 0.81)]
@@ -205,12 +271,14 @@ enum Zen {
                 lip = Color(red: 1, green: 0.98, blue: 0.93).opacity(0.8)
                 // Shadows take the world's color: warm amber on sand, never grey.
                 shadow = Color(red: 0.45, green: 0.30, blue: 0.15).opacity(0.35)
-                stone = tone(0.42, 0.43, 0.42)
-                stoneLight = tone(0.56, 0.57, 0.55)
-                moss = tone(0.45, 0.58, 0.35)
-                leaf = tone(0.84, 0.52, 0.24)
-                leafDark = tone(0.70, 0.33, 0.22)
-                leafPale = tone(0.90, 0.72, 0.40)
+                stone = tone(0.40, 0.41, 0.42)
+                stoneLight = tone(0.56, 0.57, 0.56)
+                moss = tone(0.42, 0.56, 0.30)
+                leaf = tone(0.84, 0.24, 0.16)
+                leafDark = tone(0.93, 0.50, 0.16)
+                leafPale = tone(0.95, 0.72, 0.26)
+                bark = tone(0.36, 0.24, 0.18)
+                crown = [tone(0.58, 0.12, 0.12), tone(0.80, 0.22, 0.15), tone(0.94, 0.45, 0.18)]
             }
         }
     }

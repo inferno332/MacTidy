@@ -26,8 +26,9 @@ struct CleanView: View {
                 GardenStart(disorder: model.hasScanned ? 0 : 0.6, verse: startVerse,
                             detail: model.hasScanned ? nil : String(localized: "Caches, build folders, installer files, data from removed apps and old AI sessions. Scanning only looks. Nothing moves to the Trash until you select it.")) {
                     Button(model.hasScanned ? "Scan Again" : "Scan Mac", action: model.scan).startAction()
+                } note: {
+                    MovedSoFar()
                 }
-                .overlay(alignment: .bottom) { MovedSoFar().padding(20) }
             } else {
                 GardenHeader(disorder: Zen.disorder(for: model.totalSize), title: bytes(model.totalSize),
                              message: String(localized: "can be cleaned up. Nothing is selected for you.")) {
