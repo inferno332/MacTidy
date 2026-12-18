@@ -12,7 +12,7 @@ struct StatusView: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            OverviewHero(status: model.status, isChecking: model.isLoading, brokenStartupItems: startup.items.count(where: \.isProgramMissing),
+            OverviewHero(status: model.status, brokenStartupItems: startup.items.count(where: \.isProgramMissing),
                          newStartupItems: startup.newLabels.count, open: open)
             if let error = model.error { ErrorBanner(message: error) }
             OverviewTiles(status: model.status, brokenStartupItems: startup.items.count(where: \.isProgramMissing),

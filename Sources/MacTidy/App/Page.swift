@@ -52,16 +52,16 @@ enum Page: String, CaseIterable, Identifiable {
     /// free space, cool for the ones that look after the system.
     var tileColor: Color {
         let hex: UInt32 = switch self {
-        case .status: 0x4C5BD4
+        case .status: 0x3152DA
         case .clean: 0xE0533A
-        case .apps: 0xE29A1E
-        case .disk: 0xB9864C
+        case .apps: 0xD6701E
+        case .disk: 0xB0814A
         case .history: 0x9C6B48
-        case .processes: 0x2E9C78
-        case .startup: 0x5C67C9
-        case .updates: 0x3E7FB8
-        case .maintenance: 0x6F7891
-        case .tools: 0x4E556B
+        case .processes: 0x3F9A75
+        case .startup: 0x253063
+        case .updates: 0x223AA6
+        case .maintenance: 0x7C829C
+        case .tools: 0x3A4064
         }
         return Color(red: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
     }

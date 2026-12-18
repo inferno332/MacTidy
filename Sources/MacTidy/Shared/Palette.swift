@@ -13,7 +13,7 @@ extension Color {
 
     /// MacTidy's accent: Roly's cobalt, for the main buttons, switches and progress.
     /// Lighter in dark mode so it holds its contrast.
-    static let brand = soft(light: (0.298, 0.357, 0.831), dark: (0.56, 0.61, 0.96))
+    static let brand = soft(light: (0.192, 0.322, 0.855), dark: (0.56, 0.64, 1.0))
 
     private typealias Parts = (red: Double, green: Double, blue: Double)
 

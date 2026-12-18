@@ -3,15 +3,16 @@ import AppKit
 import SwiftUI
 import TidyArt
 
-/// Renders the illustration library to one PNG for review: `swift run ArtSheet <file.png> [dark]`.
+/// Renders the illustration library to one PNG for review: `swift run ArtSheet <file.png> [dark] [offices]`.
 @main
 enum ArtSheet {
     @MainActor static func main() {
         let arguments = CommandLine.arguments
         let url = URL(fileURLWithPath: arguments.count > 1 ? arguments[1] : "art-sheet.png")
         let dark = arguments.contains("dark")
-        let renderer = ImageRenderer(content: Sheet().environment(\.colorScheme, dark ? .dark : .light))
+        let renderer = ImageRenderer(content: Sheet(onlyOffices: arguments.contains("offices")).environment(\.colorScheme, dark ? .dark : .light))
         renderer.scale = 2
+        renderer.proposedSize = ProposedViewSize(width: nil, height: nil)
         var made: CGImage?
         renderer.render { size, draw in
             guard let context = CGContext(data: nil, width: Int(size.width * 2), height: Int(size.height * 2), bitsPerComponent: 8, bytesPerRow: 0,
@@ -27,13 +28,39 @@ enum ArtSheet {
 }
 
 private struct Sheet: View {
+    /// One office for each mood: CPU, memory, disk, health, strain.
+    private let offices: [(Double, Double, Double, OfficeScene.Health, OfficeScene.Strain)] = [
+        (12, 48, 52, .fine, .none), (0, 0, 0, .unknown, .none), (34, 72, 70, .advice, .none), (20, 50, 60, .serious, .none),
+        (96, 60, 60, .advice, .heat), (40, 93, 60, .advice, .memory), (30, 55, 97, .serious, .disk),
+    ]
+    let onlyOffices: Bool
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
+        if onlyOffices {
+            VStack(spacing: 16) {
+                ForEach(Array(offices.enumerated()), id: \.offset) { _, office in
+                    OfficeScene(cpu: office.0, memory: office.1, disk: office.2, labels: [("CPU", "\(Int(office.0))%"), ("Memory", "11.5 GB"), ("Disk", "168 GB free")],
+                                health: office.3, strain: office.4, reserve: 300)
+                        .frame(width: 840, height: 220).clipShape(.rect(cornerRadius: 12))
+                }
+            }
+            .padding(20)
+            .padding(.top, 60)
+            .background(scheme == .dark ? Color(red: 0.08, green: 0.09, blue: 0.15) : Color(red: 0.985, green: 0.97, blue: 0.94))
+        } else {
+            all
+        }
+    }
+
+    private var all: some View {
         VStack(alignment: .leading, spacing: 28) {
             Text(verbatim: "Scenes").font(.system(size: 40, weight: .heavy, design: .rounded))
             Group {
-                OfficeScene(cpu: 34, memory: 72, disk: 88, labels: [("CPU", "34%"), ("Memory", "11.5 GB"), ("Disk", "168 GB free")], health: .advice, pose: .discovering, reserve: 300)
+                ForEach(Array(offices.enumerated()), id: \.offset) { _, office in
+                    OfficeScene(cpu: office.0, memory: office.1, disk: office.2, labels: [("CPU", "\(Int(office.0))%"), ("Memory", "11.5 GB"), ("Disk", "168 GB free")],
+                                health: office.3, strain: office.4, reserve: 300)
+                }
                 WorkshopScene(piles: [.init(id: "a", title: "Caches", detail: "4.2 GB", weight: 1, selected: 1), .init(id: "b", title: "Logs", detail: "310 MB", weight: 0.07), .init(id: "c", title: "AI sessions", detail: "2.1 GB", weight: 0.5, selected: 0.5), .init(id: "d", title: "Removed apps", detail: "66 kB", weight: 0.01)], phase: .found, reserve: 300)
                 HStack(spacing: 12) {
                     WorkshopScene(piles: [], phase: .idle)

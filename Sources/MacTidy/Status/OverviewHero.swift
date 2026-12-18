@@ -3,12 +3,12 @@ import SwiftUI
 import TidyArt
 import TidyCore
 
-/// The top of the Overview: the maintenance office. Roly watches three instruments that read the
-/// Mac live (CPU dial, memory jar, disk crates), and the sentence on the wall says what it adds up to.
+/// The top of the Overview: the maintenance office. The Mac is a machine on the floor (its screen and
+/// chimney follow the processor), memory a stack of crates and the disk a filing cabinet, all read live.
+/// Roly reacts to whichever is under strain, and the sentence on the wall says what it adds up to.
 struct OverviewHero: View {
     @Environment(LiveModel.self) private var live
     let status: SystemStatus?
-    let isChecking: Bool
     let brokenStartupItems: Int
     let newStartupItems: Int
     let open: (Page) -> Void
@@ -18,10 +18,10 @@ struct OverviewHero: View {
                                  brokenStartupItems: brokenStartupItems, newStartupItems: newStartupItems)
         let metrics = live.metrics
         ZStack(alignment: .topLeading) {
-            // Rounded, so the instruments move for a real change and not for every small flicker.
-            OfficeScene(cpu: ((metrics?.cpuPercent ?? 0) / 5).rounded() * 5, memory: (metrics?.memory?.percent ?? 0).rounded(),
+            // Rounded, so the room redraws for a real change and not for every small flicker.
+            OfficeScene(cpu: ((metrics?.cpuPercent ?? 0) / 10).rounded() * 10, memory: ((metrics?.memory?.percent ?? 0) / 5).rounded() * 5,
                         disk: (metrics?.disk?.percent ?? 0).rounded(),
-                        labels: labels(metrics), health: health(advice), pose: pose(advice), reserve: 330)
+                        labels: labels(metrics), health: health(advice), strain: strain(advice), reserve: 330)
             VStack(alignment: .leading, spacing: 6) {
                 Text(headline(advice))
                     .font(.system(size: 26, weight: .heavy, design: .rounded))
@@ -63,10 +63,17 @@ struct OverviewHero: View {
         return advice.isEmpty ? .fine : .advice
     }
 
-    private func pose(_ advice: [HealthAdvice]) -> RolyPose {
-        if advice.contains(where: Self.isSerious) { return .worried }
-        if !advice.isEmpty { return .discovering }
-        return isChecking && live.metrics == nil ? .working : .idle
+    /// The part of the Mac the room shows under strain: the first advice the room can draw.
+    private func strain(_ advice: [HealthAdvice]) -> OfficeScene.Strain {
+        for item in advice {
+            switch item {
+            case .overheating, .busyProcess: return .heat
+            case .memoryPressure: return .memory
+            case .diskAlmostFull: return .disk
+            default: continue
+            }
+        }
+        return .none
     }
 
     private func headline(_ advice: [HealthAdvice]) -> String {

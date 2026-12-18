@@ -10,14 +10,14 @@ extension EnvironmentValues {
 }
 
 /// The two product surfaces. They stay quiet so the illustrations carry the colour:
-/// one warm neutral page for every page, and a slightly lighter card on it.
+/// warm cream paper in light mode, deep navy in dark, and a slightly lighter card on each.
 enum Surface {
     static func page(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(red: 0.115, green: 0.11, blue: 0.13) : Color(red: 0.968, green: 0.957, blue: 0.934)
+        scheme == .dark ? Color(red: 0.078, green: 0.09, blue: 0.165) : Color(red: 0.969, green: 0.941, blue: 0.886)
     }
 
     static func card(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(red: 0.155, green: 0.15, blue: 0.175) : Color(red: 1, green: 0.995, blue: 0.985)
+        scheme == .dark ? Color(red: 0.11, green: 0.125, blue: 0.22) : Color(red: 1, green: 0.984, blue: 0.95)
     }
 
     static func edge(_ scheme: ColorScheme) -> Color {
