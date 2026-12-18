@@ -42,20 +42,28 @@ struct RootView: View {
             .scrollContentBackground(.hidden)
             .background(paper.sidebar)
         } detail: {
-            Group {
-                switch page {
-                case .status: StatusView(model: status, startup: startup, processes: processes) { page = $0 }
-                case .clean: CleanView(model: clean)
-                case .apps: AppsView(model: apps)
-                case .disk: DiskView(model: disk)
-                case .history: HistoryView()
-                case .processes: ProcessesView(model: processes, startup: startup.items)
-                case .startup: StartupView(model: startup)
-                case .updates: UpdatesView(model: updates)
-                case .maintenance: MaintenanceView(model: maintenance)
-                case .tools: ToolsView()
+            ZStack {
+                Group {
+                    switch page {
+                    case .status: StatusView(model: status, startup: startup, processes: processes) { page = $0 }
+                    case .clean: CleanView(model: clean)
+                    case .apps: AppsView(model: apps)
+                    case .disk: DiskView(model: disk)
+                    case .history: HistoryView()
+                    case .processes: ProcessesView(model: processes, startup: startup.items)
+                    case .startup: StartupView(model: startup)
+                    case .updates: UpdatesView(model: updates)
+                    case .maintenance: MaintenanceView(model: maintenance)
+                    case .tools: ToolsView()
+                    }
                 }
+                // A new page is laid on the table: it rises into place while the old one fades.
+                .id(page)
+                .transition(.pageArrival)
             }
+            .motion(Motion.page, value: page)
+            .environment(\.paper, page.paper(scheme))
+            .environment(\.pageTint, page.tileColor)
             .safeAreaInset(edge: .top, spacing: 0) { WaitingNotice() }
             .navigationTitle(page.title)
             // Lists sit on the page itself, so a page is one even surface.
@@ -121,7 +129,7 @@ private struct SidebarRow: View {
                 .rotationEffect(.degrees(lifted ? -8 : 0))
                 .offset(y: lifted ? -1.5 : 0)
                 .shadow(color: .black.opacity(lifted ? 0.35 : 0), radius: 2, y: 2)
-                .animation(.paper, value: lifted)
+                .animation(Motion.lift, value: lifted)
         }
         .onHover { isHovered = $0 }
     }

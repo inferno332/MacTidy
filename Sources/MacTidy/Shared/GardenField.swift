@@ -53,12 +53,11 @@ struct GardenField<Header: View>: View {
                 }
                 header
                     .padding(16)
-                    .background(.background, in: .rect(cornerRadius: 12, style: .continuous))
-                    .shadow(color: .black.opacity(0.22), radius: 8, y: 4)
+                    .paperSheet(radius: 12)
                     .padding(14)
             }
             .animation(.easeIn(duration: 0.6), value: piles)
-            .animation(.paper, value: hovered)
+            .animation(Motion.lift, value: hovered)
             .onChange(of: sweeps) { sweep(across: width) }
         }
     }
@@ -67,7 +66,7 @@ struct GardenField<Header: View>: View {
         Button { toggle(pile.id) } label: {
             LeafPile(seed: pile.title, radius: radius, rustle: hovered == pile.id && !reduceMotion ? 1 : 0)
                 // Leaves overshoot and settle, which reads as a rustle.
-                .animation(.spring(response: 0.35, dampingFraction: 0.4), value: hovered == pile.id)
+                .animation(Motion.rustle, value: hovered == pile.id)
                 .offset(y: pile.state == .all ? -7 : hovered == pile.id ? -3 : 0)
                 .shadow(color: .black.opacity(pile.state == .all ? 0.3 : 0), radius: 8, y: 6)
                 .overlay(alignment: .topTrailing) {
@@ -79,9 +78,9 @@ struct GardenField<Header: View>: View {
                 }
                 .contentShape(Ellipse())
         }
-        .buttonStyle(.plain)
-        .animation(.paper, value: pile.state)
-        .animation(.paper, value: hovered)
+        .buttonStyle(.pressable)
+        .animation(Motion.lift, value: pile.state)
+        .animation(Motion.lift, value: hovered)
         .onHover { inside in
             if inside { hovered = pile.id } else if hovered == pile.id { hovered = nil }
         }

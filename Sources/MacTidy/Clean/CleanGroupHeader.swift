@@ -41,7 +41,7 @@ struct CleanGroupHeader<Selector: View, Accessory: View>: View {
         .padding(.vertical, 8)
         .contentShape(.rect)
         // The whole row opens the group; the checkbox keeps its own click.
-        .onTapGesture { withAnimation(.snappy(duration: 0.2)) { toggle() } }
+        .onTapGesture { withMotion(Motion.settle) { toggle() } }
         .accessibilityAction(named: isOpen ? Text("Collapse") : Text("Expand")) { toggle() }
     }
 }

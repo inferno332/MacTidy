@@ -7,12 +7,16 @@ import TidyCore
 struct RemovalSummary: View {
     let result: RemovalResult
     let dismiss: () -> Void
+    /// Turns true once shown, so the check gives one small bounce: the reward for cleaning.
+    @State private var isShown = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Label("Moved \(result.moved.count) items (\(bytes(result.movedSize))) to the Trash",
                       systemImage: result.moved.isEmpty ? "xmark.circle" : "checkmark.circle.fill")
+                    .symbolEffect(.bounce, value: isShown && !reduceMotion && !result.moved.isEmpty)
                 Spacer()
                 Button("Open Trash", action: openTrash)
                 Button("Hide", systemImage: "xmark", action: dismiss)
@@ -25,7 +29,8 @@ struct RemovalSummary: View {
             if !result.failures.isEmpty { RemovalFailures(failures: result.failures) }
         }
         .padding(16)
-        .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 10))
+        .paperSheet()
+        .onAppear { isShown = true }
     }
 
     private func openTrash() {

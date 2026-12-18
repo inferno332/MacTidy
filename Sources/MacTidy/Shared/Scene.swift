@@ -47,7 +47,7 @@ struct SceneBand: View {
                         .allowsHitTesting(false)
                 }
             }
-            .animation(.paper, value: hovered)
+            .animation(Motion.lift, value: hovered)
             .contentShape(Rectangle())
             .onContinuousHover { phase in
                 switch phase {
@@ -61,7 +61,7 @@ struct SceneBand: View {
         }
         .frame(height: height)
         .clipped()
-        .overlay(alignment: .bottom) { Divider() }
+        .overlay(alignment: .bottom) { TornEdge() }
         .accessibilityHidden(true)
     }
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
 
-/// The look of MacTidy's big numbers: rounded, with digits that roll to a new value.
+/// The look of MacTidy's big numbers: condensed, so a number reads first on its page, with digits that roll to a new value.
 struct Figure: ViewModifier {
     let value: String
     let size: Font
@@ -10,10 +10,10 @@ struct Figure: ViewModifier {
     func body(content: Content) -> some View {
         content
             .font(size.weight(.semibold))
-            .fontDesign(.rounded)
+            .fontWidth(.condensed)
             .monospacedDigit()
             .contentTransition(.numericText())
-            .animation(reduceMotion ? nil : .snappy, value: value)
+            .animation(reduceMotion ? nil : Motion.settle, value: value)
     }
 }
 

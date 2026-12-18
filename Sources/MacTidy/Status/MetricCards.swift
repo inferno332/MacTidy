@@ -49,7 +49,8 @@ struct MetricCards: View {
     /// A card leads to the page with more about it.
     private func link(_ page: Page, note: String? = nil, @ViewBuilder label: () -> some View) -> some View {
         Button { open(page) } label: { label().contentShape(.rect(cornerRadius: 10)) }
-            .buttonStyle(.plain)
+            .buttonStyle(.pressable)
+            .hoverLift(3)
             .help([note, String(localized: "Open \(page.title)")].compactMap(\.self).joined(separator: "\n"))
     }
 

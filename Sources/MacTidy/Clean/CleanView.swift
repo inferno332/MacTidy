@@ -18,7 +18,9 @@ struct CleanView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if let result = model.result { RemovalSummary(result: result, dismiss: model.dismissResult).padding([.horizontal, .top], 20) }
+            if let result = model.result {
+                RemovalSummary(result: result, dismiss: model.dismissResult).padding([.horizontal, .top], 20).transition(.rise)
+            }
             ForEach(model.warnings, id: \.self) { ErrorBanner(message: $0).padding([.horizontal, .top], 20) }
             AccessNotice(message: String(localized: "macOS limits what MacTidy can see, so some caches may be missing from the results."))
                 .padding([.horizontal, .top], 20)
@@ -44,7 +46,7 @@ struct CleanView: View {
                 .frame(height: 250)
                 .clipped()
                 // A band across the whole pane, not a picture inside it.
-                .overlay(alignment: .bottom) { Divider() }
+                .overlay(alignment: .bottom) { TornEdge() }
                 if model.isScanning {
                     HStack(spacing: 8) {
                         ProgressView().controlSize(.small)
@@ -70,6 +72,8 @@ struct CleanView: View {
                 }
             }
         }
+        // The summary arrives and leaves in place, instead of pushing the page down at once.
+        .motion(Motion.settle, value: model.result == nil)
         .navigationSubtitle(subtitle)
         .onChange(of: model.isMoving) { wasMoving, isMoving in
             if isMoving { isSweeping = true; return }
@@ -114,6 +118,8 @@ struct CleanView: View {
         .overlay {
             if filter.isSearching, managed.isEmpty, !model.items.values.joined().contains(where: filter.matches) { ContentUnavailableView.search(text: filter.search) }
         }
+        // Moved items leave the list one row at a time instead of vanishing.
+        .motion(Motion.settle, value: model.items.values.reduce(0) { $0 + $1.count })
         .focused($isListFocused)
         // Only while the list has focus, so ⌘A still selects text in the search field.
         .background {
