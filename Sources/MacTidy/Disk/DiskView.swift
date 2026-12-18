@@ -25,6 +25,7 @@ struct DiskView: View {
             if model.isScanning {
                 PageProgress(message: scanning, cancel: model.cancel)
             } else if let report = model.report {
+                if !model.entries.isEmpty { RiceTerraces(model: model) }
                 DiskSummary(report: report, trail: model.trail, growth: model.growth, open: model.go)
                 content(report)
                 let moving = model.selection.toMove

@@ -60,8 +60,9 @@ struct RootView: View {
             .navigationTitle(page.title)
             // Lists sit on the page itself, so a page is one even surface.
             .scrollContentBackground(.hidden)
-            .background(paper.page)
-            .toolbarBackground(paper.page, for: .windowToolbar)
+            // Each page is its own corner of the garden, in its own paper.
+            .background(page.paper(scheme))
+            .toolbarBackground(page.paper(scheme), for: .windowToolbar)
         }
         .sheet(isPresented: $isWelcoming) { WelcomeView() }
         .sheet(isPresented: $isAskingAccess) { AccessRequestSheet() }

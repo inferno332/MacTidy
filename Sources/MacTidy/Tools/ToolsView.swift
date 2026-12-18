@@ -6,6 +6,14 @@ struct ToolsView: View {
     @Environment(ToolsModel.self) private var model
 
     var body: some View {
+        VStack(spacing: 0) {
+            Workbench()
+            columns
+        }
+        .navigationSubtitle(model.awake.isOn ? model.awake.status : String(localized: "Quick utilities"))
+    }
+
+    private var columns: some View {
         // Two columns when the window is wide, so the tools do not sit in one narrow strip.
         GeometryReader { proxy in
             if proxy.size.width >= Self.twoColumnWidth {
@@ -21,7 +29,6 @@ struct ToolsView: View {
                 .formStyle(.grouped)
             }
         }
-        .navigationSubtitle(model.awake.isOn ? model.awake.status : String(localized: "Quick utilities"))
         .refreshCommand(String(localized: "Refresh"), isEnabled: true, run: model.refresh)
         .onAppear(perform: model.refresh)
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didMountNotification)) { _ in model.refresh() }

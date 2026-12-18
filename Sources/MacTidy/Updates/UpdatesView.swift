@@ -40,6 +40,7 @@ struct UpdatesView: View {
 
     private var list: some View {
         VStack(spacing: 0) {
+            Nursery(model: model)
             if let problem = model.problem { ErrorBanner(message: problem).padding([.horizontal, .top], 20) }
             List {
                 section(String(localized: "Apps"), model.visible.filter { !$0.isCommandLine })

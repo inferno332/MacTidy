@@ -24,6 +24,7 @@ struct StartupView: View {
     var body: some View {
         VStack(spacing: 0) {
             if let error = model.error { ErrorBanner(message: error).padding(20) }
+            if !model.items.isEmpty { Lanterns(items: model.items) }
             List {
                 Section("Run in the background at login") {
                     StartupGroupList(items: shown.filter(\.canToggle), model: model, pending: $pending)

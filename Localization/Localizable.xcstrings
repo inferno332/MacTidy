@@ -1,6 +1,36 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Program is missing" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chương trình không còn"
+          }
+        }
+      }
+    },
+    "Up to date" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã mới nhất"
+          }
+        }
+      }
+    },
+    "Not run yet" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa chạy lần nào"
+          }
+        }
+      }
+    },
     "can be cleaned up. Click a pile to select it.": {
       "localizations": {
         "vi": {
