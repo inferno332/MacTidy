@@ -20,7 +20,7 @@ struct VegetableBed: View {
             }
         } tap: { id in
             if let app = shown.first(where: { $0.id.description == id }) { model.selectedIDs = [app.id] }
-        } draw: { context, _, palette, sprites, hovered, _ in
+        } draw: { context, _, palette, sprites, hovered in
             for sprite in sprites { Self.plant(sprite, isHovered: sprite.id == hovered, in: context, palette) }
         }
     }

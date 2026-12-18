@@ -34,58 +34,40 @@ extension View {
 }
 
 /// A few maple leaves drifting down across the garden, slowly. They stop where
-/// they are while `isPaused`, so a pile can be chosen in peace, and are not
-/// drawn at all with Reduce Motion.
+/// they are while `isPaused`, so a pile can be chosen in peace, and hold
+/// still with Reduce Motion.
 struct FallingLeaves: View {
     var isPaused = false
     var count = 5
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var scheme
-    /// Time is counted only while the leaves move, so a pause holds them in place.
-    @State private var clock = PausableClock()
 
     var body: some View {
-        if !reduceMotion {
-            TimelineView(.animation(minimumInterval: 1 / 24, paused: isPaused)) { timeline in
-                let time = clock.time(at: timeline.date, isPaused: isPaused)
-                Canvas { context, size in
-                    let palette = Zen.Palette(scheme)
-                    var numbers = SeededNumbers(seed: 99)
-                    for _ in 0..<count {
-                        let start = numbers.next(), period = 14 + numbers.next() * 10, offset = numbers.next() * period
-                        let sway = 14 + numbers.next() * 22, spin = (numbers.next() - 0.5) * 2, tone = numbers.next()
-                        let phase = ((time + offset) / period).truncatingRemainder(dividingBy: 1)
-                        let x = (start * 1.1 - 0.05) * size.width + phase * size.width * 0.18 + sin(time / 1.7 + offset) * sway
-                        let y = -20 + phase * (size.height + 40)
-                        var leaf = context
-                        leaf.translateBy(x: x, y: y)
-                        leaf.rotate(by: .radians(time * spin * 0.8 + sin(time / 1.3 + offset) * 0.6))
-                        let color = tone < 0.5 ? palette.leaf : tone < 0.8 ? palette.leafDark : palette.leafPale
-                        // Nearer the eye than the garden, so larger. A flat offset shadow
-                        // instead of a blurred one keeps each frame cheap.
-                        let shape = ZenGarden.mapleLeaf(size: 24 + tone * 8)
-                        var shadow = leaf
-                        shadow.translateBy(x: 5, y: 9)
-                        shadow.fill(shape, with: .color(palette.shadow.opacity(0.6)))
-                        leaf.fill(shape, with: .color(color))
-                        leaf.stroke(shape, with: .color(palette.ink), lineWidth: 0.8)
-                    }
-                }
-            }
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+        GeometryReader { proxy in
+            let palette = Zen.Palette(scheme), size = proxy.size
+            MotionLayer(movers: (0..<count).map { index in leaf(index, in: size, palette) })
         }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
-}
 
-/// Seconds that pass only while not paused.
-@MainActor private final class PausableClock {
-    private var total: TimeInterval = 0
-    private var last: Date?
-
-    func time(at date: Date, isPaused: Bool) -> TimeInterval {
-        if let last, !isPaused { total += min(date.timeIntervalSince(last), 0.1) }
-        last = date
-        return total
+    /// Core Animation moves the leaves, so they cost the app nothing while they fall.
+    private func leaf(_ index: Int, in size: CGSize, _ palette: Zen.Palette) -> Mover {
+        var numbers = SeededNumbers(seed: UInt64(99 + index))
+        let start = numbers.next(), period = 14 + numbers.next() * 10, phase = numbers.next()
+        let sway = 14 + numbers.next() * 22, spin = (numbers.next() - 0.5) * 8, tone = numbers.next()
+        let color = tone < 0.5 ? palette.leaf : tone < 0.8 ? palette.leafDark : palette.leafPale
+        let side = 24 + tone * 8
+        let width = (size.width / 20).rounded() * 20, height = (size.height / 20).rounded() * 20
+        return Mover(id: "leaf \(index)", art: "leaf \(index) \(palette.page)", size: CGSize(width: side + 12, height: side + 16),
+                     path: .fall(x: (start * 1.1 - 0.05) * width, top: -20, bottom: height + 20, sway: sway, spin: spin),
+                     period: period, phase: phase, rate: isPaused ? 0 : 1) { context in
+            // Nearer the eye than the garden, so larger, with a flat offset shadow.
+            let shape = ZenGarden.mapleLeaf(size: side)
+            var shadow = context
+            shadow.translateBy(x: 5, y: 7)
+            shadow.fill(shape, with: .color(palette.shadow.opacity(0.6)))
+            context.fill(shape, with: .color(color))
+            context.stroke(shape, with: .color(palette.ink), lineWidth: 0.8)
+        }
     }
 }

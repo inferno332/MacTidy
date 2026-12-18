@@ -17,7 +17,7 @@ struct RiceTerraces: View {
             }
         } tap: { id in
             if let entry = shown.first(where: { $0.id == id }), entry.isDir { model.open(entry) }
-        } draw: { context, size, palette, sprites, hovered, _ in
+        } draw: { context, size, palette, sprites, hovered in
             let tones = [SceneArt.rgb(0.44, 0.58, 0.26), SceneArt.rgb(0.56, 0.68, 0.30), SceneArt.rgb(0.68, 0.76, 0.36), SceneArt.rgb(0.82, 0.78, 0.42)]
             for sprite in sprites {
                 let slot = sprite.slot, lift = sprite.id == hovered ? 4.0 : 0

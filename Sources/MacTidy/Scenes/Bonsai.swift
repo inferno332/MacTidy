@@ -21,7 +21,7 @@ struct Bonsai: View {
                 let isTrimmed = date.map { $0 > .now.addingTimeInterval(-30 * 86_400) } ?? false
                 return SceneSprite(id: "\(task)", title: task.title, detail: detail, slot: slot, value: isTrimmed ? 1 : 0)
             }
-        } draw: { context, size, palette, sprites, hovered, _ in
+        } draw: { context, size, palette, sprites, hovered in
             let root = CGPoint(x: size.width / 2, y: size.height * 0.86)
             for sprite in sprites {
                 var branch = Path()

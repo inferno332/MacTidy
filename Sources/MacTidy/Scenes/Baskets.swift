@@ -16,7 +16,7 @@ struct Baskets: View {
                             detail: batch.date.formatted(date: .abbreviated, time: .omitted) + " · " + bytes(batch.size), slot: slot,
                             value: Double(batch.size))
             }
-        } draw: { context, _, palette, sprites, hovered, _ in
+        } draw: { context, _, palette, sprites, hovered in
             let top = sprites.map(\.value).max() ?? 1
             for sprite in sprites {
                 let slot = sprite.slot, lift = sprite.id == hovered ? 4.0 : 0, r = slot.radius

@@ -8,8 +8,9 @@ struct KoiPond: View {
     let groups: [ProcessGroup]
 
     var body: some View {
-        let shown = Array(groups.sorted { ($0.cpu, $0.memory) > ($1.cpu, $1.memory) }.prefix(7))
-        SceneBand(page: .processes, fps: 12) { size in
+        // The largest apps, in a steady order, so fish do not jump between places as readings change.
+        let shown = groups.sorted { $0.memory > $1.memory }.prefix(7).sorted { $0.name < $1.name }
+        SceneBand(page: .processes) { size in
             let slots = SceneSlots.row(weights: shown.map { Double($0.memory) }, width: size.width, height: size.height,
                                        margin: 30, smallest: 22, largest: 54, baseline: 0.55)
             return zip(shown, slots).map { group, slot in
@@ -17,13 +18,25 @@ struct KoiPond: View {
                             detail: String(localized: "CPU") + " " + (group.cpu / 100).formatted(.percent.precision(.fractionLength(0))) + " · " + bytes(group.memory),
                             slot: slot, value: group.cpu)
             }
-        } draw: { context, size, palette, sprites, hovered, time in
+        } draw: { context, size, palette, _, _ in
             for (index, pad) in [(0.08, 0.3, 26.0), (0.93, 0.7, 30.0), (0.55, 0.12, 20.0)].enumerated() {
                 let center = CGPoint(x: pad.0 * size.width, y: pad.1 * size.height)
                 SceneArt.flat(Self.lilyPad(center: center, radius: pad.2, turn: Double(index)), SceneArt.rgb(0.36, 0.56, 0.30), in: context, palette)
             }
-            for sprite in sprites {
-                Self.fish(sprite, isHovered: sprite.id == hovered, time: time, in: context, palette)
+        } movers: { _, palette, sprites, hovered in
+            sprites.map { sprite in
+                // Rounded, so small changes in memory do not restart the swim.
+                let step = { (value: Double) in (value / 6).rounded() * 6 }
+                let slot = SceneSlots.Slot(x: step(sprite.slot.x), y: step(sprite.slot.y), radius: step(sprite.slot.radius))
+                let length = slot.radius * 1.5, seed = SceneArt.seed(sprite.id)
+                // Busier apps swim faster; a hovered fish slows to be read.
+                let speed = (0.25 + min(sprite.value, 200) / 100 * 0.9) * (sprite.id == hovered ? 0.25 : 1)
+                return Mover(id: sprite.id, art: "koi \(sprite.id) \(length) \(palette.page)",
+                             size: CGSize(width: length * 1.6, height: length * 0.9),
+                             path: .swim(center: CGPoint(x: slot.x, y: slot.y), rx: slot.radius * 0.9, ry: slot.radius * 0.35),
+                             period: 2 * .pi / 0.25, phase: seed, rate: speed / 0.25) { context in
+                    Self.fish(length: length, seed: seed, in: context, palette)
+                }
             }
         }
     }
@@ -36,24 +49,15 @@ struct KoiPond: View {
         return path
     }
 
-    private static func fish(_ sprite: SceneSprite, isHovered: Bool, time: Double, in context: GraphicsContext, _ palette: Zen.Palette) {
-        let slot = sprite.slot, seed = SceneArt.seed(sprite.id)
-        // Busier apps swim faster; a hovered fish slows to be read.
-        let speed = (0.25 + min(sprite.value, 200) / 100 * 0.9) * (isHovered ? 0.25 : 1)
-        let angle = time * speed + seed * 2 * .pi
-        let rx = slot.radius * 0.9, ry = slot.radius * 0.35
-        let position = CGPoint(x: slot.x + cos(angle) * rx, y: slot.y + sin(angle) * ry)
-        let heading = atan2(cos(angle) * ry, -sin(angle) * rx)
-        let length = slot.radius * 1.5, width = length * 0.36
+    private static func fish(length: Double, seed: Double, in context: GraphicsContext, _ palette: Zen.Palette) {
+        let width = length * 0.36
         var body = context
-        body.translateBy(x: position.x, y: position.y)
-        body.rotate(by: .radians(heading))
-        let sway = sin(time * speed * 7 + seed * 10) * 0.35
+        body.translateBy(x: length * 0.1, y: 0)
         var tail = Path()
         tail.move(to: CGPoint(x: -length * 0.42, y: 0))
-        tail.addLine(to: CGPoint(x: -length * 0.72, y: -width * 0.7 + sway * width))
-        tail.addLine(to: CGPoint(x: -length * 0.62, y: sway * width * 0.5))
-        tail.addLine(to: CGPoint(x: -length * 0.72, y: width * 0.7 + sway * width))
+        tail.addLine(to: CGPoint(x: -length * 0.72, y: -width * 0.7))
+        tail.addLine(to: CGPoint(x: -length * 0.62, y: 0))
+        tail.addLine(to: CGPoint(x: -length * 0.72, y: width * 0.7))
         tail.closeSubpath()
         let white = SceneArt.rgb(0.97, 0.94, 0.88), orange = SceneArt.rgb(0.93, 0.45, 0.16), red = SceneArt.rgb(0.80, 0.18, 0.14)
         SceneArt.flat(tail, orange, in: body, palette, lift: 3)

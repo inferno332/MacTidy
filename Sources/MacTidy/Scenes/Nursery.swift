@@ -21,7 +21,7 @@ struct Nursery: View {
                 SceneSprite(id: app.id.description, title: app.displayName, detail: String(localized: "Up to date"), slot: slot, value: 1)
             }
             return budSprites + bloomSprites
-        } draw: { context, _, palette, sprites, hovered, _ in
+        } draw: { context, _, palette, sprites, hovered in
             for sprite in sprites { Self.flower(sprite, isHovered: sprite.id == hovered, in: context, palette) }
         }
     }

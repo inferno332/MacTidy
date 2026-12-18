@@ -15,33 +15,29 @@ struct SceneSprite: Identifiable {
 /// A band across the top of a page showing its corner of the garden. The page
 /// lays out its sprites for the band's size and draws them; the band adds the
 /// paper ground, a label for the sprite under the pointer, and clicks.
-/// With `fps` it redraws that often, otherwise only when its data changes.
+/// It redraws only when its data changes; what moves is handed to Core Animation as `movers`.
 struct SceneBand: View {
     let page: Page
     var height: CGFloat = 170
-    var fps: Double?
     let layout: (CGSize) -> [SceneSprite]
     var tap: ((SceneSprite.ID) -> Void)?
-    let draw: (GraphicsContext, CGSize, Zen.Palette, [SceneSprite], SceneSprite.ID?, Double) -> Void
+    var draw: (GraphicsContext, CGSize, Zen.Palette, [SceneSprite], SceneSprite.ID?) -> Void = { _, _, _, _, _ in }
+    var movers: ((CGSize, Zen.Palette, [SceneSprite], SceneSprite.ID?) -> [Mover])?
 
     @State private var hovered: SceneSprite.ID?
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.controlActiveState) private var activeState
 
     var body: some View {
         GeometryReader { proxy in
             let sprites = layout(proxy.size)
             let palette = Zen.Palette(scheme), tones = page.ground(scheme)
             ZStack(alignment: .topLeading) {
-                if let fps, !reduceMotion {
-                    // Still while the window is in the back, so a scene costs nothing unseen.
-                    TimelineView(.animation(minimumInterval: 1 / fps, paused: activeState == .inactive)) { timeline in
-                        canvas(sprites, palette, tones, time: timeline.date.timeIntervalSinceReferenceDate)
-                    }
-                } else {
-                    canvas(sprites, palette, tones, time: 0)
+                Canvas { context, size in
+                    SceneArt.ground(in: context, size: size, tones: tones, palette: palette)
+                    draw(context, size, palette, sprites, hovered)
                 }
+                if let movers { MotionLayer(movers: movers(proxy.size, palette, sprites, hovered)) }
                 if let sprite = sprites.first(where: { $0.id == hovered }), !sprite.title.isEmpty {
                     PaperLabel(title: sprite.title, detail: sprite.detail)
                         .position(x: min(max(sprite.slot.x, 90), proxy.size.width - 90),
@@ -67,13 +63,6 @@ struct SceneBand: View {
         .clipped()
         .overlay(alignment: .bottom) { Divider() }
         .accessibilityHidden(true)
-    }
-
-    private func canvas(_ sprites: [SceneSprite], _ palette: Zen.Palette, _ tones: [Color], time: Double) -> some View {
-        Canvas { context, size in
-            SceneArt.ground(in: context, size: size, tones: tones, palette: palette)
-            draw(context, size, palette, sprites, hovered, time)
-        }
     }
 
     private func hit(_ point: CGPoint, in sprites: [SceneSprite]) -> SceneSprite? {

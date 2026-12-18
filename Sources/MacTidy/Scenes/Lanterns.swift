@@ -17,7 +17,7 @@ struct Lanterns: View {
                 return SceneSprite(id: item.id, title: item.displayName, detail: state, slot: slot,
                                    value: item.isProgramMissing ? -1 : item.isEnabled ? 1 : 0)
             }
-        } draw: { context, size, palette, sprites, hovered, _ in
+        } draw: { context, size, palette, sprites, hovered in
             SceneArt.flat(Path(ellipseIn: CGRect(x: size.width * 0.78, y: size.height * 0.55, width: 90, height: 90)),
                           SceneArt.rgb(0.98, 0.74, 0.46), in: context, palette, lift: 0)
             let string = Path { path in
