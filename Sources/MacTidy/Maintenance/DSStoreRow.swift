@@ -19,7 +19,7 @@ struct DSStoreRow: View {
             Toggle("Stop .DS_Store files on network and USB drives", isOn: Binding(get: { isOn }, set: { change(to: $0) }))
                 .labelsHidden().toggleStyle(.switch).controlSize(.small)
         }
-        .padding(.vertical, 8)
+        .padding(.vertical, 4)
     }
 
     private func change(to wanted: Bool) {

@@ -41,27 +41,26 @@ struct UpdatesView: View {
     private var list: some View {
         VStack(spacing: 0) {
             if let problem = model.problem { ErrorBanner(message: problem).padding([.horizontal, .top], 20) }
-            PageHeader(title: heroTitle, message: heroMessage) {
-                if let batch = model.batch {
-                    Button("Stop", action: model.stop).disabled(model.isStopping)
-                    Text("\(batch.done) of \(batch.total)").monospacedDigit().foregroundStyle(.secondary)
-                } else {
-                    if model.problem != nil || model.pendingCount == 0 {
-                        Button(model.problem != nil ? "Try Again" : "Check Again") { Task { await model.check() } }
-                    }
-                    if !model.automatic.isEmpty {
-                        Button("Update \(model.automatic.count) with Homebrew…") { isAskingAll = true }.disabled(model.isBusy)
-                    }
-                }
-            }
-            .padding([.horizontal, .top], 20)
             List {
                 section(String(localized: "Apps"), model.visible.filter { !$0.isCommandLine })
                 section(String(localized: "Command line tools"), model.visible.filter(\.isCommandLine))
                 if !model.hidden.isEmpty { hiddenSection }
                 CoverageSections(upToDate: model.upToDate, withoutSource: model.withoutSource)
             }
-            .padding(.top, 8)
+        }
+        // The page title already says how many there are, so the actions sit in the toolbar.
+        .toolbar {
+            ToolbarItemGroup(placement: .primaryAction) {
+                if model.batch != nil {
+                    Button("Stop", systemImage: "stop.fill", action: model.stop)
+                        .disabled(model.isStopping).help("Stop after the current update")
+                } else if !model.automatic.isEmpty {
+                    Button("Update All…", systemImage: "arrow.down.circle") { isAskingAll = true }
+                        .labelStyle(.titleAndIcon)
+                        .disabled(model.isBusy)
+                        .help("Update the \(model.automatic.count) apps and tools that Homebrew can update. For the rest, open the App Store or the app.")
+                }
+            }
         }
     }
 
@@ -75,22 +74,13 @@ struct UpdatesView: View {
         model.problem ?? String(localized: "Checking sends the IDs of your App Store apps to Apple and downloads version lists from the websites of other apps.")
     }
 
-    private var heroTitle: String {
-        if let batch = model.batch { return String(localized: "Updating \(batch.done + 1) of \(batch.total)") }
-        return model.pendingCount == 0 ? String(localized: "Everything is up to date") : String(localized: "\(model.pendingCount) updates")
-    }
-
-    private var heroMessage: String {
-        model.pendingCount == 0
-            ? String(localized: "Nothing is left to install.")
-            : String(localized: "\(model.automatic.count) can be installed now with Homebrew. For the rest, open the App Store or the app.")
-    }
-
     private var subtitle: String {
         if model.isChecking { return String(localized: "Checking for updates…") }
+        if let batch = model.batch { return String(localized: "Updating \(batch.done + 1) of \(batch.total)") }
         guard model.hasChecked, let date = model.checkedAt else { return String(localized: "Not checked yet") }
         let ago = date.formatted(.relative(presentation: .numeric, unitsStyle: .abbreviated))
-        return String(localized: "\(model.pendingCount) updates · Checked \(ago)")
+        return model.pendingCount == 0 ? String(localized: "Everything is up to date · Checked \(ago)")
+            : String(localized: "\(model.pendingCount) updates · Checked \(ago)")
     }
 
     @ViewBuilder private func section(_ title: String, _ updates: [AppUpdate]) -> some View {

@@ -29,6 +29,9 @@ public enum MaintenanceTask: String, CaseIterable, Identifiable, Sendable {
 
     public enum Result: Equatable, Sendable { case done, wasNotRunning }
 
+    /// Restarts a stuck part of macOS. Shown together in one menu.
+    public var isRestart: Bool { [.clipboard, .inputMenu, .controlCenter, .notifications, .finder, .dock].contains(self) }
+
     /// These interrupt what the user is doing, so they ask first.
     public var needsConfirmation: Bool { [.finder, .clipboard, .controlCenter, .dock].contains(self) }
 

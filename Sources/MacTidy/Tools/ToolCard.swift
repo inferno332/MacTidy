@@ -22,7 +22,7 @@ struct ToolCard<Control: View, Content: View>: View {
                 control
             }
             // In line with the title.
-            content.padding(.leading, 42)
+            content.padding(.leading, RowSymbol.indent)
         }
         .padding(.vertical, 4)
     }

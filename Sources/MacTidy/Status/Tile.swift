@@ -28,23 +28,30 @@ struct Tile<Accessory: View, Chart: View>: View {
             .font(.callout)
             .frame(height: 20)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(number).font(.system(size: 28, weight: .semibold)).monospacedDigit()
+                Text(number).font(.system(size: 24, weight: .semibold)).monospacedDigit()
                 Text(unit).font(.callout).foregroundStyle(.secondary)
                 Spacer(minLength: 0)
                 accessory
             }
-            .padding(.top, 8)
+            .padding(.top, 4)
             Spacer(minLength: 4)
-            chart.frame(height: 34, alignment: .bottom)
+            chart.frame(height: 28, alignment: .bottom)
             Text(footnote).font(.callout).foregroundStyle(.secondary).monospacedDigit()
-                .minimumScaleFactor(0.8).padding(.top, 10)
+                .minimumScaleFactor(0.8).padding(.top, 6)
         }
         .lineLimit(1)
-        .padding(14)
-        .frame(height: 156)
+        .padding(12)
+        .frame(height: Self.height)
         .cardBackground()
         .accessibilityElement(children: .combine)
     }
+}
+
+/// One height for every tile, so a row lines up.
+enum TileMetrics { static let height: CGFloat = 130 }
+
+extension Tile {
+    static var height: CGFloat { TileMetrics.height }
 }
 
 extension Tile where Accessory == EmptyView {

@@ -20,7 +20,7 @@ struct MaintenanceFindsSection: View {
                 if model.isScanning { ProgressView().controlSize(.small) }
                 Button("Look") { Task { await model.scan() } }.disabled(model.isScanning || model.isWorking)
             }
-            .padding(.vertical, 8)
+            .padding(.vertical, 4)
             if model.foundNothing { Text("Nothing found").foregroundStyle(.secondary) }
             files(model.savedStates, title: String(localized: "Saved window states"))
             files(model.preferences, title: String(localized: "Damaged preference files"))

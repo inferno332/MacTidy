@@ -111,3 +111,13 @@ struct UpkeepTests {
         #expect(await SystemUpkeep.downloadCount(file: file) == 1)
     }
 }
+
+struct MaintenanceGroupingTests {
+    @Test func restartsAreTheTasksThatInterruptOrRestartAService() {
+        let restarts = MaintenanceTask.allCases.filter(\.isRestart)
+        #expect(Set(restarts) == [.clipboard, .inputMenu, .controlCenter, .notifications, .finder, .dock])
+        // Every task that asks first is in the menu, so none loses its question.
+        let asking = MaintenanceTask.allCases.filter(\.needsConfirmation)
+        #expect(asking.filter { !$0.isRestart }.isEmpty)
+    }
+}

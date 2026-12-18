@@ -89,7 +89,7 @@ struct UpkeepSection: View {
             Spacer()
             actions()
         }
-        .padding(.vertical, 8)
+        .padding(.vertical, 4)
     }
 
     private func copyButton(_ command: String) -> some View {

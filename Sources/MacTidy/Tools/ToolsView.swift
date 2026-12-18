@@ -6,25 +6,46 @@ struct ToolsView: View {
     @Environment(ToolsModel.self) private var model
 
     var body: some View {
-        Form {
-            if let error = model.error ?? model.awake.error { ErrorBanner(message: error) }
-            Section {
-                ToolCard(title: String(localized: "Keep Mac Awake"), note: awakeNote, symbol: "cup.and.saucer", color: .softRose) {
-                    AwakeMenu(awake: model.awake)
+        // Two columns when the window is wide, so the tools do not sit in one narrow strip.
+        GeometryReader { proxy in
+            if proxy.size.width >= Self.twoColumnWidth {
+                HStack(alignment: .top, spacing: 0) {
+                    Form { local }.formStyle(.grouped)
+                    Form { network }.formStyle(.grouped)
                 }
-                CleanScreenCard()
-                DesktopIconsCard(model: model)
-                if !model.drives.isEmpty { volumes }
+            } else {
+                Form {
+                    local
+                    network
+                }
+                .formStyle(.grouped)
             }
-            Section { SpeedTestCard(model: model) }
-            Section { NetworkUsageCard() }
         }
-        .formStyle(.grouped)
         .navigationSubtitle(model.awake.isOn ? model.awake.status : String(localized: "Quick utilities"))
         .refreshCommand(String(localized: "Refresh"), isEnabled: true, run: model.refresh)
         .onAppear(perform: model.refresh)
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didMountNotification)) { _ in model.refresh() }
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didUnmountNotification)) { _ in model.refresh() }
+    }
+
+    /// Below this the speed test numbers wrap, so one column is better.
+    private static let twoColumnWidth: CGFloat = 1100
+
+    @ViewBuilder private var local: some View {
+        if let error = model.error ?? model.awake.error { ErrorBanner(message: error) }
+        Section {
+            ToolCard(title: String(localized: "Keep Mac Awake"), note: awakeNote, symbol: "cup.and.saucer", color: .softRose) {
+                AwakeMenu(awake: model.awake)
+            }
+            CleanScreenCard()
+            DesktopIconsCard(model: model)
+            if !model.drives.isEmpty { volumes }
+        }
+    }
+
+    @ViewBuilder private var network: some View {
+        Section { SpeedTestCard(model: model) }
+        Section { NetworkUsageCard() }
     }
 
     private var awakeNote: String {
