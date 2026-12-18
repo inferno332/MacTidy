@@ -22,7 +22,7 @@ struct AppUsageRow: View {
         HStack(spacing: 12) {
             HStack(spacing: 10) {
                 chevron
-                AppIcon(url: group.appURL, fallback: "gearshape", size: 22)
+                AppIcon(url: group.appURL, fallback: "gearshape", size: 18)
                 Text(group.name).lineLimit(1)
                 if pin?.isPinned == true { Image(systemName: "pin.fill").font(.caption2).foregroundStyle(.secondary).accessibilityLabel("Pinned") }
                 if group.count > 1 { Text("\(group.count)").font(.caption).foregroundStyle(.secondary).help("\(group.count) processes").accessibilityLabel("\(group.count) processes") }
@@ -43,14 +43,14 @@ struct AppUsageRow: View {
                 .frame(width: Self.powerWidth, alignment: .trailing)
             Text("\(group.main.pid, format: .number.grouping(.never))").foregroundStyle(.secondary)
                 .frame(width: Self.pidWidth, alignment: .trailing)
-            Menu { menu } label: { Image(systemName: "ellipsis").frame(width: Self.menuWidth, height: 28).contentShape(.rect) }
+            Menu { menu } label: { Image(systemName: "ellipsis").frame(width: Self.menuWidth, height: 22).contentShape(.rect) }
                 .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
                 .frame(width: Self.menuWidth)
                 .accessibilityLabel("Actions for \(group.name)")
                 .popover(isPresented: $showsReason, arrowEdge: .leading) { ProcessReason(group: group, startup: startup) }
         }
         .monospacedDigit()
-        .padding(.leading, isMember ? 38 : 14).padding(.trailing, 14).frame(height: 34)
+        .padding(.leading, isMember ? 38 : 14).padding(.trailing, 14).frame(height: 26)
         .background(.primary.opacity(isHovered ? 0.06 : 0), in: .rect(cornerRadius: 6))
         .contentShape(.rect)
         .onHover { isHovered = $0 }

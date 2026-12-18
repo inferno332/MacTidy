@@ -47,7 +47,7 @@ struct MaintenanceRow: View {
                 .disabled(outcome == .running)
                 .accessibilityLabel("Run \(task.title)")
         }
-        .padding(.vertical, 8)
+        .padding(.vertical, 4)
         .confirmationDialog(task.title, isPresented: $isAsking) {
             Button("Run", action: run)
             Button("Cancel", role: .cancel) {}

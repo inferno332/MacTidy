@@ -13,7 +13,7 @@ struct AppIcon: View {
             if let url {
                 Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable()
             } else {
-                Image(systemName: fallback).font(.title2).foregroundStyle(.secondary)
+                Image(systemName: fallback).font(.system(size: size * 0.7)).foregroundStyle(.secondary)
             }
         }
         .frame(width: size, height: size)

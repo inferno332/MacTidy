@@ -1,6 +1,106 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Update All…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cập nhật tất cả…"
+          }
+        }
+      }
+    },
+    "Update the %lld apps and tools that Homebrew can update. For the rest, open the App Store or the app.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cập nhật %lld ứng dụng và công cụ mà Homebrew cập nhật được. Với phần còn lại, hãy mở App Store hoặc chính ứng dụng."
+          }
+        }
+      }
+    },
+    "Restart a stuck part of macOS": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khởi động lại một phần của macOS bị treo"
+          }
+        }
+      }
+    },
+    "Restart": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khởi động lại"
+          }
+        }
+      }
+    },
+    "Finder, the Dock, Control Center, notifications, the clipboard or the input menu.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finder, Dock, Trung tâm điều khiển, thông báo, bộ nhớ tạm hoặc menu nhập liệu."
+          }
+        }
+      }
+    },
+    "%@: done.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: xong."
+          }
+        }
+      }
+    },
+    "%@: was not running, nothing to do.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: không chạy, không cần làm gì."
+          }
+        }
+      }
+    },
+    "%@: could not complete. %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: chưa thể hoàn tất. %@"
+          }
+        }
+      }
+    },
+    "Stop after the current update": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dừng sau bản cập nhật hiện tại"
+          }
+        }
+      }
+    },
+    "Everything is up to date · Checked %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tất cả đã mới nhất · Đã kiểm tra %@"
+          }
+        }
+      }
+    },
     "None chosen. The command-line tool looks for project folders by itself.": {
       "localizations": {
         "vi": {
@@ -550,16 +650,6 @@
         }
       }
     },
-    "%lld can be installed now with Homebrew. For the rest, open the App Store or the app.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld bản cài được ngay qua Homebrew, còn lại mở App Store hoặc app để cập nhật."
-          }
-        }
-      }
-    },
     "%lld cores": {
       "localizations": {
         "vi": {
@@ -865,34 +955,6 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%lld selected items are hidden by the search."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld updates": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld bản cập nhật"
-          }
-        },
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld update"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld updates"
                 }
               }
             }
@@ -4219,16 +4281,6 @@
         }
       }
     },
-    "Update %lld with Homebrew…": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cập nhật %lld bản Homebrew…"
-          }
-        }
-      }
-    },
     "Updates": {
       "localizations": {
         "vi": {
@@ -5117,16 +5169,6 @@
         }
       }
     },
-    "%lld of %lld": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld trên %lld"
-          }
-        }
-      }
-    },
     "Updating %lld of %lld": {
       "localizations": {
         "vi": {
@@ -5201,16 +5243,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Không kiểm tra được %lld ứng dụng: %@ và %lld ứng dụng khác."
-          }
-        }
-      }
-    },
-    "Nothing is left to install.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Không còn gì để cài."
           }
         }
       }

@@ -13,9 +13,10 @@ struct MaintenanceView: View {
             }
             List {
                 Section {
-                    ForEach(MaintenanceTask.allCases) { task in
+                    ForEach(MaintenanceTask.allCases.filter { !$0.isRestart }) { task in
                         MaintenanceRow(task: task, outcome: model.outcomes[task], lastRun: model.lastRun[task]) { Task { await model.run(task) } }
                     }
+                    RestartRow(model: model)
                 } footer: {
                     Text("None of these tasks delete your files or need a password.").font(.callout).foregroundStyle(.secondary)
                 }
