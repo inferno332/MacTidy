@@ -11,6 +11,9 @@ struct ProcessesView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            if !model.groups.isEmpty && search.isEmpty {
+                ControlRoom(model: model).padding([.horizontal, .top], 20).padding(.bottom, 8)
+            }
             AppUsageList(model: model, search: search, startup: startup, isGrouped: isGrouped)
                 .padding(.horizontal, 16)
         }

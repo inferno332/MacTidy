@@ -24,7 +24,17 @@ struct CleanView: View {
             if model.isMoleMissing { MissingMoleNotice().padding([.horizontal, .top], 20) }
             if let skipped = model.skipped { SkippedNotice(title: skipped.title, undo: model.undoSkip).padding([.horizontal, .top], 20) }
             if model.isScanning && !model.hasResults {
-                PageProgress(message: model.phase, cancel: model.cancel)
+                // The workshop before the first find: Roly searches an empty floor.
+                StartPanel(title: model.phase) {
+                    WorkshopScene(piles: [], phase: .scanning).frame(maxWidth: 620).frame(height: 200).sceneSurface()
+                } actions: {
+                    HStack(spacing: 10) {
+                        ProgressView().controlSize(.small)
+                        Button("Stop", action: model.cancel)
+                    }
+                } note: {
+                    EmptyView()
+                }
             } else if !model.hasResults {
                 StartPanel(title: startVerse,
                            detail: model.hasScanned ? nil : String(localized: "Caches, build folders, installer files, data from removed apps and old AI sessions. Scanning only looks. Nothing moves to the Trash until you select it.")) {
@@ -35,20 +45,10 @@ struct CleanView: View {
                     MovedSoFar()
                 }
             } else {
-                HStack(alignment: .center, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(bytes(model.totalSize)).figure(bytes(model.totalSize), size: .largeTitle)
-                        Text("can be cleaned up. Pick whole groups here, or single items below.").foregroundStyle(.secondary)
-                        GroupChips(groups: piles, toggle: togglePile).padding(.top, 4)
-                        selectMenu.padding(.top, 2)
-                    }
-                    Spacer(minLength: 0)
-                    // Roly shows what is happening right now: looking, found, or carrying it off.
-                    RolyView(model.isMoving ? .cleaning : model.isScanning ? .working : .discovering)
-                        .frame(width: 200, height: 146)
-                }
-                .padding(.horizontal, 20)
-                .padding(.top, 14)
+                workshop
+                GroupChips(groups: piles, toggle: togglePile)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 12)
                 if model.isScanning {
                     HStack(spacing: 8) {
                         ProgressView().controlSize(.small)
@@ -146,15 +146,12 @@ struct CleanView: View {
             : String(localized: "Clutter gathers where no one looks.")
     }
 
-    /// Before a scan, the dust ball; after a clean, Roly celebrating; when nothing was found, Roly asleep.
-    @ViewBuilder private var startArt: some View {
-        if let result = model.result, !result.moved.isEmpty {
-            RolyView(.celebrating).frame(width: 220, height: 160)
-        } else if model.hasScanned {
-            RolyView(.resting).frame(width: 220, height: 160)
-        } else {
-            ArtObjectView(.dustBall).frame(width: 150, height: 150)
-        }
+    /// Before a scan the workshop waits; after a clean the floor is clear and the bin full;
+    /// when nothing was found Roly sleeps.
+    private var startArt: some View {
+        let phase: WorkshopScene.Phase = if let result = model.result, !result.moved.isEmpty { .done }
+            else if model.hasScanned { .empty } else { .idle }
+        return WorkshopScene(piles: [], phase: phase).frame(maxWidth: 620).frame(height: 200).sceneSurface()
     }
 
     private var selectMenu: some View {
@@ -174,6 +171,38 @@ struct CleanView: View {
             guard !shown.isEmpty else { return nil }
             return GroupChips.Group(id: "\(category)", title: category.title, size: shown.reduce(0) { $0 + $1.size },
                               state: GroupSelection(of: selectable(in: category), in: model.selection))
+        }
+    }
+
+    /// The workshop: one heap per group, sized by its real bytes. Click a heap to pick the group.
+    private var workshop: some View {
+        let tap: ((String) -> Void)? = model.isMoving ? nil : { togglePile($0) }
+        let phase: WorkshopScene.Phase = model.isMoving ? .moving : model.isScanning ? .scanning : .found
+        return ZStack(alignment: .topLeading) {
+            WorkshopScene(piles: scenePiles, phase: phase, reserve: 245, tap: tap)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(bytes(model.totalSize)).figure(bytes(model.totalSize), size: .system(size: 40))
+                Text("can be cleaned up. Pick whole groups here, or single items below.")
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                selectMenu.padding(.top, 6)
+            }
+            .frame(width: 215, alignment: .leading)
+            .padding(.leading, 22)
+            .padding(.top, 22)
+        }
+        .frame(height: 220)
+        .sceneSurface()
+        .padding(.horizontal, 20)
+        .padding(.top, 14)
+    }
+
+    /// The groups as heaps in the workshop, each weighed against the largest.
+    private var scenePiles: [SceneItem] {
+        let groups = piles, largest = max(groups.map(\.size).max() ?? 1, 1)
+        return groups.map { group in
+            SceneItem(id: group.id, title: group.title, detail: bytes(group.size), weight: Double(group.size) / Double(largest),
+                      selected: group.state == .all ? 1 : group.state == .some ? 0.5 : 0)
         }
     }
 

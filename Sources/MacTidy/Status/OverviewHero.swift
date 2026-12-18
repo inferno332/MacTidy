@@ -3,8 +3,8 @@ import SwiftUI
 import TidyArt
 import TidyCore
 
-/// The top of the Overview: Roly in the state that matches the Mac, and one sentence saying it.
-/// The readings stay in the tiles below; the art never carries a number.
+/// The top of the Overview: the maintenance office. Roly watches three instruments that read the
+/// Mac live (CPU dial, memory jar, disk crates), and the sentence on the wall says what it adds up to.
 struct OverviewHero: View {
     @Environment(LiveModel.self) private var live
     let status: SystemStatus?
@@ -16,12 +16,17 @@ struct OverviewHero: View {
     var body: some View {
         let advice = live.advice(batteryCapacity: status?.batteries?.first?.capacity,
                                  brokenStartupItems: brokenStartupItems, newStartupItems: newStartupItems)
-        HStack(alignment: .center, spacing: 18) {
-            RolyView(pose(advice)).frame(width: 176, height: 129)
+        let metrics = live.metrics
+        ZStack(alignment: .topLeading) {
+            // Rounded, so the instruments move for a real change and not for every small flicker.
+            OfficeScene(cpu: ((metrics?.cpuPercent ?? 0) / 5).rounded() * 5, memory: (metrics?.memory?.percent ?? 0).rounded(),
+                        disk: (metrics?.disk?.percent ?? 0).rounded(),
+                        labels: labels(metrics), health: health(advice), pose: pose(advice), reserve: 330)
             VStack(alignment: .leading, spacing: 6) {
                 Text(headline(advice))
-                    .font(.system(size: 28, weight: .heavy, design: .rounded))
+                    .font(.system(size: 26, weight: .heavy, design: .rounded))
                     .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                     .contentTransition(.opacity)
                 Text(detail(advice)).foregroundStyle(.secondary).lineLimit(2)
                 HStack(spacing: 8) {
@@ -32,13 +37,30 @@ struct OverviewHero: View {
                         Button("Find Clutter") { open(.clean) }.buttonStyle(.borderedProminent)
                     }
                 }
-                .controlSize(.large)
-                .padding(.top, 4)
+                .padding(.top, 6)
             }
-            Spacer(minLength: 0)
+            .frame(width: 300, alignment: .leading)
+            .padding(.leading, 22)
+            .padding(.top, 24)
         }
-        .padding(.vertical, 4)
+        .frame(height: 220)
+        .sceneSurface()
         .animation(Motion.settle, value: advice)
+    }
+
+    private func labels(_ metrics: LiveMetrics?) -> [(String, String)] {
+        let percent = { (value: Double?) in value.map { "\(Int($0.rounded()))%" } ?? "–" }
+        return [
+            (String(localized: "CPU"), percent(metrics?.cpuPercent)),
+            (String(localized: "Memory"), metrics?.memory.map { bytes($0.used) } ?? "–"),
+            (String(localized: "Disk"), metrics?.disk.map { String(localized: "\(bytes($0.free)) free") } ?? "–"),
+        ]
+    }
+
+    private func health(_ advice: [HealthAdvice]) -> OfficeScene.Health {
+        if live.metrics == nil { return .unknown }
+        if advice.contains(where: Self.isSerious) { return .serious }
+        return advice.isEmpty ? .fine : .advice
     }
 
     private func pose(_ advice: [HealthAdvice]) -> RolyPose {

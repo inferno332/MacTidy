@@ -26,6 +26,7 @@ struct DiskView: View {
                 PageProgress(message: scanning, cancel: model.cancel)
             } else if let report = model.report {
                 DiskSummary(report: report, trail: model.trail, growth: model.growth, open: model.go)
+                if !model.entries.isEmpty { Warehouse(model: model) }
                 content(report)
                 let moving = model.selection.toMove
                 if !moving.isEmpty {

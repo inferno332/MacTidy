@@ -13,5 +13,6 @@ let package = Package(
         // Renders the whole illustration library to PNG for review; not part of the app bundle.
         .executableTarget(name: "ArtSheet", dependencies: ["TidyArt"]),
         .testTarget(name: "TidyCoreTests", dependencies: ["TidyCore"]),
+        .testTarget(name: "TidyArtTests", dependencies: ["TidyArt"]),
     ]
 )

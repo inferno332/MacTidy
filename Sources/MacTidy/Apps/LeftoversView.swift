@@ -8,6 +8,7 @@ struct LeftoversView: View {
     var body: some View {
         if let app = model.selected {
             List {
+                Departures(model: model).listRowInsets(EdgeInsets(top: 12, leading: 12, bottom: 4, trailing: 14)).listRowSeparator(.hidden)
                 HStack(spacing: 12) {
                     AppIcon(url: app.url, fallback: "app", size: 48)
                     VStack(alignment: .leading) {
@@ -40,8 +41,14 @@ struct LeftoversView: View {
                 SystemFilesList(paths: model.systemFiles[app.id] ?? [])
             }
         } else {
-            PageStart(page: .apps, title: String(localized: "Choose an app"),
-                      message: String(localized: "The app and its data appear here so you can review them before uninstalling. Hold ⌘ to choose several apps.")) { EmptyView() }
+            StartPanel(title: String(localized: "Choose an app"),
+                       detail: String(localized: "The app and its data appear here so you can review them before uninstalling. Hold ⌘ to choose several apps.")) {
+                Departures(model: model).frame(maxWidth: 620)
+            } actions: {
+                EmptyView()
+            } note: {
+                EmptyView()
+            }
         }
     }
 }
