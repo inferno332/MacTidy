@@ -11,6 +11,10 @@ extension Color {
     static let softRose = soft(light: (0.77, 0.32, 0.44), dark: (0.92, 0.57, 0.66))
     static let softGreen = soft(light: (0.21, 0.53, 0.29), dark: (0.52, 0.78, 0.54))
 
+    /// MacTidy's own accent: a fresh mint, for the main buttons, switches and progress.
+    /// Deeper in light mode so white text on it stays readable.
+    static let brand = soft(light: (0.0, 0.52, 0.45), dark: (0.24, 0.80, 0.66))
+
     private typealias Parts = (red: Double, green: Double, blue: Double)
 
     private static func soft(light: Parts, dark: Parts) -> Color {

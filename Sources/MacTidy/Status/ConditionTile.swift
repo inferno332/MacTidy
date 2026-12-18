@@ -26,7 +26,7 @@ struct ConditionTile: View {
                     .foregroundStyle(advice.isEmpty ? Color.softGreen : .orange)
             }
             .font(.callout).frame(height: 20)
-            Text(headline).font(.system(size: 24, weight: .semibold)).minimumScaleFactor(0.7).padding(.top, 4)
+            Text(headline).font(.system(size: 24, weight: .semibold)).fontDesign(.rounded).minimumScaleFactor(0.7).padding(.top, 4)
             VStack(alignment: .leading, spacing: 2) {
                 ForEach(advice.prefix(2), id: \.self) { Text($0.title).help($0.message) }
                 if advice.count > 2 { Text("and \(advice.count - 2) more").foregroundStyle(.secondary) }

@@ -28,7 +28,7 @@ struct Tile<Accessory: View, Chart: View>: View {
             .font(.callout)
             .frame(height: 20)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(number).font(.system(size: 24, weight: .semibold)).monospacedDigit()
+                Text(number).figure(number, size: .system(size: 24))
                 Text(unit).font(.callout).foregroundStyle(.secondary)
                 Spacer(minLength: 0)
                 accessory

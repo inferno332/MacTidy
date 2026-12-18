@@ -12,7 +12,7 @@ struct PageHeader<Actions: View, Content: View>: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.title.weight(.semibold)).monospacedDigit().lineLimit(1)
+                    Text(title).figure(title).lineLimit(1)
                     Text(message).foregroundStyle(.secondary).lineLimit(2)
                 }
                 Spacer()

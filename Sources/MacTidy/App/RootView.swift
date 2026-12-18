@@ -82,7 +82,7 @@ struct RootView: View {
 
     private func rows(_ pages: [Page]) -> some View {
         ForEach(pages) { page in
-            Label { Text(page.title) } icon: { Image(systemName: page.symbol).foregroundStyle(page.color) }
+            Label { Text(page.title) } icon: { PageIcon(page: page) }
                 .badge(badge(page))
         }
     }

@@ -47,6 +47,23 @@ enum Page: String, CaseIterable, Identifiable {
         }
     }
 
+    /// The fill behind the sidebar symbol, as in System Settings: strong system colors,
+    /// each page its own, so the sidebar can be read by color.
+    var tileColor: Color {
+        switch self {
+        case .status: .blue
+        case .clean: .pink
+        case .apps: .orange
+        case .disk: .purple
+        case .history: .gray
+        case .processes: .green
+        case .startup: .teal
+        case .updates: .indigo
+        case .maintenance: .brown
+        case .tools: .mint
+        }
+    }
+
     var color: Color {
         switch self {
         case .status, .processes: .softBlue
@@ -55,5 +72,19 @@ enum Page: String, CaseIterable, Identifiable {
         case .disk, .maintenance: .softTeal
         case .history, .startup: .softGreen
         }
+    }
+}
+
+/// A white symbol on a rounded color tile, the way System Settings marks its pages.
+struct PageIcon: View {
+    let page: Page
+
+    var body: some View {
+        Image(systemName: page.symbol)
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: 20, height: 20)
+            .background(page.tileColor.gradient, in: .rect(cornerRadius: 5, style: .continuous))
+            .accessibilityHidden(true)
     }
 }

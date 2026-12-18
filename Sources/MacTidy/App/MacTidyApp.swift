@@ -15,14 +15,15 @@ struct MacTidyApp: App {
                 .environment(delegate.history)
                 .environment(delegate.live)
                 .environment(delegate.removedApps)
+                .tint(.brand)
         }
         .defaultSize(width: 1240, height: 800)
         .commands { AppCommands(tools: delegate.tools) }
 
-        Window("System Report", id: SystemReportView.windowID) { SystemReportView().environment(delegate.live) }
+        Window("System Report", id: SystemReportView.windowID) { SystemReportView().environment(delegate.live).tint(.brand) }
             .windowResizability(.contentSize)
 
-        Settings { SettingsView() }
+        Settings { SettingsView().tint(.brand) }
             .windowResizability(.contentSize)
     }
 }
