@@ -20,6 +20,7 @@ struct MaintenanceView: View {
                     Text("None of these tasks delete your files or need a password.").font(.callout).foregroundStyle(.secondary)
                 }
                 Section { DSStoreRow() }
+                UpkeepSection()
                 MaintenanceFindsSection(model: model.finds)
             }
             if !model.finds.chosen.isEmpty {

@@ -1,6 +1,256 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "None chosen. The command-line tool looks for project folders by itself.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa chọn thư mục nào. Công cụ dòng lệnh sẽ tự tìm thư mục dự án."
+          }
+        }
+      }
+    },
+    "Add Folder…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thêm thư mục…"
+          }
+        }
+      }
+    },
+    "Project Folders": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thư mục dự án"
+          }
+        }
+      }
+    },
+    "Clean Up looks for build folders, such as node_modules, inside these folders. The command-line tool uses the same list.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dọn dẹp tìm các thư mục build, như node_modules, bên trong những thư mục này. Công cụ dòng lệnh cũng dùng chung danh sách này."
+          }
+        }
+      }
+    },
+    "Could not clear the history right now.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện chưa thể xoá lịch sử."
+          }
+        }
+      }
+    },
+    "Spotlight": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotlight"
+          }
+        }
+      }
+    },
+    "Touch ID for administrator passwords": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch ID thay cho mật khẩu quản trị viên"
+          }
+        }
+      }
+    },
+    "Download history": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lịch sử tải về"
+          }
+        }
+      }
+    },
+    "Clear…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xoá…"
+          }
+        }
+      }
+    },
+    "Compact Mail, Messages and Safari data": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thu gọn dữ liệu của Mail, Tin nhắn và Safari"
+          }
+        }
+      }
+    },
+    "Run Compact Mail, Messages and Safari data": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chạy thu gọn dữ liệu của Mail, Tin nhắn và Safari"
+          }
+        }
+      }
+    },
+    "Checks": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kiểm tra"
+          }
+        }
+      }
+    },
+    "Clear the download history?": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xoá lịch sử tải về?"
+          }
+        }
+      }
+    },
+    "macOS forgets where downloaded files came from. The files stay, and macOS still checks them before they open. A copy of the old history goes to the Trash.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS sẽ quên các tệp đã tải về đến từ đâu. Các tệp vẫn còn, và macOS vẫn kiểm tra chúng trước khi mở. Một bản sao của lịch sử cũ được đưa vào Thùng rác."
+          }
+        }
+      }
+    },
+    "Indexing is on.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang lập chỉ mục."
+          }
+        }
+      }
+    },
+    "Indexing is off, so searches miss files. To turn it on, copy the command and run it in Terminal. It needs your administrator password.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lập chỉ mục đang tắt nên tìm kiếm sẽ bỏ sót tệp. Để bật, hãy sao chép lệnh và chạy trong Terminal. Lệnh này cần mật khẩu quản trị viên."
+          }
+        }
+      }
+    },
+    "On. Terminal and MacTidy can ask for your fingerprint instead of your password.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang bật. Terminal và MacTidy có thể hỏi vân tay thay cho mật khẩu."
+          }
+        }
+      }
+    },
+    "Off. To use your fingerprint instead of your password, copy the command and run it in Terminal. It changes a system file and needs your password once.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang tắt. Để dùng vân tay thay cho mật khẩu, hãy sao chép lệnh và chạy trong Terminal. Lệnh này sửa một tệp hệ thống và cần mật khẩu một lần."
+          }
+        }
+      }
+    },
+    "macOS keeps a list of files you downloaded and where they came from.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS lưu danh sách các tệp bạn đã tải về và nguồn của chúng."
+          }
+        }
+      }
+    },
+    "macOS remembers where %lld downloaded files came from.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS đang nhớ nguồn của %lld tệp đã tải về."
+          }
+        }
+      }
+    },
+    "Frees unused space inside these apps' databases. Close the apps first.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giải phóng chỗ trống thừa trong cơ sở dữ liệu của các ứng dụng này. Hãy đóng các ứng dụng trước."
+          }
+        }
+      }
+    },
+    "Compacted %lld databases.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã thu gọn %lld cơ sở dữ liệu."
+          }
+        }
+      }
+    },
+    "Nothing needed compacting.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có gì cần thu gọn."
+          }
+        }
+      }
+    },
+    "Skipped while open: %@.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bỏ qua vì đang mở: %@."
+          }
+        }
+      }
+    },
+    "%lld could not be compacted right now.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld cơ sở dữ liệu hiện chưa thể thu gọn."
+          }
+        }
+      }
+    },
     "Allow Full Disk Access": {
       "localizations": {
         "vi": {
