@@ -2,6 +2,7 @@
 import AppKit
 import QuickLook
 import SwiftUI
+import TidyArt
 import TidyCore
 
 struct CleanView: View {
@@ -11,10 +12,6 @@ struct CleanView: View {
     @State private var focusedID: CleanItem.ID?
     @State private var previewed: URL?
     @FocusState private var isListFocused: Bool
-    /// Counts finished moves; each one sweeps the garden.
-    @State private var sweeps = 0
-    /// Keeps the garden on screen while the rake sweeps, even when nothing is left.
-    @State private var isSweeping = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -28,25 +25,30 @@ struct CleanView: View {
             if let skipped = model.skipped { SkippedNotice(title: skipped.title, undo: model.undoSkip).padding([.horizontal, .top], 20) }
             if model.isScanning && !model.hasResults {
                 PageProgress(message: model.phase, cancel: model.cancel)
-            } else if !model.hasResults && !isSweeping {
-                GardenStart(disorder: model.hasScanned ? 0 : 0.6, verse: startVerse,
-                            detail: model.hasScanned ? nil : String(localized: "Caches, build folders, installer files, data from removed apps and old AI sessions. Scanning only looks. Nothing moves to the Trash until you select it.")) {
+            } else if !model.hasResults {
+                StartPanel(title: startVerse,
+                           detail: model.hasScanned ? nil : String(localized: "Caches, build folders, installer files, data from removed apps and old AI sessions. Scanning only looks. Nothing moves to the Trash until you select it.")) {
+                    startArt
+                } actions: {
                     Button(model.hasScanned ? "Scan Again" : "Scan Mac", action: model.scan).startAction()
                 } note: {
                     MovedSoFar()
                 }
             } else {
-                GardenField(piles: piles, disorder: Zen.disorder(for: model.totalSize), sweeps: sweeps, toggle: togglePile) {
-                    VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .center, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 6) {
                         Text(bytes(model.totalSize)).figure(bytes(model.totalSize), size: .largeTitle)
-                        Text("can be cleaned up. Click a pile to select it.").fontDesign(.serif).foregroundStyle(.secondary)
-                        selectMenu.padding(.top, 4)
+                        Text("can be cleaned up. Pick whole groups here, or single items below.").foregroundStyle(.secondary)
+                        GroupChips(groups: piles, toggle: togglePile).padding(.top, 4)
+                        selectMenu.padding(.top, 2)
                     }
+                    Spacer(minLength: 0)
+                    // Roly shows what is happening right now: looking, found, or carrying it off.
+                    RolyView(model.isMoving ? .cleaning : model.isScanning ? .working : .discovering)
+                        .frame(width: 200, height: 146)
                 }
-                .frame(height: 250)
-                .clipped()
-                // A band across the whole pane, not a picture inside it.
-                .overlay(alignment: .bottom) { TornEdge() }
+                .padding(.horizontal, 20)
+                .padding(.top, 14)
                 if model.isScanning {
                     HStack(spacing: 8) {
                         ProgressView().controlSize(.small)
@@ -75,15 +77,6 @@ struct CleanView: View {
         // The summary arrives and leaves in place, instead of pushing the page down at once.
         .motion(Motion.settle, value: model.result == nil)
         .navigationSubtitle(subtitle)
-        .onChange(of: model.isMoving) { wasMoving, isMoving in
-            if isMoving { isSweeping = true; return }
-            guard wasMoving else { return }
-            if model.result?.moved.isEmpty == false { sweeps += 1 }
-            Task {
-                try? await Task.sleep(for: .seconds(1.7))
-                isSweeping = false
-            }
-        }
         .onAppear {
             model.checkMole()
             model.checkOpenApps()
@@ -144,13 +137,24 @@ struct CleanView: View {
         }
     }
 
-    /// One quiet line for the empty page: an invitation, the swept garden, or what was just gathered.
+    /// One line for the empty page: an invitation, all tidy, or what was just carried off.
     private var startVerse: String {
         if let result = model.result, !result.moved.isEmpty {
-            return String(localized: "Swept. \(bytes(result.movedSize)) of leaves are in the Trash.")
+            return String(localized: "Done. \(bytes(result.movedSize)) went to the Trash.")
         }
-        return model.hasScanned ? String(localized: "The garden is swept. Nothing to clean up.")
-            : String(localized: "Leaves gather where no one looks.")
+        return model.hasScanned ? String(localized: "All tidy. Nothing to clean up.")
+            : String(localized: "Clutter gathers where no one looks.")
+    }
+
+    /// Before a scan, the dust ball; after a clean, Roly celebrating; when nothing was found, Roly asleep.
+    @ViewBuilder private var startArt: some View {
+        if let result = model.result, !result.moved.isEmpty {
+            RolyView(.celebrating).frame(width: 220, height: 160)
+        } else if model.hasScanned {
+            RolyView(.resting).frame(width: 220, height: 160)
+        } else {
+            ArtObjectView(.dustBall).frame(width: 150, height: 150)
+        }
     }
 
     private var selectMenu: some View {
@@ -163,12 +167,12 @@ struct CleanView: View {
         .help("Recommended selects only caches that apps and tools create again")
     }
 
-    /// One pile per group shown, with what can be selected in it.
-    private var piles: [GardenPile] {
+    /// One group per category shown, with what can be selected in it.
+    private var piles: [GroupChips.Group] {
         CleanCategory.allCases.compactMap { category in
             let shown = filter.apply(to: model.items[category] ?? [])
             guard !shown.isEmpty else { return nil }
-            return GardenPile(id: "\(category)", title: category.title, size: shown.reduce(0) { $0 + $1.size },
+            return GroupChips.Group(id: "\(category)", title: category.title, size: shown.reduce(0) { $0 + $1.size },
                               state: GroupSelection(of: selectable(in: category), in: model.selection))
         }
     }
@@ -178,7 +182,7 @@ struct CleanView: View {
         filter.apply(to: model.items[category] ?? []).filter { model.openApps.owner(of: $0) == nil }.map(\.id)
     }
 
-    private func togglePile(_ id: GardenPile.ID) {
+    private func togglePile(_ id: GroupChips.Group.ID) {
         guard let category = CleanCategory.allCases.first(where: { "\($0)" == id }) else { return }
         model.selection = GroupSelection.toggling(selectable(in: category), in: model.selection)
     }

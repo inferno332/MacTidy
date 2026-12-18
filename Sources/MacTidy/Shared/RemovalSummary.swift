@@ -1,22 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import AppKit
 import SwiftUI
+import TidyArt
 import TidyCore
 
 /// Says what was moved, and lists everything that was not.
 struct RemovalSummary: View {
     let result: RemovalResult
     let dismiss: () -> Void
-    /// Turns true once shown, so the check gives one small bounce: the reward for cleaning.
-    @State private var isShown = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Label("Moved \(result.moved.count) items (\(bytes(result.movedSize))) to the Trash",
-                      systemImage: result.moved.isEmpty ? "xmark.circle" : "checkmark.circle.fill")
-                    .symbolEffect(.bounce, value: isShown && !reduceMotion && !result.moved.isEmpty)
+                // Roly cheers when something moved and worries when nothing could.
+                RolyView(result.moved.isEmpty ? .worried : .celebrating).frame(width: 66, height: 48)
+                Text("Moved \(result.moved.count) items (\(bytes(result.movedSize))) to the Trash").fontWeight(.semibold)
                 Spacer()
                 Button("Open Trash", action: openTrash)
                 Button("Hide", systemImage: "xmark", action: dismiss)
@@ -30,7 +28,6 @@ struct RemovalSummary: View {
         }
         .padding(16)
         .paperSheet()
-        .onAppear { isShown = true }
     }
 
     private func openTrash() {

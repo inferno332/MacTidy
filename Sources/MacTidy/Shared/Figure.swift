@@ -9,7 +9,7 @@ struct Figure: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .font(size.weight(.semibold))
+            .font(size.weight(.bold))
             .fontWidth(.condensed)
             .monospacedDigit()
             .contentTransition(.numericText())

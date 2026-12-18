@@ -26,8 +26,7 @@ struct RootView: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        // The whole window is the garden's paper, so the sidebar, toolbar and page read as one place.
-        let paper = Zen.Palette(scheme)
+        let surface = Surface.page(scheme)
         NavigationSplitView {
             List(selection: Binding($page)) {
                 ForEach(Page.groups, id: \.pages) { group in
@@ -39,8 +38,6 @@ struct RootView: View {
                 }
             }
             .navigationSplitViewColumnWidth(min: 190, ideal: 200)
-            .scrollContentBackground(.hidden)
-            .background(paper.sidebar)
         } detail: {
             ZStack {
                 Group {
@@ -62,15 +59,15 @@ struct RootView: View {
                 .transition(.pageArrival)
             }
             .motion(Motion.page, value: page)
-            .environment(\.paper, page.paper(scheme))
+            .environment(\.paper, surface)
             .environment(\.pageTint, page.tileColor)
             .safeAreaInset(edge: .top, spacing: 0) { WaitingNotice() }
             .navigationTitle(page.title)
             // Lists sit on the page itself, so a page is one even surface.
             .scrollContentBackground(.hidden)
-            // Each page is its own corner of the garden, in its own paper.
-            .background(page.paper(scheme))
-            .toolbarBackground(page.paper(scheme), for: .windowToolbar)
+            // One quiet surface for every page; colour lives in the illustrations.
+            .background(surface)
+            .toolbarBackground(surface, for: .windowToolbar)
         }
         .sheet(isPresented: $isWelcoming) { WelcomeView() }
         .sheet(isPresented: $isAskingAccess) { AccessRequestSheet() }
@@ -116,21 +113,11 @@ struct RootView: View {
     }
 }
 
-/// A sidebar row whose tile lifts and tips under the pointer, like a paper stamp.
+/// A sidebar row: the page's inked tile and its name. No hover motion; the list's own highlight is enough.
 private struct SidebarRow: View {
     let page: Page
-    @State private var isHovered = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let lifted = isHovered && !reduceMotion
-        Label { Text(page.title) } icon: {
-            PageIcon(page: page)
-                .rotationEffect(.degrees(lifted ? -8 : 0))
-                .offset(y: lifted ? -1.5 : 0)
-                .shadow(color: .black.opacity(lifted ? 0.35 : 0), radius: 2, y: 2)
-                .animation(Motion.lift, value: lifted)
-        }
-        .onHover { isHovered = $0 }
+        Label { Text(page.title) } icon: { PageIcon(page: page) }
     }
 }

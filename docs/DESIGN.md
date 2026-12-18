@@ -1,5 +1,7 @@
 # MacTidy design
 
+> Superseded by [identity.md](identity.md): the garden was replaced by Roly and the hand-drawn library in `Sources/TidyArt`.
+
 ## Feeling
 
 Calm and cared for: a tidy garden, not a dashboard. Motion, words and colour all serve that.
