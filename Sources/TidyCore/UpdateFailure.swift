@@ -26,7 +26,7 @@ public struct UpdateFailure: LocalizedError, Equatable, Sendable {
         let text = message.lowercased()
         func has(_ words: String...) -> Bool { words.contains { text.contains($0) } }
         if has("sudo", "password", "terminal is required") {
-            return String(localized: "This update needs an administrator password. Run it in Terminal instead.")
+            return String(localized: "This update needs an administrator password, and none was given. Update again, or run it in Terminal.")
         }
         if has("sha256", "checksum") {
             return String(localized: "The download did not match its checksum, so nothing was installed. Try again later.")

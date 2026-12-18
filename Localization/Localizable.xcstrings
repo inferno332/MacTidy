@@ -4707,12 +4707,22 @@
         }
       }
     },
-    "Apps that need an administrator password will report an error and be skipped.": {
+    "Apps that need an administrator password will ask for it in a macOS dialog.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ứng dụng cần mật khẩu quản trị viên sẽ báo lỗi và bị bỏ qua."
+            "value": "Ứng dụng cần mật khẩu quản trị viên sẽ hỏi mật khẩu trong hộp thoại của macOS."
+          }
+        }
+      }
+    },
+    "MacTidy needs your administrator password to update an app.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacTidy cần mật khẩu quản trị viên của bạn để cập nhật một ứng dụng."
           }
         }
       }
@@ -4953,12 +4963,12 @@
         }
       }
     },
-    "This update needs an administrator password. Run it in Terminal instead.": {
+    "This update needs an administrator password, and none was given. Update again, or run it in Terminal.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bản cập nhật này cần mật khẩu quản trị viên. Hãy chạy nó trong Terminal."
+            "value": "Bản cập nhật này cần mật khẩu quản trị viên nhưng chưa được nhập. Hãy cập nhật lại, hoặc chạy trong Terminal."
           }
         }
       }

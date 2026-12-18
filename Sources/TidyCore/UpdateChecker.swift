@@ -91,7 +91,9 @@ public struct UpdateChecker: Sendable {
         guard let brew = Self.brew else { return }
         let arguments = ["upgrade", isCask ? "--cask" : "--formula", name]
         do {
-            _ = try await CommandRunner.run(brew, arguments)
+            // A cask that installs a package needs sudo; this lets macOS ask for the password.
+            let askpass = AdminPasswordPrompt.helper.map { ["SUDO_ASKPASS": $0.path] } ?? [:]
+            _ = try await CommandRunner.run(brew, arguments, environment: askpass)
         } catch {
             throw UpdateFailure.brew(error, command: (["brew"] + arguments).joined(separator: " "))
         }
