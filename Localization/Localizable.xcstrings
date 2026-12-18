@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ free" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "còn trống %@"
+          }
+        }
+      }
+    },
     "Done. %@ went to the Trash." : {
       "localizations" : {
         "vi" : {

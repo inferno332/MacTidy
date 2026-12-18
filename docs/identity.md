@@ -130,3 +130,35 @@ with string; Maintenance an oil can; Tools a toolbox.
 
 Not yet checked in the running app: light appearance (checked on the art sheet only), Reduce Motion, the
 celebrating summary after a real move to the Trash, and the worried error banner.
+
+## 8. Scenes (2.0)
+
+Every page that has data now stands in one shared room (`Sources/TidyArt/Stage.swift`): a wall, a
+floorboard floor, the same lamp, shelves and crates. Items in a scene are drawn from real values only.
+A scene shows as many items as fit its width, always the largest. The full list sits beside it.
+
+| Page | Scene | What the data drives |
+|---|---|---|
+| Overview | The office | Dial = CPU, jar level = memory in use, crate stack = disk used (one crate per sixth). Lamp colour = health (mint, marigold, tomato). Roly's pose = advice. A Dustling moves in behind the crates above 85% disk. |
+| Clean Up | The workshop | One lint heap per group, sized by its bytes, with Dustlings on it. A flag marks a selected group (half-raised when partly). Clicking a heap toggles the group. Roly searches while scanning, carries to the bin while moving, celebrates by a full bin when done, and sleeps when nothing was found. |
+| Uninstall Apps | The departure station | The largest apps wait as parcels sized by their real size. Selected apps stand on the platform in marigold with their real size. Clicking a parcel selects that app. |
+| Disk Usage | The warehouse | The six largest items: folders are crates, files are drums, height by real share. A ladder leans on the biggest. Clicking a crate opens the folder; clicking a drum selects the file. |
+| Processes | The control room | The four busiest apps as machines: the dial is CPU (full = one core), the tank is memory, and the light shows idle, working or a busy core. |
+| Other start pages | A corner of the room | The page's object with Roly beside it. |
+
+**The cast.** Roly is the lead. Dustlings are the clutter a scan finds: lint lumps with eyes and thin legs,
+harmless and a little smug. Parcels, crates, drums and machines are props, never characters.
+
+**Motion.** Readings are `Animatable`, so needles, levels and containers glide to each new value
+(0.7 s), and nothing moves between readings. Overview readings are rounded (CPU to 5%) so small flickers
+don't redraw. A timeline runs only during real work (a scan, a move) at 20 fps. Reduce Motion
+shows still frames, and the scan shows a spinner beside Stop.
+
+**Measured.** On Overview, 20-second average CPU was 21.9% on the previous release and 27.1% for this
+version before rounding the readings. Most of that is the live sensors and process list, which were
+already there. With a live scene at 30 fps, Processes measured 15–18% above a still page; that is why
+those scenes are now still between readings.
+
+Not yet checked in the running app: light appearance, Reduce Motion, the moving sequence and the
+done state after a real move to the Trash, the station during an uninstall, and CPU after the rounding
+(the window was in the background for that sample).

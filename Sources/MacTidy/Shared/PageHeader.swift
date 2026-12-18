@@ -39,7 +39,7 @@ struct PageStart<Actions: View>: View {
 
     var body: some View {
         StartPanel(title: title, detail: message) {
-            ArtObjectView(page.artObject).frame(width: 120, height: 120)
+            CornerScene(page.artObject, pose: page.startPose).frame(maxWidth: 560).frame(height: 190).sceneSurface()
         } actions: {
             actions
         }

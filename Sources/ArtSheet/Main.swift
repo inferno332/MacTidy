@@ -31,6 +31,24 @@ private struct Sheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 28) {
+            Text(verbatim: "Scenes").font(.system(size: 40, weight: .heavy, design: .rounded))
+            Group {
+                OfficeScene(cpu: 34, memory: 72, disk: 88, labels: [("CPU", "34%"), ("Memory", "11.5 GB"), ("Disk", "168 GB free")], health: .advice, pose: .discovering, reserve: 300)
+                WorkshopScene(piles: [.init(id: "a", title: "Caches", detail: "4.2 GB", weight: 1, selected: 1), .init(id: "b", title: "Logs", detail: "310 MB", weight: 0.07), .init(id: "c", title: "AI sessions", detail: "2.1 GB", weight: 0.5, selected: 0.5), .init(id: "d", title: "Removed apps", detail: "66 kB", weight: 0.01)], phase: .found, reserve: 300)
+                HStack(spacing: 12) {
+                    WorkshopScene(piles: [], phase: .idle)
+                    WorkshopScene(piles: [], phase: .done)
+                }
+                StationScene(packages: [.init(id: "1", title: "Xcode", detail: "12.4 GB", weight: 1), .init(id: "2", title: "Microsoft Edge", detail: "1.6 GB", weight: 0.13), .init(id: "3", title: "Slack", detail: "540 MB", weight: 0.04), .init(id: "4", title: "OBS", detail: "820 MB", weight: 0.07, selected: 1)], isMoving: false, reserve: 300)
+                WarehouseScene(containers: [.init(id: "1", title: "Library", detail: "84 GB", weight: 1, extra: 1), .init(id: "2", title: "Developer", detail: "41 GB", weight: 0.49, extra: 1), .init(id: "3", title: "Movies", detail: "12 GB", weight: 0.14, extra: 1), .init(id: "4", title: "backup.zip", detail: "6.1 GB", weight: 0.07), .init(id: "5", title: "Music", detail: "2 GB", weight: 0.02, extra: 1)], isScanning: false, reserve: 300)
+                ControlRoomScene(machines: [.init(id: "1", title: "Claude", detail: "58% · 5.6 GB", weight: 0.58, extra: 1), .init(id: "2", title: "WindowServer", detail: "36% · 922 MB", weight: 0.36, extra: 0.16), .init(id: "3", title: "Zalo", detail: "9% · 898 MB", weight: 0.09, extra: 0.15), .init(id: "4", title: "Stats", detail: "14% · 71 MB", weight: 0.14, extra: 0.01)], reserve: 300)
+                HStack(spacing: 12) {
+                    CornerScene(.parcel, pose: .idle)
+                    CornerScene(.ledger, pose: .resting)
+                }
+            }
+            .frame(height: 220)
+            .clipShape(.rect(cornerRadius: 12))
             Text(verbatim: "Roly").font(.system(size: 40, weight: .heavy, design: .rounded))
             LazyVGrid(columns: Array(repeating: GridItem(.fixed(250), spacing: 20), count: 4), spacing: 20) {
                 ForEach(RolyPose.allCases, id: \.self) { pose in

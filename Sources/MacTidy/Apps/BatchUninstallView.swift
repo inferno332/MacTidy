@@ -8,6 +8,7 @@ struct BatchUninstallView: View {
 
     var body: some View {
         List {
+            Departures(model: model).listRowInsets(EdgeInsets(top: 12, leading: 12, bottom: 4, trailing: 14)).listRowSeparator(.hidden)
             VStack(alignment: .leading, spacing: 4) {
                 Text("\(model.selectedIDs.count) apps selected").font(.title3.weight(.semibold))
                 Text("Only data named after each app is included. To choose other data, select one app at a time.")

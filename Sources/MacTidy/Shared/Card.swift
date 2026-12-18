@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
+import TidyArt
 
 extension EnvironmentValues {
     /// The surface of the page on screen, so cards and bars can match it.
@@ -24,20 +25,43 @@ enum Surface {
     }
 }
 
-/// A card: a lighter surface with a hairline edge and no shadow. Depth belongs to the art.
+/// A card in the illustrations' own line: a lighter surface, an ink edge and a hard shadow down
+/// and to the right. On dark pages the edge is the sticker colour, so it still reads.
 private struct CardSurface: ViewModifier {
     let radius: CGFloat
     @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        let dark = scheme == .dark
         content.background {
-            shape.fill(Surface.card(scheme)).overlay { shape.strokeBorder(Surface.edge(scheme), lineWidth: 1) }
+            ZStack {
+                shape.fill(dark ? Color.black.opacity(0.55) : Ink.ink.opacity(0.85)).offset(x: 2, y: 2.5)
+                shape.fill(Surface.card(scheme))
+                shape.strokeBorder(dark ? Ink.cut : Ink.ink, lineWidth: 1.3)
+            }
         }
     }
 }
 
+/// A scene laid into the page: clipped to a rounded frame with the same ink edge and hard shadow as a card.
+private struct SceneSurface: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        let dark = scheme == .dark
+        content
+            .clipShape(shape)
+            .overlay { shape.strokeBorder(dark ? Ink.cut : Ink.ink, lineWidth: 1.5) }
+            .background { shape.fill(dark ? Color.black.opacity(0.55) : Ink.ink.opacity(0.85)).offset(x: 2.5, y: 3) }
+    }
+}
+
 extension View {
+    /// Frames an illustrated scene on the page.
+    func sceneSurface() -> some View { modifier(SceneSurface()) }
+
     /// Lays the view on a card.
     func paperSheet(radius: CGFloat = 10) -> some View { modifier(CardSurface(radius: radius)) }
 

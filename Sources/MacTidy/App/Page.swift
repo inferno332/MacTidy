@@ -81,6 +81,14 @@ enum Page: String, CaseIterable, Identifiable {
         }
     }
 
+    /// What Roly is doing beside the page's object before the page has anything to show.
+    var startPose: RolyPose {
+        switch self {
+        case .history, .startup: .resting
+        default: .idle
+        }
+    }
+
     var color: Color {
         switch self {
         case .status, .processes: .softBlue
