@@ -25,11 +25,11 @@ struct CleanView: View {
             if let skipped = model.skipped { SkippedNotice(title: skipped.title, undo: model.undoSkip).padding([.horizontal, .top], 20) }
             if model.isScanning && !model.hasResults {
                 // The workshop before the first find: Roly searches an empty floor.
-                StartPanel(title: model.phase) {
+                StartPanel(title: model.progress.label) {
                     WorkshopScene(piles: [], phase: .scanning).frame(maxWidth: 620).frame(height: 200).sceneSurface()
                 } actions: {
                     HStack(spacing: 10) {
-                        ProgressView().controlSize(.small)
+                        ScanProgressBar(progress: model.progress).frame(width: 260)
                         Button("Stop", action: model.cancel)
                     }
                 } note: {
@@ -51,8 +51,8 @@ struct CleanView: View {
                     .padding(.top, 12)
                 if model.isScanning {
                     HStack(spacing: 8) {
-                        ProgressView().controlSize(.small)
-                        Text(model.phase).foregroundStyle(.secondary)
+                        ScanProgressBar(progress: model.progress).frame(width: 160)
+                        Text(model.progress.label).foregroundStyle(.secondary).lineLimit(1)
                         Spacer()
                         Button("Stop", action: model.cancel)
                     }

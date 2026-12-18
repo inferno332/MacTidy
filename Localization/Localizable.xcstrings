@@ -1,6 +1,36 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Finishing…" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sắp xong…"
+          }
+        }
+      }
+    },
+    "Looking for caches: %@…" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang tìm cache: %@…"
+          }
+        }
+      }
+    },
+    "Scan progress" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiến độ quét"
+          }
+        }
+      }
+    },
     "%@ free" : {
       "localizations" : {
         "vi" : {

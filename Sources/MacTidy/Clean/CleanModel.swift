@@ -14,7 +14,7 @@ final class CleanModel {
     private(set) var isScanning = false
     private(set) var isMoving = false
     private(set) var warnings: [String] = []
-    private(set) var phase = ""
+    private(set) var progress = ScanProgress(steps: [])
     private(set) var result: RemovalResult?
     private(set) var openApps = OpenApps()
     private(set) var isMoleMissing = false
@@ -64,42 +64,64 @@ final class CleanModel {
 
     private func collect() async {
         let scanner = CleanScanner()
-        // Mole takes the longest and depends on nothing below, so it starts right away.
         let mole = try? MoleCLI.locate()
-        async let cacheSearch = mole?.cleanPreview()
+        let days = sessionDays
+        progress = .scan(withMole: mole != nil, withSessions: days != nil)
+        // Every search starts at once. Mole takes the longest and reports each section as it starts.
+        let sections = AsyncStream.makeStream(of: String.self)
+        async let cacheSearch = mole?.cleanPreview { sections.continuation.yield($0) }
         async let builds = mole?.purgePreview()
-        phase = String(localized: "Looking for duplicates and large files…")
-        let duplicates = await DuplicateFinder().scan()
+        async let found = DuplicateFinder().scan()
+        async let large = scanner.largeFiles()
+        // The first look into Downloads and Desktop waits until the user answers macOS.
+        async let apps = AppCatalog().installedApps()
+        let watcher = Task { for await name in sections.stream { progress.startCacheSection(name) } }
+        defer {
+            sections.continuation.finish()
+            watcher.cancel()
+        }
+
+        let duplicates = await found
         // A stopped scan must not change what a newer one shows.
         guard !Task.isCancelled else { return }
+        // The kept copies must be known before anything else is listed.
         kept = duplicates.kept
         await add(duplicates.items)
-        await add(await scanner.largeFiles())
-        guard !Task.isCancelled else { return }
-        // The first look into these folders waits until the user answers macOS.
-        phase = String(localized: "Looking for installer files. If macOS asks, allow access to Downloads and Desktop…")
-        let apps = await AppCatalog().installedApps()
-        await add(await scanner.installers(installed: apps))
-        if let sessionDays { await add(await scanner.aiSessions(olderThan: sessionDays)) }
-        guard !Task.isCancelled else { return }
-        phase = String(localized: "Looking for data from removed apps…")
-        await add(await OrphanScanner().scan(installed: apps))
-        // The page says what is left out without it.
+        progress.finish(.duplicates)
+        await add(await large)
+        progress.finish(.largeFiles)
+        let installed = await apps
+        async let installers = scanner.installers(installed: installed)
+        async let sessions = Self.sessions(scanner, olderThan: days)
+        async let orphans = OrphanScanner().scan(installed: installed)
+        await add(await installers)
+        progress.finish(.installers)
+        await add(await sessions)
+        progress.finish(.sessions)
+        // Orphans go before Mole's caches, which can name the same folder.
+        await add(await orphans)
+        progress.finish(.orphans)
+        // The page says what is left out without Mole.
         guard !Task.isCancelled, mole != nil else { return }
-        phase = String(localized: "Looking for caches. This can take about a minute…")
         do {
             guard let preview = try await cacheSearch else { return }
             let caches = scanner.caches(from: preview.entries)
             guard !Task.isCancelled else { return }
             await add(caches)
-            phase = String(localized: "Looking for project build folders…")
+            progress.finish(.caches)
             // Mole can list the same build folder in both previews.
             let known = Set(caches.flatMap(\.requests).map(\.path))
             managed = preview.managed.filter { !known.contains($0.path) }
             await add(scanner.projects(from: try await builds ?? []).filter { !known.contains($0.location) })
+            progress.finish(.builds)
         } catch {
             if !Task.isCancelled { warnings.append(error.localizedDescription) }
         }
+    }
+
+    private nonisolated static func sessions(_ scanner: CleanScanner, olderThan days: Int?) async -> [CleanItem] {
+        guard let days else { return [] }
+        return await scanner.aiSessions(olderThan: days)
     }
 
     private func add(_ found: [CleanItem]) async {
@@ -120,11 +142,12 @@ final class CleanModel {
         skipped = nil
         drop(items[.aiSession] ?? [])
         guard let days else { return }
-        phase = String(localized: "Looking for AI sessions…")
+        progress = ScanProgress(steps: [.sessions])
         isScanning = true
         task = Task {
             await add(await CleanScanner().aiSessions(olderThan: days))
             guard !Task.isCancelled else { return }
+            progress.finish(.sessions)
             isScanning = false
         }
     }
