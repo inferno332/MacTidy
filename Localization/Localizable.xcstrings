@@ -1,6 +1,76 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Allow Full Disk Access": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cho phép truy cập toàn bộ ổ đĩa"
+          }
+        }
+      }
+    },
+    "Without it, macOS asks again for each app whose files MacTidy looks at, and hides some caches and folders.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nếu chưa cho phép, macOS sẽ hỏi lại với từng ứng dụng mà MacTidy xem tệp, và ẩn một số bộ nhớ đệm và thư mục."
+          }
+        }
+      }
+    },
+    "1. Click Open System Settings.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. Bấm Mở Cài đặt hệ thống."
+          }
+        }
+      }
+    },
+    "2. Turn on MacTidy. If it is not in the list, click + and choose it, or drag it there from Finder.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. Bật MacTidy. Nếu không có trong danh sách, bấm + rồi chọn nó, hoặc kéo nó từ Finder vào."
+          }
+        }
+      }
+    },
+    "Don’t Ask Again": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không hỏi lại"
+          }
+        }
+      }
+    },
+    "Show MacTidy in Finder": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện MacTidy trong Finder"
+          }
+        }
+      }
+    },
+    "Later": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Để sau"
+          }
+        }
+      }
+    },
     "": {
       "shouldTranslate": false
     },

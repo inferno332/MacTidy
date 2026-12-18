@@ -20,6 +20,8 @@ struct RootView: View {
     @State private var access = AccessModel()
     @AppStorage("welcomeShown") private var welcomeShown = false
     @State private var isWelcoming = false
+    @State private var isAskingAccess = false
+    @MainActor private static var hasAskedForAccess = false
 
     var body: some View {
         NavigationSplitView {
@@ -54,6 +56,7 @@ struct RootView: View {
             .scrollContentBackground(.hidden)
         }
         .sheet(isPresented: $isWelcoming) { WelcomeView() }
+        .sheet(isPresented: $isAskingAccess) { AccessRequestSheet() }
         .sheet(item: Bindable(removedApps).reviewing) { RemovedAppSheet(model: removedApps, removed: $0) }
         // Outside the sheet, so the sheet gets it too.
         .environment(access)
@@ -64,6 +67,10 @@ struct RootView: View {
             PageRequest.shared.openSettings = { openSettings() }
             processes.onRead = live.track
             isWelcoming = !welcomeShown
+            // The welcome sheet already covers it on the first launch.
+            // Once per launch, not each time the window opens again.
+            isAskingAccess = welcomeShown && access.shouldAsk && !Self.hasAskedForAccess
+            Self.hasAskedForAccess = true
             welcomeShown = true
         }
         .onChange(of: PageRequest.shared.page, initial: true) {

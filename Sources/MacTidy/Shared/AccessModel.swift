@@ -14,6 +14,12 @@ final class AccessModel {
     }
 
     func refresh() { status = access.status() }
+
+    /// Set when the user chose not to be asked at launch any more.
+    static let declinedKey = "fullDiskAccessDeclined"
+
+    /// Ask at launch only when macOS clearly says no and the user did not opt out.
+    var shouldAsk: Bool { status == .denied && !UserDefaults.standard.bool(forKey: Self.declinedKey) }
 }
 
 /// One line with a button. Only shown when macOS says no, not when it is unclear.
