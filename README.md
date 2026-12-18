@@ -14,6 +14,21 @@
   <img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue">
 </p>
 
+<p align="center">
+  <img src="docs/screenshots/overview.jpg" width="820" alt="The Overview page with live CPU, GPU, memory, battery, disk, network and fan readings">
+</p>
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/clean-up.jpg" alt="The Clean Up page before a scan"></td>
+    <td><img src="docs/screenshots/uninstall-apps.jpg" alt="The Uninstall Apps page listing installed apps with their size and last use"></td>
+  </tr>
+  <tr>
+    <td align="center">Clean Up</td>
+    <td align="center">Uninstall Apps</td>
+  </tr>
+</table>
+
 MacTidy never deletes anything permanently. Files go to the Trash only after you preview, select and confirm them, and the History page can put them back.
 
 ## Contents
