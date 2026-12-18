@@ -23,7 +23,11 @@ struct RootView: View {
     @State private var isAskingAccess = false
     @MainActor private static var hasAskedForAccess = false
 
+    @Environment(\.colorScheme) private var scheme
+
     var body: some View {
+        // The whole window is the garden's paper, so the sidebar, toolbar and page read as one place.
+        let paper = Zen.Palette(scheme)
         NavigationSplitView {
             List(selection: Binding($page)) {
                 ForEach(Page.groups, id: \.pages) { group in
@@ -35,6 +39,8 @@ struct RootView: View {
                 }
             }
             .navigationSplitViewColumnWidth(min: 190, ideal: 200)
+            .scrollContentBackground(.hidden)
+            .background(paper.sidebar)
         } detail: {
             Group {
                 switch page {
@@ -52,8 +58,10 @@ struct RootView: View {
             }
             .safeAreaInset(edge: .top, spacing: 0) { WaitingNotice() }
             .navigationTitle(page.title)
-            // Lists sit on the window itself, so a page is one even surface.
+            // Lists sit on the page itself, so a page is one even surface.
             .scrollContentBackground(.hidden)
+            .background(paper.page)
+            .toolbarBackground(paper.page, for: .windowToolbar)
         }
         .sheet(isPresented: $isWelcoming) { WelcomeView() }
         .sheet(isPresented: $isAskingAccess) { AccessRequestSheet() }

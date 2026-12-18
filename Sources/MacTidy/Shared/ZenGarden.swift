@@ -253,6 +253,8 @@ enum Zen {
         /// Rings around the stones, from the inner one out.
         let pools: [Color]
         let ink, lip, shadow, stone, stoneLight, moss, leaf, leafDark, leafPale, bark, wicker: Color
+        /// The window around the garden: the page, and the darker sidebar beside it.
+        let page, sidebar: Color
         /// The maple's crown, from the back layer to the front.
         let crown: [Color]
 
@@ -274,6 +276,8 @@ enum Zen {
                 leafPale = tone(0.98, 0.78, 0.32)
                 bark = tone(0.22, 0.14, 0.11)
                 wicker = tone(0.62, 0.46, 0.30)
+                page = tone(0.10, 0.15, 0.17)
+                sidebar = tone(0.075, 0.115, 0.13)
                 crown = [tone(0.50, 0.10, 0.12), tone(0.76, 0.18, 0.15), tone(0.93, 0.40, 0.18)]
             } else {
                 bands = [tone(0.90, 0.86, 0.78), tone(0.95, 0.92, 0.85), tone(0.87, 0.82, 0.73), tone(0.93, 0.89, 0.81)]
@@ -290,6 +294,8 @@ enum Zen {
                 leafPale = tone(0.95, 0.72, 0.26)
                 bark = tone(0.36, 0.24, 0.18)
                 wicker = tone(0.76, 0.60, 0.40)
+                page = tone(0.96, 0.94, 0.89)
+                sidebar = tone(0.91, 0.88, 0.81)
                 crown = [tone(0.58, 0.12, 0.12), tone(0.80, 0.22, 0.15), tone(0.94, 0.45, 0.18)]
             }
         }

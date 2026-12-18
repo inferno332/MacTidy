@@ -42,8 +42,9 @@ struct CleanView: View {
                     }
                 }
                 .frame(height: 250)
-                .clipShape(.rect(cornerRadius: 14, style: .continuous))
-                .padding([.horizontal, .top], 20)
+                .clipped()
+                // A band across the whole pane, not a picture inside it.
+                .overlay(alignment: .bottom) { Divider() }
                 if model.isScanning {
                     HStack(spacing: 8) {
                         ProgressView().controlSize(.small)
