@@ -58,6 +58,7 @@ private struct GeneralSettings: View {
                     ForEach([30, 60, 90, 180], id: \.self) { Text("\($0) days") }
                 }
             }
+            ProjectFoldersSection()
             Section {
                 LabeledContent("Full Disk Access") {
                     HStack {

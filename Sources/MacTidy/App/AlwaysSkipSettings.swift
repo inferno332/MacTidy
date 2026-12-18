@@ -13,7 +13,7 @@ struct AlwaysSkipSettings: View {
             Section {
                 if paths.isEmpty { Text("Nothing here yet. Drop files or folders here, or add them below.").foregroundStyle(.secondary) }
                 ForEach(paths, id: \.self) { path in
-                    AlwaysSkipRow(path: path) { save(store.load().filter { $0 != path }) }
+                    SavedPathRow(path: path) { save(store.load().filter { $0 != path }) }
                 }
                 Button("Add Folder or File…", action: choose)
             } footer: {
@@ -54,7 +54,7 @@ struct AlwaysSkipSettings: View {
     }
 }
 
-private struct AlwaysSkipRow: View {
+struct SavedPathRow: View {
     let path: String
     let remove: () -> Void
 
