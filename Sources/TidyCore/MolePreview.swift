@@ -67,6 +67,21 @@ public enum MolePreview {
         }
     }
 
+    /// The sections `mo clean` goes through, in order. "System" shows only with sudo.
+    public static let cleanSections = [
+        "System", "User essentials", "App caches", "Browsers", "Cloud & Office", "Developer tools", "Apps & utilities",
+        "Virtualization", "Application Support", "App leftovers", "Apple Silicon updates", "Device backups & firmware",
+        "Time Machine", "Large files", "Project artifacts",
+    ]
+
+    /// The section a line of `mo clean` output starts, such as `➤ Browsers`.
+    public static func section(in line: String) -> String? {
+        let line = withoutColors(line).trimmingCharacters(in: .whitespaces)
+        guard line.hasPrefix("➤ ") else { return nil }
+        let name = line.dropFirst(2).trimmingCharacters(in: .whitespaces)
+        return name.isEmpty ? nil : name
+    }
+
     static func withoutColors(_ text: String) -> String { text.replacing(/\u{1B}\[[0-9;]*[A-Za-z]/, with: "") }
 
     static func removingNested(_ entries: [PreviewEntry]) -> [PreviewEntry] {

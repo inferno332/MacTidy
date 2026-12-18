@@ -15,7 +15,8 @@ public enum CommandError: LocalizedError {
 /// Runs a program with an argument array, never through a shell.
 public enum CommandRunner {
     public static func run(
-        _ executable: URL, _ arguments: [String], environment extra: [String: String] = [:]
+        _ executable: URL, _ arguments: [String], environment extra: [String: String] = [:],
+        onLine: (@Sendable (String) -> Void)? = nil
     ) async throws -> Data {
         let process = Process()
         process.executableURL = executable
@@ -37,7 +38,7 @@ public enum CommandRunner {
         try process.run()
         return try await withTaskCancellationHandler {
             // Drain both pipes at once so a full buffer cannot block the child.
-            async let output = readAll(out)
+            async let output = readAll(out, onLine: onLine)
             async let errors = readAll(err)
             let (data, errorData) = await (output, errors)
             // Finishes at once when the program has already ended. Runs to the
@@ -57,10 +58,23 @@ public enum CommandRunner {
         }
     }
 
-    private static func readAll(_ pipe: Pipe) async -> Data {
+    /// Reads the pipe to the end. With `onLine`, each line is passed on as soon as it arrives.
+    private static func readAll(_ pipe: Pipe, onLine: (@Sendable (String) -> Void)? = nil) async -> Data {
         await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async {
-                continuation.resume(returning: pipe.fileHandleForReading.readDataToEndOfFile())
+                let handle = pipe.fileHandleForReading
+                guard let onLine else { return continuation.resume(returning: handle.readDataToEndOfFile()) }
+                var data = Data(), lineStart = 0
+                while true {
+                    let chunk = handle.availableData
+                    if chunk.isEmpty { break }
+                    data.append(chunk)
+                    while let end = data[lineStart...].firstIndex(of: UInt8(ascii: "\n")) {
+                        onLine(String(decoding: data[lineStart..<end], as: UTF8.self))
+                        lineStart = end + 1
+                    }
+                }
+                continuation.resume(returning: data)
             }
         }
     }

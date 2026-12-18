@@ -48,9 +48,16 @@ public struct MoleCLI: Sendable {
         try MoleJSON.decode(DiskReport.self, from: await run(["analyze", "--json", folder.path]))
     }
 
-    public func cleanPreview() async throws -> CleanPreview {
+    /// `onSection` gets the name of each section as Mole starts it, such as "Browsers".
+    public func cleanPreview(onSection: (@Sendable (String) -> Void)? = nil) async throws -> CleanPreview {
         let started = Date.now
-        let output = try await run(["clean", "--dry-run"])
+        var onLine: (@Sendable (String) -> Void)?
+        if let onSection {
+            onLine = { line in
+                if let section = MolePreview.section(in: line) { onSection(section) }
+            }
+        }
+        let output = try await CommandRunner.run(executable, ["clean", "--dry-run"], onLine: onLine)
         // Mole writes the list to a fixed file. Reject one left by an earlier run.
         let modified = try? FileManager.default
             .attributesOfItem(atPath: previewFile.path)[.modificationDate] as? Date
