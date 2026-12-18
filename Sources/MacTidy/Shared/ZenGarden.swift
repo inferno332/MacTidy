@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
 
-/// MacTidy's picture: raked sand around stones. Fallen leaves are what can be
-/// cleaned, and the rake lines wander as there is more of it. At `disorder` 0
-/// the garden is swept: no leaves, straight lines.
+/// MacTidy's picture: a zen garden in cut paper. Layers of sand-colored paper
+/// lie in raked waves, paper pools ring the stones, and paper leaves have fallen
+/// on top. The leaves are what can be cleaned, and the waves wander as there is
+/// more of it. At `disorder` 0 the garden is swept: no leaves, even waves.
 ///
-/// Drawn with Canvas from a fixed seed, so it costs one draw per change and
-/// looks the same every time. Animating `disorder` sweeps the garden.
+/// Drawn with Canvas from fixed numbers, so it looks the same every time and
+/// costs one draw per change. Animating `disorder` sweeps the garden.
 struct ZenGarden: View, Animatable {
     /// 0 is tidy, 1 is as untidy as the picture gets.
     var disorder: Double
@@ -25,104 +26,131 @@ struct ZenGarden: View, Animatable {
         let size: Double
     }
 
+    private typealias Placed = (center: CGPoint, radius: Double, seed: Double)
+
     var body: some View {
         Canvas { context, size in
             let palette = Zen.Palette(scheme)
-            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(palette.sand))
-            let placed = stones.map { stone in
-                (center: CGPoint(x: stone.x * size.width, y: stone.y * size.height), radius: stone.size * size.height)
+            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(palette.bands[0]))
+            let placed: [Placed] = stones.enumerated().map { index, stone in
+                (CGPoint(x: stone.x * size.width, y: stone.y * size.height), stone.size * size.height, Double(index) * 2.1 + 0.7)
             }
-            let spacing = max(7, size.height / 22)
-            let rings = 5
-            drawLines(in: context, size: size, stones: placed, spacing: spacing, rings: rings, color: palette.rake)
-            for stone in placed { drawRings(in: context, stone: stone, spacing: spacing, rings: rings, color: palette.rake) }
+            drawBands(in: context, size: size, palette: palette)
+            drawPools(in: context, stones: placed, palette: palette)
             for stone in placed { drawStone(in: context, stone: stone, palette: palette) }
             drawLeaves(in: context, size: size, stones: placed, palette: palette)
         }
         .accessibilityHidden(true)
     }
 
-    // MARK: Drawing
+    // MARK: Paper layers
 
-    private func wobble(_ x: Double, _ line: Double) -> Double {
-        // Smooth, fixed noise: a few sine waves with unrelated periods.
-        sin(x / 37 + line * 1.7) * 0.6 + sin(x / 13 + line * 0.9) * 0.3 + sin(x / 71 - line * 2.3) * 0.4
-    }
-
-    private func drawLines(in context: GraphicsContext, size: CGSize, stones: [(center: CGPoint, radius: Double)],
-                           spacing: Double, rings: Int, color: Color) {
-        let amplitude = disorder * spacing * 0.45
-        var path = Path()
-        var line = 0.0
-        var y = spacing / 2
-        while y < size.height {
-            var drawing = false
-            var x = 0.0
-            while x <= size.width {
-                let point = CGPoint(x: x, y: y + wobble(x, line) * amplitude)
-                let inside = stones.contains { hypot(point.x - $0.center.x, point.y - $0.center.y) < $0.radius + Double(rings) * spacing + spacing * 0.5 }
-                if inside {
-                    drawing = false
-                } else if drawing {
-                    path.addLine(to: point)
-                } else {
-                    path.move(to: point)
-                    drawing = true
-                }
-                x += 4
-            }
-            y += spacing
-            line += 1
-        }
-        context.stroke(path, with: .color(color), lineWidth: 1)
-    }
-
-    private func drawRings(in context: GraphicsContext, stone: (center: CGPoint, radius: Double), spacing: Double, rings: Int, color: Color) {
-        let amplitude = disorder * spacing * 0.35
-        var path = Path()
-        for ring in 1...rings {
-            let radius = stone.radius + Double(ring) * spacing
-            let steps = max(48, Int(radius / 2))
-            for step in 0...steps {
-                let angle = Double(step) / Double(steps) * 2 * .pi
-                // Whole periods around the circle, so each ring closes without a seam.
-                let r = radius + (sin(3 * angle + Double(ring)) * 0.6 + sin(5 * angle - Double(ring) * 1.3) * 0.4) * amplitude
-                let point = CGPoint(x: stone.center.x + cos(angle) * r, y: stone.center.y + sin(angle) * r)
-                if step == 0 { path.move(to: point) } else { path.addLine(to: point) }
-            }
-        }
-        context.stroke(path, with: .color(color), lineWidth: 1)
-    }
-
-    private func drawStone(in context: GraphicsContext, stone: (center: CGPoint, radius: Double), palette: Zen.Palette) {
-        let rect = CGRect(x: stone.center.x - stone.radius, y: stone.center.y - stone.radius * 0.8,
-                          width: stone.radius * 2, height: stone.radius * 1.6)
-        let shape = Path(ellipseIn: rect)
+    /// Lays one cut piece of card: a warm shadow that falls away from the light
+    /// (top left) and widens with `lift`, the printed ink, a pale lip only on the
+    /// edges that face the light, and a thin ink line at the cut.
+    private func cut(_ shape: Path, _ ink: Color, lift: Double, in context: GraphicsContext, _ palette: Zen.Palette, edge: Bool = true) {
         var shadow = context
-        shadow.translateBy(x: stone.radius * 0.12, y: stone.radius * 0.18)
-        shadow.fill(shape, with: .color(palette.shadow))
-        context.fill(shape, with: .linearGradient(Gradient(colors: [palette.stoneLight, palette.stone]),
-                                                  startPoint: CGPoint(x: rect.minX, y: rect.minY),
-                                                  endPoint: CGPoint(x: rect.maxX, y: rect.maxY)))
-        // A patch of moss on top.
-        let moss = CGRect(x: rect.minX + rect.width * 0.18, y: rect.minY + rect.height * 0.08,
-                          width: rect.width * 0.42, height: rect.height * 0.3)
-        context.fill(Path(ellipseIn: moss), with: .color(palette.moss.opacity(0.85)))
+        shadow.addFilter(.shadow(color: palette.shadow, radius: lift * 1.1, x: lift * 0.7, y: lift))
+        shadow.fill(shape, with: .color(ink))
+        guard edge else { return }
+        var lip = context
+        lip.clip(to: shape)
+        lip.translateBy(x: 1, y: 1)
+        lip.stroke(shape, with: .color(palette.lip), lineWidth: 1.6)
+        context.stroke(shape, with: .color(palette.ink), lineWidth: 0.8)
     }
 
-    private func drawLeaves(in context: GraphicsContext, size: CGSize, stones: [(center: CGPoint, radius: Double)], palette: Zen.Palette) {
-        let count = Int((disorder * 46).rounded())
+    /// Smooth, fixed unevenness: a few sine waves with unrelated periods.
+    private func unevenness(_ x: Double, _ seed: Double) -> Double {
+        sin(x * 0.051 + seed * 1.7) * 0.5 + sin(x * 0.13 + seed * 0.9) * 0.3 + sin(x * 0.023 - seed * 2.3) * 0.6
+    }
+
+    /// Sheets of paper laid from the top down, each with a raked, wavy top edge.
+    private func drawBands(in context: GraphicsContext, size: CGSize, palette: Zen.Palette) {
+        let count = 7
+        let step = size.height / Double(count)
+        let swell = step * 0.16
+        for index in 1..<count {
+            let top = Double(index) * step
+            var path = Path()
+            path.move(to: CGPoint(x: 0, y: size.height))
+            var x = 0.0
+            while x <= size.width + 6 {
+                let raked = sin(x / size.width * .pi * 5 + Double(index) * 0.6) * swell
+                let y = top + raked + unevenness(x, Double(index)) * step * 0.45 * disorder
+                path.addLine(to: CGPoint(x: x, y: y))
+                x += 6
+            }
+            path.addLine(to: CGPoint(x: size.width, y: size.height))
+            path.closeSubpath()
+            let tone = palette.bands[index % palette.bands.count]
+            cut(path, tone, lift: 2, in: context, palette)
+        }
+    }
+
+    /// An uneven round shape, as if cut by hand.
+    private func blob(center: CGPoint, rx: Double, ry: Double, seed: Double, roughness: Double) -> Path {
+        let count = 14
+        let points = (0..<count).map { index -> CGPoint in
+            let angle = Double(index) / Double(count) * 2 * .pi
+            let scale = 1 + (sin(angle * 3 + seed) * 0.6 + sin(angle * 5 - seed * 1.3) * 0.4) * roughness
+            return CGPoint(x: center.x + cos(angle) * rx * scale, y: center.y + sin(angle) * ry * scale)
+        }
+        func middle(_ a: CGPoint, _ b: CGPoint) -> CGPoint { CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2) }
+        var path = Path()
+        path.move(to: middle(points[count - 1], points[0]))
+        for index in 0..<count {
+            path.addQuadCurve(to: middle(points[index], points[(index + 1) % count]), control: points[index])
+        }
+        path.closeSubpath()
+        return path
+    }
+
+    /// Rings of paper around each stone, the largest first so the smaller ones lie on top.
+    private func drawPools(in context: GraphicsContext, stones: [Placed], palette: Zen.Palette) {
+        let rings = 3
+        for ring in stride(from: rings, through: 1, by: -1) {
+            for stone in stones {
+                let radius = stone.radius * (1 + Double(ring) * 0.55)
+                let shape = blob(center: stone.center, rx: radius * 1.15, ry: radius * 0.92,
+                                 seed: stone.seed + Double(ring), roughness: 0.03 + disorder * 0.09)
+                let tone = palette.pools[(ring - 1) % palette.pools.count]
+                cut(shape, tone, lift: 2.5, in: context, palette)
+            }
+        }
+    }
+
+    private func drawStone(in context: GraphicsContext, stone: Placed, palette: Zen.Palette) {
+        let r = stone.radius
+        let body = blob(center: stone.center, rx: r * 1.05, ry: r * 0.82, seed: stone.seed, roughness: 0.08)
+        cut(body, palette.stone, lift: 5, in: context, palette)
+        // A lighter sheet on the lit side, then a piece of moss: three layers of paper.
+        let light = blob(center: CGPoint(x: stone.center.x - r * 0.18, y: stone.center.y - r * 0.16),
+                         rx: r * 0.72, ry: r * 0.52, seed: stone.seed + 3, roughness: 0.1)
+        cut(light, palette.stoneLight, lift: 1.5, in: context, palette)
+        let moss = blob(center: CGPoint(x: stone.center.x - r * 0.3, y: stone.center.y - r * 0.38),
+                        rx: r * 0.42, ry: r * 0.22, seed: stone.seed + 5, roughness: 0.18)
+        cut(moss, palette.moss, lift: 1.5, in: context, palette)
+    }
+
+    private func drawLeaves(in context: GraphicsContext, size: CGSize, stones: [Placed], palette: Zen.Palette) {
+        let total = 36
+        let count = Int((disorder * Double(total)).rounded())
         guard count > 0 else { return }
-        var generator = SeededNumbers(seed: 7)
-        for index in 0..<46 {
-            let x = generator.next() * size.width, y = generator.next() * size.height
-            let angle = generator.next() * .pi, length = 5 + generator.next() * 6, tone = generator.next()
-            guard index < count, !stones.contains(where: { hypot(x - $0.center.x, y - $0.center.y) < $0.radius }) else { continue }
+        var numbers = SeededNumbers(seed: 7)
+        for index in 0..<total {
+            let x = numbers.next() * size.width, y = numbers.next() * size.height
+            let angle = numbers.next() * 2 * .pi, length = 7 + numbers.next() * 7, tone = numbers.next()
+            guard index < count, !stones.contains(where: { hypot(x - $0.center.x, y - $0.center.y) < $0.radius * 1.1 }) else { continue }
             var leaf = context
             leaf.translateBy(x: x, y: y)
             leaf.rotate(by: .radians(angle))
-            let shape = Path(ellipseIn: CGRect(x: -length / 2, y: -length / 4.5, width: length, height: length / 2.25))
-            leaf.fill(shape, with: .color(tone < 0.5 ? palette.leaf : palette.leafDark))
+            var shape = Path()
+            shape.move(to: CGPoint(x: -length / 2, y: 0))
+            shape.addQuadCurve(to: CGPoint(x: length / 2, y: 0), control: CGPoint(x: 0, y: -length * 0.42))
+            shape.addQuadCurve(to: CGPoint(x: -length / 2, y: 0), control: CGPoint(x: 0, y: length * 0.42))
+            let color = tone < 0.4 ? palette.leaf : tone < 0.75 ? palette.leafDark : palette.leafPale
+            cut(shape, color, lift: 1.5, in: leaf, palette, edge: length > 10)
         }
     }
 }
@@ -149,27 +177,40 @@ private struct SeededNumbers {
 /// The garden's colors and voice, shared by every page that shows it.
 enum Zen {
     struct Palette {
-        let sand, rake, stone, stoneLight, shadow, moss, leaf, leafDark: Color
+        /// Paper sheets of the raked sand, from the back to the front.
+        let bands: [Color]
+        /// Rings around the stones, from the inner one out.
+        let pools: [Color]
+        let ink, lip, shadow, stone, stoneLight, moss, leaf, leafDark, leafPale: Color
 
         init(_ scheme: ColorScheme) {
+            func tone(_ r: Double, _ g: Double, _ b: Double) -> Color { Color(red: r, green: g, blue: b) }
             if scheme == .dark {
-                sand = Color(red: 0.17, green: 0.16, blue: 0.14)
-                rake = Color(red: 0.27, green: 0.25, blue: 0.22)
-                stone = Color(red: 0.24, green: 0.25, blue: 0.24)
-                stoneLight = Color(red: 0.42, green: 0.42, blue: 0.40)
-                shadow = .black.opacity(0.45)
-                moss = Color(red: 0.36, green: 0.47, blue: 0.30)
-                leaf = Color(red: 0.69, green: 0.45, blue: 0.24)
-                leafDark = Color(red: 0.55, green: 0.30, blue: 0.20)
+                bands = [tone(0.19, 0.18, 0.16), tone(0.24, 0.22, 0.19), tone(0.17, 0.16, 0.14), tone(0.22, 0.20, 0.17)]
+                pools = [tone(0.27, 0.25, 0.22), tone(0.24, 0.23, 0.20), tone(0.21, 0.20, 0.18)]
+                ink = Color(red: 0.03, green: 0.02, blue: 0.01).opacity(0.75)
+                lip = .white.opacity(0.10)
+                // Shadows take the world's color: a deep warm brown at night, never grey.
+                shadow = Color(red: 0.06, green: 0.03, blue: 0.01).opacity(0.75)
+                stone = tone(0.30, 0.31, 0.31)
+                stoneLight = tone(0.40, 0.41, 0.40)
+                moss = tone(0.42, 0.55, 0.34)
+                leaf = tone(0.74, 0.46, 0.22)
+                leafDark = tone(0.62, 0.30, 0.20)
+                leafPale = tone(0.82, 0.66, 0.36)
             } else {
-                sand = Color(red: 0.93, green: 0.90, blue: 0.84)
-                rake = Color(red: 0.80, green: 0.76, blue: 0.68)
-                stone = Color(red: 0.36, green: 0.37, blue: 0.36)
-                stoneLight = Color(red: 0.58, green: 0.58, blue: 0.56)
-                shadow = .black.opacity(0.18)
-                moss = Color(red: 0.42, green: 0.54, blue: 0.33)
-                leaf = Color(red: 0.80, green: 0.52, blue: 0.26)
-                leafDark = Color(red: 0.66, green: 0.34, blue: 0.22)
+                bands = [tone(0.90, 0.86, 0.78), tone(0.95, 0.92, 0.85), tone(0.87, 0.82, 0.73), tone(0.93, 0.89, 0.81)]
+                pools = [tone(0.98, 0.96, 0.92), tone(0.95, 0.92, 0.86), tone(0.92, 0.88, 0.81)]
+                ink = Color(red: 0.36, green: 0.25, blue: 0.16).opacity(0.55)
+                lip = Color(red: 1, green: 0.98, blue: 0.93).opacity(0.8)
+                // Shadows take the world's color: warm amber on sand, never grey.
+                shadow = Color(red: 0.45, green: 0.30, blue: 0.15).opacity(0.35)
+                stone = tone(0.42, 0.43, 0.42)
+                stoneLight = tone(0.56, 0.57, 0.55)
+                moss = tone(0.45, 0.58, 0.35)
+                leaf = tone(0.84, 0.52, 0.24)
+                leafDark = tone(0.70, 0.33, 0.22)
+                leafPale = tone(0.90, 0.72, 0.40)
             }
         }
     }
