@@ -13,6 +13,7 @@ struct TileButton<Label: View, Details: View>: View {
     var body: some View {
         Button { isOpen.toggle() } label: { label.contentShape(.rect(cornerRadius: 10)) }
             .buttonStyle(.plain)
+            .hoverLift(3)
             .accessibilityHint("Shows details")
             .popover(isPresented: $isOpen, arrowEdge: .bottom) {
                 VStack(alignment: .leading, spacing: 10) {

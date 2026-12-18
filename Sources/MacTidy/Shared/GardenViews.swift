@@ -11,12 +11,19 @@ struct GardenStart<Actions: View, Note: View>: View {
     @ViewBuilder var note: Note
 
     var body: some View {
-        ZenGarden(disorder: disorder, stones: [
+        let stones: [ZenGarden.Stone] = [
             .init(x: 0.72, y: 0.36, size: 0.12),
             .init(x: 0.82, y: 0.52, size: 0.055),
             .init(x: 0.34, y: 0.42, size: 0.07),
-        ])
-        .animation(.easeInOut(duration: 1.2), value: disorder)
+        ]
+        ZStack {
+            ZenGarden(disorder: disorder, stones: stones, showsMaple: false, showsLeaves: false)
+                .animation(.easeInOut(duration: 1.2), value: disorder)
+            // A floor full of leaves to sweep with the pointer; fewer as the Mac gets tidier.
+            LeafCarpet(count: Int(disorder * 1000), stones: stones)
+            MapleCanopy()
+            FallingLeaves()
+        }
         .overlay(alignment: .bottom) {
             VStack(spacing: 10) {
                 Text(verse).font(.title2).fontDesign(.serif).multilineTextAlignment(.center)

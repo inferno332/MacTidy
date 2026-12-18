@@ -90,7 +90,7 @@ struct RootView: View {
 
     private func rows(_ pages: [Page]) -> some View {
         ForEach(pages) { page in
-            Label { Text(page.title) } icon: { PageIcon(page: page) }
+            SidebarRow(page: page)
                 .badge(badge(page))
         }
     }
@@ -104,5 +104,24 @@ struct RootView: View {
         case .startup: count(startup.newLabels.count)
         default: nil
         }
+    }
+}
+
+/// A sidebar row whose tile lifts and tips under the pointer, like a paper stamp.
+private struct SidebarRow: View {
+    let page: Page
+    @State private var isHovered = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let lifted = isHovered && !reduceMotion
+        Label { Text(page.title) } icon: {
+            PageIcon(page: page)
+                .rotationEffect(.degrees(lifted ? -8 : 0))
+                .offset(y: lifted ? -1.5 : 0)
+                .shadow(color: .black.opacity(lifted ? 0.35 : 0), radius: 2, y: 2)
+                .animation(.paper, value: lifted)
+        }
+        .onHover { isHovered = $0 }
     }
 }

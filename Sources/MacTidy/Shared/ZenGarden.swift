@@ -14,6 +14,8 @@ struct ZenGarden: View, Animatable {
     var stones: [Stone] = Stone.trio
     /// The maple in the top corner, the garden's one landmark. Off where the garden is small.
     var showsMaple = true
+    /// The fallen leaves. Off where a `LeafCarpet` lies on the garden instead.
+    var showsLeaves = true
     @Environment(\.colorScheme) private var scheme
 
     nonisolated var animatableData: Double {
@@ -40,7 +42,7 @@ struct ZenGarden: View, Animatable {
             drawBands(in: context, size: size, palette: palette)
             drawPools(in: context, stones: placed, palette: palette)
             for stone in placed { drawStone(in: context, stone: stone, palette: palette) }
-            drawLeaves(in: context, size: size, stones: placed, palette: palette)
+            if showsLeaves { drawLeaves(in: context, size: size, stones: placed, palette: palette) }
             if showsMaple { drawMaple(in: context, size: size, palette: palette) }
         }
         .accessibilityHidden(true)
@@ -223,6 +225,19 @@ extension ZenGarden {
             let tone = numbers.next()
             Self.cut(Self.mapleLeaf(size: h * (0.07 + tone * 0.03)), tone < 0.5 ? palette.leafPale : palette.leaf, lift: 1.5, in: leaf, palette)
         }
+    }
+}
+
+/// The garden's maple alone, to lay over leaves that lie on the garden.
+struct MapleCanopy: View {
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        Canvas { context, size in
+            ZenGarden(disorder: 0).drawMaple(in: context, size: size, palette: Zen.Palette(scheme))
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 

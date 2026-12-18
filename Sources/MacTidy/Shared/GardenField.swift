@@ -32,8 +32,9 @@ struct GardenField<Header: View>: View {
             let placed = zip(piles, LeafPiles.layout(sizes: piles.map(\.size), width: width, height: height)).map { PlacedPile(pile: $0, spot: $1) }
             let basket = CGPoint(x: width * 0.92, y: height * 0.78)
             ZStack(alignment: .topLeading) {
-                ZenGarden(disorder: disorder, stones: [.init(x: 0.93, y: 0.3, size: 0.11)], showsMaple: false)
+                ZenGarden(disorder: disorder, stones: [.init(x: 0.93, y: 0.3, size: 0.11)], showsMaple: false, showsLeaves: false)
                     .animation(.easeInOut(duration: 1.4), value: disorder)
+                LeafCarpet(count: Int(disorder * 260), stones: [.init(x: 0.93, y: 0.3, size: 0.11)])
                 Basket().frame(width: 70, height: 54).position(basket)
                 ForEach(placed) { item in
                     pileButton(item.pile, radius: item.spot.radius)
@@ -43,7 +44,10 @@ struct GardenField<Header: View>: View {
                 if let item = placed.first(where: { $0.id == hovered }) {
                     label(item.pile).position(x: item.spot.x, y: max(30, item.spot.y - item.spot.radius * 0.75 - 28))
                         .allowsHitTesting(false)
+                        .transition(reduceMotion ? .opacity : .offset(y: 8).combined(with: .opacity))
+                        .id(item.id)
                 }
+                FallingLeaves(isPaused: hovered != nil, count: 4)
                 if let rake {
                     Rake().frame(width: 120, height: height).position(x: rake, y: height / 2).allowsHitTesting(false)
                 }
@@ -54,13 +58,16 @@ struct GardenField<Header: View>: View {
                     .padding(14)
             }
             .animation(.easeIn(duration: 0.6), value: piles)
+            .animation(.paper, value: hovered)
             .onChange(of: sweeps) { sweep(across: width) }
         }
     }
 
     private func pileButton(_ pile: GardenPile, radius: Double) -> some View {
         Button { toggle(pile.id) } label: {
-            LeafPile(seed: pile.title, radius: radius)
+            LeafPile(seed: pile.title, radius: radius, rustle: hovered == pile.id && !reduceMotion ? 1 : 0)
+                // Leaves overshoot and settle, which reads as a rustle.
+                .animation(.spring(response: 0.35, dampingFraction: 0.4), value: hovered == pile.id)
                 .offset(y: pile.state == .all ? -7 : hovered == pile.id ? -3 : 0)
                 .shadow(color: .black.opacity(pile.state == .all ? 0.3 : 0), radius: 8, y: 6)
                 .overlay(alignment: .topTrailing) {
@@ -73,8 +80,8 @@ struct GardenField<Header: View>: View {
                 .contentShape(Ellipse())
         }
         .buttonStyle(.plain)
-        .animation(.snappy, value: pile.state)
-        .animation(.snappy, value: hovered)
+        .animation(.paper, value: pile.state)
+        .animation(.paper, value: hovered)
         .onHover { inside in
             if inside { hovered = pile.id } else if hovered == pile.id { hovered = nil }
         }
@@ -134,9 +141,16 @@ private struct FlyAway: ViewModifier {
 }
 
 /// A mound of cut-paper maple leaves, the same arrangement for the same seed.
-private struct LeafPile: View {
+private struct LeafPile: View, Animatable {
     let seed: String
     let radius: Double
+    /// 0 at rest; 1 when the pointer stirs the top leaves.
+    var rustle: Double
+
+    nonisolated var animatableData: Double {
+        get { rustle }
+        set { rustle = newValue }
+    }
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -158,7 +172,10 @@ private struct LeafPile: View {
                 // A dome: leaves near the middle sit higher.
                 layer.translateBy(x: center.x + cos(leaf.angle) * leaf.spread * radius * 0.85,
                                   y: center.y + sin(leaf.angle) * leaf.spread * radius * 0.32 - (1 - leaf.spread * leaf.spread) * radius * 0.42)
-                layer.rotate(by: .radians(leaf.turn))
+                // The top leaves lift and turn under the pointer; the bottom ones stay put.
+                let stir = rustle * max(0, 1 - leaf.spread * 1.6)
+                layer.translateBy(x: 0, y: -stir * radius * 0.12)
+                layer.rotate(by: .radians(leaf.turn + stir * (leaf.size - 0.5) * 1.4))
                 let length = min(28, max(12, radius * (0.3 + leaf.size * 0.18)))
                 let color = leaf.tone < 0.45 ? palette.leaf : leaf.tone < 0.8 ? palette.leafDark : palette.leafPale
                 ZenGarden.cut(ZenGarden.mapleLeaf(size: length), color, lift: 1.5, in: layer, palette)
