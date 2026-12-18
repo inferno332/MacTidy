@@ -21,7 +21,7 @@ struct UpdateAllSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Update \(count) with Homebrew?").font(.headline)
             if openApps.isEmpty {
-                Text("Apps that need an administrator password will report an error and be skipped.")
+                Text("Apps that need an administrator password will ask for it in a macOS dialog.")
                     .foregroundStyle(.secondary)
             } else {
                 Text("These apps are open. Updating asks them to quit, then opens them again. Apps you leave unchecked are not updated.")
