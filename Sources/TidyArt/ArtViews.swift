@@ -53,7 +53,7 @@ struct RolyCanvas: View {
     var body: some View {
         Canvas { context, size in
             Pen.render(in: context, size: size, canvas: Roly.canvas, shadow: ArtShadow.opacity(scheme), cut: scheme == .dark ? Ink.cut : nil) { pen in
-                Roly.draw(pose, t: t, hop: hop, in: pen)
+                Roly.draw(pose, t: t, hop: hop, in: pen.moved(CGAffineTransform(translationX: Roly.inset.width, y: Roly.inset.height)))
             }
         }
     }
