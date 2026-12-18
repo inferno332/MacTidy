@@ -1,42 +1,122 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "Program is missing" : {
+    "Done. %@ went to the Trash." : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chương trình không còn"
+            "value" : "Xong. %@ đã vào Thùng rác."
           }
         }
       }
     },
-    "Up to date" : {
+    "All tidy. Nothing to clean up." : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đã mới nhất"
+            "value" : "Gọn gàng rồi. Không còn gì để dọn."
           }
         }
       }
     },
-    "Not run yet" : {
+    "Clutter gathers where no one looks." : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chưa chạy lần nào"
+            "value" : "Rác tích tụ ở những chỗ không ai để ý."
           }
         }
       }
     },
-    "can be cleaned up. Click a pile to select it.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "có thể dọn. Bấm vào một đống lá để chọn."
+    "can be cleaned up. Pick whole groups here, or single items below." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "có thể dọn. Chọn cả nhóm ở đây, hoặc từng mục bên dưới."
+          }
+        }
+      }
+    },
+    "Find Clutter" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tìm rác"
+          }
+        }
+      }
+    },
+    "Taking a look around…" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang xem qua máy…"
+          }
+        }
+      }
+    },
+    "Your Mac needs attention." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máy Mac của bạn cần được chú ý."
+          }
+        }
+      }
+    },
+    "Your Mac is in good shape." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máy Mac của bạn đang ổn."
+          }
+        }
+      }
+    },
+    "One thing could use a look." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Có một việc nên xem qua."
+          }
+        }
+      }
+    },
+    "%lld things could use a look." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Có %lld việc nên xem qua."
+          }
+        }
+      }
+    },
+    "Reading storage, memory, heat and battery." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang đọc ổ đĩa, bộ nhớ, nhiệt độ và pin."
+          }
+        }
+      }
+    },
+    "Storage, memory, heat and battery are all fine right now." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ổ đĩa, bộ nhớ, nhiệt độ và pin hiện đều ổn."
           }
         }
       }
@@ -67,36 +147,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chưa chọn"
-          }
-        }
-      }
-    },
-    "Leaves gather where no one looks.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lá rụng gom lại ở những nơi không ai nhìn tới."
-          }
-        }
-      }
-    },
-    "The garden is swept. Nothing to clean up.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vườn đã quét sạch. Không có gì để dọn."
-          }
-        }
-      }
-    },
-    "Swept. %@ of leaves are in the Trash.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Đã quét. %@ lá rụng đã nằm trong Thùng rác."
           }
         }
       }

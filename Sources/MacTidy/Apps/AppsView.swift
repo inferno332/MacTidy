@@ -17,7 +17,6 @@ struct AppsView: View {
             if let result = model.result { RemovalSummary(result: result, dismiss: model.dismissResult).padding(20) }
             if let command = HomebrewRecord.uninstallCommand(model.staleCasks) { HomebrewNotice(command: command).padding([.horizontal, .bottom], 20) }
             if let message = model.message { ErrorBanner(message: message).padding(20) }
-            if !model.apps.isEmpty { VegetableBed(model: model) }
             HSplitView {
                 List(selection: $model.selectedIDs) {
                     rows(filter == .unused ? apps.filter { usage($0) == .unused } : apps)

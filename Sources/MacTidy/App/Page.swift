@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
+import TidyArt
 
 enum Page: String, CaseIterable, Identifiable {
     case status, clean, apps, disk, history, processes, startup, updates, maintenance, tools
@@ -47,24 +48,37 @@ enum Page: String, CaseIterable, Identifiable {
         }
     }
 
-    /// The fill behind the sidebar symbol, as in System Settings: strong system colors,
-    /// each page its own, so the sidebar can be read by color.
-    /// The page's tile, in the garden's paper: warm leaf colors for the pages that
-    /// free space, cool moss, water and stone for the ones that look after the system.
+    /// The page's tile in the sidebar, from the illustration palette: warm for the pages that
+    /// free space, cool for the ones that look after the system.
     var tileColor: Color {
-        let (r, g, b): (Double, Double, Double) = switch self {
-        case .status: (0.36, 0.50, 0.28)
-        case .clean: (0.78, 0.24, 0.16)
-        case .apps: (0.86, 0.46, 0.16)
-        case .disk: (0.76, 0.56, 0.22)
-        case .history: (0.48, 0.33, 0.24)
-        case .processes: (0.16, 0.45, 0.47)
-        case .startup: (0.30, 0.46, 0.30)
-        case .updates: (0.22, 0.36, 0.52)
-        case .maintenance: (0.42, 0.43, 0.44)
-        case .tools: (0.28, 0.40, 0.40)
+        let hex: UInt32 = switch self {
+        case .status: 0x4C5BD4
+        case .clean: 0xE0533A
+        case .apps: 0xE29A1E
+        case .disk: 0xB9864C
+        case .history: 0x9C6B48
+        case .processes: 0x2E9C78
+        case .startup: 0x5C67C9
+        case .updates: 0x3E7FB8
+        case .maintenance: 0x6F7891
+        case .tools: 0x4E556B
         }
-        return Color(red: r, green: g, blue: b)
+        return Color(red: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
+    }
+
+    /// The object that stands for the page in its start and empty states.
+    var artObject: ArtObject {
+        switch self {
+        case .status, .clean: .dustBall
+        case .apps: .box
+        case .disk: .drawer
+        case .history: .ledger
+        case .processes: .windUpKey
+        case .startup: .alarmClock
+        case .updates: .parcel
+        case .maintenance: .oilCan
+        case .tools: .toolbox
+        }
     }
 
     var color: Color {
@@ -78,18 +92,19 @@ enum Page: String, CaseIterable, Identifiable {
     }
 }
 
-/// A cream symbol on a small tile of colored card, cut like the garden's paper.
+/// A cream symbol on a small inked tile, drawn in the illustrations' line: an ink edge and a hard shadow.
 struct PageIcon: View {
     let page: Page
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 5.5, style: .continuous)
         Image(systemName: page.symbol)
-            .font(.system(size: 11, weight: .semibold))
-            .foregroundStyle(Color(red: 0.99, green: 0.96, blue: 0.90))
+            .font(.system(size: 11, weight: .bold))
+            .foregroundStyle(Ink.card)
             .frame(width: 20, height: 20)
-            .background(page.tileColor, in: .rect(cornerRadius: 5, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(.black.opacity(0.25), lineWidth: 0.5))
-            .shadow(color: .black.opacity(0.25), radius: 0.8, y: 0.8)
+            .background(page.tileColor, in: shape)
+            .overlay(shape.strokeBorder(Ink.ink, lineWidth: 1.2))
+            .background(shape.fill(Ink.ink.opacity(0.85)).offset(x: 1, y: 1.3))
             .accessibilityHidden(true)
     }
 }

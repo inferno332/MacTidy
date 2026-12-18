@@ -11,7 +11,6 @@ struct ProcessesView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            KoiPond(groups: model.groups)
             AppUsageList(model: model, search: search, startup: startup, isGrouped: isGrouped)
                 .padding(.horizontal, 16)
         }

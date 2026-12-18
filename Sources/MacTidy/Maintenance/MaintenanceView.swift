@@ -8,7 +8,6 @@ struct MaintenanceView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Bonsai(lastRun: model.lastRun)
             if let result = model.finds.result {
                 RemovalSummary(result: result, dismiss: model.finds.dismissResult).padding([.horizontal, .top], 20)
             }

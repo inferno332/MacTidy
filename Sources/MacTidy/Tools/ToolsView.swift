@@ -7,7 +7,6 @@ struct ToolsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Workbench()
             columns
         }
         .navigationSubtitle(model.awake.isOn ? model.awake.status : String(localized: "Quick utilities"))
