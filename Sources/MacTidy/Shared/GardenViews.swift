@@ -45,30 +45,3 @@ extension GardenStart where Note == EmptyView {
         self.init(disorder: disorder, verse: verse, detail: detail, actions: actions, note: { EmptyView() })
     }
 }
-
-/// The top of a page with results: the number, a line about it, and the garden beside them.
-struct GardenHeader<Actions: View>: View {
-    let disorder: Double
-    let title: String
-    let message: String
-    @ViewBuilder let actions: Actions
-
-    var body: some View {
-        HStack(alignment: .center, spacing: 20) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(title).figure(title, size: .largeTitle).lineLimit(1)
-                Text(message).fontDesign(.serif).foregroundStyle(.secondary).lineLimit(2)
-                HStack(spacing: 8) { actions }.padding(.top, 4)
-            }
-            Spacer(minLength: 0)
-            ZenGarden(disorder: disorder, stones: [
-                .init(x: 0.66, y: 0.5, size: 0.2),
-                .init(x: 0.8, y: 0.76, size: 0.09),
-                .init(x: 0.18, y: 0.3, size: 0.11),
-            ], showsMaple: false)
-            .frame(width: 320, height: 104)
-            .clipShape(.rect(cornerRadius: 14, style: .continuous))
-            .animation(.easeInOut(duration: 1.2), value: disorder)
-        }
-    }
-}

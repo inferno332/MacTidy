@@ -1,6 +1,46 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "can be cleaned up. Click a pile to select it.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "có thể dọn. Bấm vào một đống lá để chọn."
+          }
+        }
+      }
+    },
+    "Selected": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã chọn"
+          }
+        }
+      }
+    },
+    "Partly selected": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã chọn một phần"
+          }
+        }
+      }
+    },
+    "Not selected": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa chọn"
+          }
+        }
+      }
+    },
     "Leaves gather where no one looks.": {
       "localizations": {
         "vi": {
@@ -4597,16 +4637,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Video, file nén, ảnh và mô hình AI của bạn trên 200 MB. Không tạo lại được."
-          }
-        }
-      }
-    },
-    "can be cleaned up. Nothing is selected for you.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "có thể dọn. Chưa có gì được chọn sẵn."
           }
         }
       }

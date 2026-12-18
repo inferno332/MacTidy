@@ -11,6 +11,10 @@ struct CleanView: View {
     @State private var focusedID: CleanItem.ID?
     @State private var previewed: URL?
     @FocusState private var isListFocused: Bool
+    /// Counts finished moves; each one sweeps the garden.
+    @State private var sweeps = 0
+    /// Keeps the garden on screen while the rake sweeps, even when nothing is left.
+    @State private var isSweeping = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -22,7 +26,7 @@ struct CleanView: View {
             if let skipped = model.skipped { SkippedNotice(title: skipped.title, undo: model.undoSkip).padding([.horizontal, .top], 20) }
             if model.isScanning && !model.hasResults {
                 PageProgress(message: model.phase, cancel: model.cancel)
-            } else if !model.hasResults {
+            } else if !model.hasResults && !isSweeping {
                 GardenStart(disorder: model.hasScanned ? 0 : 0.6, verse: startVerse,
                             detail: model.hasScanned ? nil : String(localized: "Caches, build folders, installer files, data from removed apps and old AI sessions. Scanning only looks. Nothing moves to the Trash until you select it.")) {
                     Button(model.hasScanned ? "Scan Again" : "Scan Mac", action: model.scan).startAction()
@@ -30,16 +34,15 @@ struct CleanView: View {
                     MovedSoFar()
                 }
             } else {
-                GardenHeader(disorder: Zen.disorder(for: model.totalSize), title: bytes(model.totalSize),
-                             message: String(localized: "can be cleaned up. Nothing is selected for you.")) {
-                    Menu("Select") {
-                        Button("Recommended") { model.select(CleanCategory.allCases.filter(\.isRebuildable), matching: filter) }
-                        Button("All Shown", action: selectShown)
-                        Button("None") { model.selection = [] }
+                GardenField(piles: piles, disorder: Zen.disorder(for: model.totalSize), sweeps: sweeps, toggle: togglePile) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(bytes(model.totalSize)).figure(bytes(model.totalSize), size: .largeTitle)
+                        Text("can be cleaned up. Click a pile to select it.").fontDesign(.serif).foregroundStyle(.secondary)
+                        selectMenu.padding(.top, 4)
                     }
-                    .fixedSize()
-                    .help("Recommended selects only caches that apps and tools create again")
                 }
+                .frame(height: 250)
+                .clipShape(.rect(cornerRadius: 14, style: .continuous))
                 .padding([.horizontal, .top], 20)
                 if model.isScanning {
                     HStack(spacing: 8) {
@@ -67,6 +70,15 @@ struct CleanView: View {
             }
         }
         .navigationSubtitle(subtitle)
+        .onChange(of: model.isMoving) { wasMoving, isMoving in
+            if isMoving { isSweeping = true; return }
+            guard wasMoving else { return }
+            if model.result?.moved.isEmpty == false { sweeps += 1 }
+            Task {
+                try? await Task.sleep(for: .seconds(1.7))
+                isSweeping = false
+            }
+        }
         .onAppear {
             model.checkMole()
             model.checkOpenApps()
@@ -132,6 +144,36 @@ struct CleanView: View {
         }
         return model.hasScanned ? String(localized: "The garden is swept. Nothing to clean up.")
             : String(localized: "Leaves gather where no one looks.")
+    }
+
+    private var selectMenu: some View {
+        Menu("Select") {
+            Button("Recommended") { model.select(CleanCategory.allCases.filter(\.isRebuildable), matching: filter) }
+            Button("All Shown", action: selectShown)
+            Button("None") { model.selection = [] }
+        }
+        .fixedSize()
+        .help("Recommended selects only caches that apps and tools create again")
+    }
+
+    /// One pile per group shown, with what can be selected in it.
+    private var piles: [GardenPile] {
+        CleanCategory.allCases.compactMap { category in
+            let shown = filter.apply(to: model.items[category] ?? [])
+            guard !shown.isEmpty else { return nil }
+            return GardenPile(id: "\(category)", title: category.title, size: shown.reduce(0) { $0 + $1.size },
+                              state: GroupSelection(of: selectable(in: category), in: model.selection))
+        }
+    }
+
+    /// Items of a group that are shown and not held by an open app.
+    private func selectable(in category: CleanCategory) -> [CleanItem.ID] {
+        filter.apply(to: model.items[category] ?? []).filter { model.openApps.owner(of: $0) == nil }.map(\.id)
+    }
+
+    private func togglePile(_ id: GardenPile.ID) {
+        guard let category = CleanCategory.allCases.first(where: { "\($0)" == id }) else { return }
+        model.selection = GroupSelection.toggling(selectable(in: category), in: model.selection)
     }
 
     private func selectShown() { model.select(CleanCategory.allCases, matching: filter) }
