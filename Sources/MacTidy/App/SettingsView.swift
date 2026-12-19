@@ -45,6 +45,7 @@ private struct GeneralSettings: View {
                     : String(localized: "Turn on the menu bar item to hide the Dock icon.")))
             }
             MenuBarSettings().disabled(!showMenuBar)
+            UpdateSettings()
             Section {
                 Picker("Temperature", selection: $usesFahrenheit) {
                     Text(verbatim: "°C").tag(false)

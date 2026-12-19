@@ -96,6 +96,8 @@ If you prefer the terminal, this removes the quarantine flag from the copy you i
 xattr -dr com.apple.quarantine /Applications/MacTidy.app
 ```
 
+From 0.1.2 on, MacTidy updates itself. It checks GitHub once a day and asks before installing, unless you turn on automatic installs. You can change this or check now under Settings > General > Updates, or with MacTidy > Check for Updates. Copies of 0.1.0 and 0.1.1 have to be replaced by hand once.
+
 Some caches live in folders that macOS protects. To let MacTidy see them, add it under System Settings > Privacy & Security > Full Disk Access. Everything else works without that permission.
 
 ## Build from source
@@ -138,17 +140,32 @@ SIGN_IDENTITY="My Certificate" scripts/build-app.sh
 
 ## Make a release
 
+MacTidy updates itself with [Sparkle](https://sparkle-project.org). Each release needs a higher version and build number, a zip signed with the update key, and a new `appcast.xml` on `main`.
+
+1. Raise `version` and `build` at the top of `scripts/build-app.sh`. Sparkle compares the build number, so it must go up every time.
+2. Build and pack the release. An optional HTML file becomes the release notes in the update window.
+
+   ```bash
+   scripts/package.sh
+   ```
+
+   This writes `MacTidy-<version>.dmg`, `MacTidy-<version>.zip` and `MacTidy-<version>.sha256` to `dist/`, and rewrites `appcast.xml`. The script signs the zip with the private key that Sparkle's `generate_keys` stored in your login Keychain.
+
+3. Publish the files, so the download link in the appcast works:
+
+   ```bash
+   gh release create v0.1.2 dist/MacTidy-0.1.2.dmg dist/MacTidy-0.1.2.zip dist/MacTidy-0.1.2.sha256 --title "MacTidy 0.1.2" --generate-notes
+   ```
+
+4. Commit `appcast.xml` and merge it into `main`. Installed copies find the update on their next check.
+
+The public half of the key is `SUPublicEDKey` in `scripts/build-app.sh`. If the private key is lost, installed copies cannot verify new updates, so keep a backup:
+
 ```bash
-scripts/package.sh
+.build/artifacts/sparkle/Sparkle/bin/generate_keys -x sparkle-private-key.txt
 ```
 
-This builds the app and writes three files to `dist/`: `MacTidy-<version>.dmg`, `MacTidy-<version>.zip` and `MacTidy-<version>.sha256`. The version comes from `CFBundleShortVersionString` in `scripts/build-app.sh`.
-
-To publish them with the GitHub CLI:
-
-```bash
-gh release create v0.1.0 dist/MacTidy-0.1.0.dmg dist/MacTidy-0.1.0.zip dist/MacTidy-0.1.0.sha256 --title "MacTidy 0.1.0" --generate-notes
-```
+Store that file somewhere safe and never commit it.
 
 ## Project layout
 

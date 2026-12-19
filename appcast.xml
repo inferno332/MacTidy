@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+  <channel>
+    <title>MacTidy</title>
+    <item>
+      <title>MacTidy 0.1.2</title>
+      <pubDate>Sat, 19 Dec 2026 06:53:14 +0000</pubDate>
+      <sparkle:version>3</sparkle:version>
+      <sparkle:shortVersionString>0.1.2</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <sparkle:fullReleaseNotesLink>https://github.com/inferno332/MacTidy/releases</sparkle:fullReleaseNotesLink>
+      <description><![CDATA[<p><a href="https://github.com/inferno332/MacTidy/releases/tag/v0.1.2">See what is new in MacTidy 0.1.2</a></p>]]></description>
+      <enclosure url="https://github.com/inferno332/MacTidy/releases/download/v0.1.2/MacTidy-0.1.2.zip" type="application/octet-stream" sparkle:edSignature="VcqvIsPYx8BYvIJb6YP9CCC42ezhhv0LOtXYpDb4VZnpjXmsicqzZkrHWYxfMVs/QVkzEXqnRYfMzxCNOFaaDA==" length="4514769"/>
+    </item>
+  </channel>
+</rss>
