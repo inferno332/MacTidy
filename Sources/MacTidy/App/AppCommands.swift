@@ -13,6 +13,8 @@ struct AppCommands: Commands {
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {
             Button("About MacTidy", action: showAbout)
+            Button("Check for Updates…", action: Updater.shared.checkForUpdates)
+                .disabled(!Updater.shared.canCheck)
         }
         CommandGroup(replacing: .help) {
             Button("System Report") { openWindow(id: SystemReportView.windowID) }

@@ -3,16 +3,26 @@
 # Builds dist/MacTidy.app, signed ad hoc for local use.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# Raise both for each release. Sparkle compares the build number.
+version="0.1.2"
+build="3"
 strings="$PWD/.build/strings"
 mkdir -p "$strings"
 swift build -c release -Xswiftc -emit-localized-strings -Xswiftc -emit-localized-strings-path -Xswiftc "$strings"
 python3 scripts/check-strings.py "$strings"
 app="dist/MacTidy.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-cp "$(swift build -c release --show-bin-path)/MacTidy" "$app/Contents/MacOS/MacTidy"
+bin="$(swift build -c release --show-bin-path)"
+cp "$bin/MacTidy" "$app/Contents/MacOS/MacTidy"
+# Sparkle updates the app itself. The binary looks for it in Contents/Frameworks.
+mkdir -p "$app/Contents/Frameworks"
+rm -rf "$app/Contents/Frameworks/Sparkle.framework"
+ditto "$bin/Sparkle.framework" "$app/Contents/Frameworks/Sparkle.framework"
+cp .build/artifacts/sparkle/Sparkle/LICENSE "$app/Contents/Resources/Sparkle-LICENSE"
+install_name_tool -add_rpath "@executable_path/../Frameworks" "$app/Contents/MacOS/MacTidy"
 cp LICENSE NOTICE.md Resources/AppIcon.icns "$app/Contents/Resources/"
 xcrun xcstringstool compile --output-directory "$app/Contents/Resources" Localization/Localizable.xcstrings
-cat > "$app/Contents/Info.plist" <<'P'
+cat > "$app/Contents/Info.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
@@ -23,10 +33,12 @@ cat > "$app/Contents/Info.plist" <<'P'
 <key>CFBundleIconFile</key><string>AppIcon</string>
 <key>CFBundleName</key><string>MacTidy</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.1.1</string>
-<key>CFBundleVersion</key><string>2</string>
+<key>CFBundleShortVersionString</key><string>$version</string>
+<key>CFBundleVersion</key><string>$build</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSHighResolutionCapable</key><true/>
+<key>SUFeedURL</key><string>https://raw.githubusercontent.com/inferno332/MacTidy/main/appcast.xml</string>
+<key>SUPublicEDKey</key><string>ItSWHaXi9ohSrBiRJVK/mC6ADYRNI9lykON5tY9xoSg=</string>
 </dict></plist>
 P
 # macOS ties folder permissions to the signature. An ad-hoc signature changes with every build,
@@ -36,5 +48,10 @@ if ! security find-identity -p codesigning | grep -qF "\"$identity\""; then
   echo "No certificate \"$identity\": signing ad hoc, macOS will ask for permissions again."
   identity="-"
 fi
+# Sparkle's helpers are signed inside out, before the framework and the app.
+sparkle="$app/Contents/Frameworks/Sparkle.framework/Versions/B"
+for part in XPCServices/Installer.xpc XPCServices/Downloader.xpc Autoupdate Updater.app ""; do
+  codesign --force --sign "$identity" --preserve-metadata=entitlements "$sparkle/$part"
+done
 codesign --force --sign "$identity" "$app"
 echo "Built $app"

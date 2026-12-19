@@ -5,7 +5,10 @@ import SwiftUI
 struct MacTidyApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
 
-    init() { Notifier.shared.install() }
+    init() {
+        Notifier.shared.install()
+        _ = Updater.shared
+    }
 
     var body: some Scene {
         Window("MacTidy", id: "main") {
