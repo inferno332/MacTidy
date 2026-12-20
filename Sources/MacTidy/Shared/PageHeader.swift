@@ -76,9 +76,22 @@ extension StartPanel where Note == EmptyView {
     }
 }
 
+private struct LedgerActionButtonStyle: ButtonStyle {
+    @Environment(\.colorScheme) private var scheme
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 13, weight: .bold))
+            .foregroundStyle(Surface.page(scheme))
+            .padding(.horizontal, 18)
+            .padding(.vertical, 9)
+            .background(Surface.ink(scheme).opacity(configuration.isPressed ? 0.78 : 1.0))
+    }
+}
+
 extension View {
-    /// The main button of a start page: highlighted, and Return presses it.
-    func startAction() -> some View { buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction) }
+    /// The main button of a start page: sharp flat Editorial Ledger ink block, and Return presses it.
+    func startAction() -> some View { buttonStyle(LedgerActionButtonStyle()).keyboardShortcut(.defaultAction) }
 }
 
 /// What a page shows while it works: Roly at work with the real step underneath.

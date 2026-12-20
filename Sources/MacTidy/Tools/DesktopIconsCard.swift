@@ -10,7 +10,7 @@ struct DesktopIconsCard: View {
     var body: some View {
         ToolCard(title: String(localized: "Desktop Icons"), note: model.hidesDesktop ? String(localized: "Hidden. The files are still in your Desktop folder.") : String(localized: "Hide them while you share your screen."),
                  symbol: "menubar.dock.rectangle", color: .softViolet) {
-            Button(model.hidesDesktop ? "Show…" : "Hide…") { isAsking = true }
+            Button(model.hidesDesktop ? "Show…" : "Hide…") { isAsking = true }.ledgerButton()
         }
         .confirmationDialog(model.hidesDesktop ? "Show desktop icons again?" : "Hide desktop icons?", isPresented: $isAsking) {
             Button(model.hidesDesktop ? "Show" : "Hide") { Task { await model.setDesktopHidden(!model.hidesDesktop) } }

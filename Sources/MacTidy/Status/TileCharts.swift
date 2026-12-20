@@ -8,14 +8,26 @@ struct CoreBars: View {
     var height: CGFloat = 34
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: 4) {
-            // Fast cores first, as the two kinds have their own shade.
-            ForEach(Array((cores.filter { !$0.isEfficiency } + cores.filter(\.isEfficiency)).enumerated()), id: \.offset) { _, core in
-                RoundedRectangle(cornerRadius: 2)
-                    .fill(Color.softBlue.opacity(core.isEfficiency ? 0.45 : 1))
-                    .frame(height: max(height * core.load / 100, 3))
-                    .frame(maxWidth: .infinity)
-                    .help(name(of: core, hasKinds: cores.contains(where: \.isEfficiency)))
+        let ordered = cores.filter { !$0.isEfficiency } + cores.filter(\.isEfficiency)
+        let hasKinds = cores.contains(where: \.isEfficiency)
+        HStack(alignment: .bottom, spacing: 3) {
+            // Stepped pixel LED columns: performance cores full cobalt, efficiency softer.
+            ForEach(Array(ordered.enumerated()), id: \.offset) { _, core in
+                let maxSegments = 7
+                let lit = max(1, Int((core.load / 100.0 * Double(maxSegments)).rounded()))
+                VStack(spacing: 1.5) {
+                    ForEach(0..<maxSegments, id: \.self) { row in
+                        let fromBottom = maxSegments - 1 - row
+                        let isOn = fromBottom < lit
+                        Rectangle()
+                            .fill(isOn
+                                  ? Color.softBlue.opacity(core.isEfficiency ? 0.55 : 0.95)
+                                  : Color.primary.opacity(0.08))
+                            .frame(height: max(2.5, (height - CGFloat(maxSegments - 1) * 1.5) / CGFloat(maxSegments)))
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .help(name(of: core, hasKinds: hasKinds))
             }
         }
         .frame(maxHeight: .infinity, alignment: .bottom)
@@ -30,18 +42,51 @@ struct CoreBars: View {
     }
 }
 
+/// Stepped pixel progress bar with a subtle 1-bit Bayer dither checkerboard on the unfilled track.
 struct FillBar: View {
     /// From 0 to 1.
     let value: Double
     let color: Color
-    var height: CGFloat = 6
+    var height: CGFloat = 8
 
     var body: some View {
-        Capsule().fill(.primary.opacity(0.08))
-            .overlay(alignment: .leading) {
-                GeometryReader { Capsule().fill(color).frame(width: $0.size.width * min(max(value, 0), 1)) }
+        let clamped = min(max(value, 0), 1)
+        Canvas { context, size in
+            // Unfilled 1-bit checkerboard dither track
+            let dotSize: CGFloat = 2
+            let trackColor = Color.primary.opacity(0.11)
+            var x: CGFloat = 0
+            var col = 0
+            while x < size.width {
+                var y: CGFloat = 0
+                var row = 0
+                while y < size.height {
+                    if (row + col).isMultiple(of: 2) {
+                        context.fill(Path(CGRect(x: x, y: y, width: dotSize, height: dotSize)), with: .color(trackColor))
+                    }
+                    y += dotSize
+                    row += 1
+                }
+                x += dotSize
+                col += 1
             }
-            .frame(height: height)
-            .accessibilityHidden(true)
+
+            // Crisp stepped pixel fill blocks (4 pt block + 1.5 pt gap)
+            let fillW = size.width * clamped
+            let step: CGFloat = 5.5
+            var bx: CGFloat = 0
+            while bx < fillW {
+                let bw = min(4.0, fillW - bx)
+                if bw > 0.5 {
+                    context.fill(Path(CGRect(x: bx, y: 0, width: bw, height: size.height)), with: .color(color))
+                }
+                bx += step
+            }
+            // Crisp hairline frame
+            context.stroke(Path(CGRect(x: 0.5, y: 0.5, width: max(0, size.width - 1), height: max(0, size.height - 1))),
+                           with: .color(Color.primary.opacity(0.16)), lineWidth: 1)
+        }
+        .frame(height: height)
+        .accessibilityHidden(true)
     }
 }

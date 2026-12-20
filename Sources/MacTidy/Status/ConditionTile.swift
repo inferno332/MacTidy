@@ -36,9 +36,9 @@ struct ConditionTile: View {
             Text(footnote).font(.callout).foregroundStyle(.secondary)
         }
         .lineLimit(1).minimumScaleFactor(0.8)
-        .padding(12)
+        .padding(13)
         .frame(height: TileMetrics.height)
-        .cardBackground()
+        .cardBackground(accent: advice.isEmpty ? nil : Color(red: 0.83, green: 0.42, blue: 0.28))
     }
 
     private var headline: String {

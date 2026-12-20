@@ -25,36 +25,53 @@ struct StartupView: View {
         VStack(spacing: 0) {
             if let error = model.error { ErrorBanner(message: error).padding(20) }
             List {
-                Section("Run in the background at login") {
+                Section {
                     StartupGroupList(items: shown.filter(\.canToggle), model: model, pending: $pending)
+                } header: {
+                    LedgerSectionHeader(title: String(localized: "Run in the background at login"),
+                                        detail: "\(shown.filter(\.canToggle).count)")
+                        .padding(.top, 14).padding(.bottom, 4)
                 }
                 Section {
                     StartupGroupList(items: shown.filter { !$0.canToggle }, model: model, pending: $pending)
                 } header: {
-                    Text("System services and security software")
+                    LedgerSectionHeader(title: String(localized: "System services and security software"),
+                                        detail: "\(shown.filter { !$0.canToggle }.count)")
+                        .padding(.top, 18).padding(.bottom, 4)
                 } footer: {
                     Text("View only. System services need administrator rights. Security software is left to its vendor.")
                         .font(.callout).foregroundStyle(.secondary)
+                        .padding(.top, 4)
                 }
                 if !embedded.isEmpty {
                     Section {
                         ForEach(embedded) { EmbeddedItemRow(item: $0, runtime: model.embeddedRuntimes[$0.id]) }
                     } header: {
-                        Text("Built into apps")
+                        LedgerSectionHeader(title: String(localized: "Built into apps"),
+                                            detail: "\(embedded.count)")
+                            .padding(.top, 18).padding(.bottom, 4)
                     } footer: {
                         Text("View only. Turn these off in System Settings or in the settings of the app.")
                             .font(.callout).foregroundStyle(.secondary)
+                            .padding(.top, 4)
                     }
                 }
-                Section("Apps opened at login") {
+                Section {
                     LabeledContent {
                         Link("Open System Settings", destination: URL(
                             string: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension")!)
                     } label: {
                         Text("macOS does not let other apps read this list.").foregroundStyle(.secondary)
                     }
+                } header: {
+                    LedgerSectionHeader(title: String(localized: "Apps opened at login"))
+                        .padding(.top, 18).padding(.bottom, 4)
                 }
             }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .frame(maxWidth: 980)
+            .frame(maxWidth: .infinity)
             .disabled(model.changing != nil)
         }
         .searchable(text: $query, prompt: "Search startup items")

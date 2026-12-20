@@ -2,18 +2,17 @@
 import AppKit
 import SwiftUI
 
-/// Five quiet tones of equal weight for symbols, charts and the disk map. They tell things
-/// apart and never fill a page. Orange is not one of them: it means that something needs attention.
+/// Five quiet archival tones of equal weight for symbols, charts and the disk map.
+/// Calibrated to sit warmly on Editorial Ledger newsprint (#E8E1D3) and charcoal (#191816).
 extension Color {
-    static let softBlue = soft(light: (0.22, 0.45, 0.76), dark: (0.47, 0.67, 0.93))
-    static let softTeal = soft(light: (0.08, 0.50, 0.51), dark: (0.40, 0.76, 0.74))
-    static let softViolet = soft(light: (0.46, 0.37, 0.76), dark: (0.70, 0.62, 0.93))
-    static let softRose = soft(light: (0.77, 0.32, 0.44), dark: (0.92, 0.57, 0.66))
-    static let softGreen = soft(light: (0.21, 0.53, 0.29), dark: (0.52, 0.78, 0.54))
+    static let softBlue = soft(light: (0.24, 0.36, 0.56), dark: (0.50, 0.64, 0.84))
+    static let softTeal = soft(light: (0.16, 0.42, 0.39), dark: (0.45, 0.72, 0.66))
+    static let softViolet = soft(light: (0.44, 0.34, 0.54), dark: (0.68, 0.58, 0.78))
+    static let softRose = soft(light: (0.68, 0.28, 0.24), dark: (0.84, 0.46, 0.38))
+    static let softGreen = soft(light: (0.20, 0.43, 0.31), dark: (0.48, 0.72, 0.59))
 
-    /// MacTidy's accent: Roly's cobalt, for the main buttons, switches and progress.
-    /// Lighter in dark mode so it holds its contrast.
-    static let brand = soft(light: (0.192, 0.322, 0.855), dark: (0.56, 0.64, 1.0))
+    /// MacTidy's accent: warm terracotta ink tied directly to Roly's nose and the Ledger stamp.
+    static let brand = soft(light: (0.72, 0.26, 0.17), dark: (0.82, 0.40, 0.31))
 
     private typealias Parts = (red: Double, green: Double, blue: Double)
 

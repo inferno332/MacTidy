@@ -13,11 +13,38 @@ public struct RolyView: View {
     }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var scheme
 
     public var body: some View {
         let moves = animates && !reduceMotion
         Group {
-            if moves && pose.loops {
+            if let sprite = PixelArt.roly(pose, dark: scheme == .dark) {
+                if moves && pose == .rolling {
+                    TimelineView(.periodic(from: .now, by: 1.0 / 4.0)) { context in
+                        let step = Int(context.date.timeIntervalSinceReferenceDate * 4.0) % 4
+                        PixelSprite(image: sprite, rotationQuarterTurns: step)
+                    }
+                } else if moves && (pose == .working || pose == .cleaning) {
+                    TimelineView(.periodic(from: .now, by: 1.0 / 6.0)) { context in
+                        let bob: CGFloat = Int(context.date.timeIntervalSinceReferenceDate * 6.0).isMultiple(of: 2) ? 0 : 1
+                        PixelSprite(image: sprite)
+                            .offset(x: pose == .cleaning ? bob : 0, y: pose == .working ? -bob : 0)
+                    }
+                } else if moves {
+                    PixelSprite(image: sprite)
+                        .keyframeAnimator(initialValue: CGFloat(0), trigger: pose) { content, hop in
+                            content.offset(y: -hop)
+                        } keyframes: { _ in
+                            KeyframeTrack {
+                                CubicKeyframe(7 * 0.6, duration: 0.14)
+                                CubicKeyframe(-1.5 * 0.6, duration: 0.14)
+                                SpringKeyframe(0, duration: 0.2, spring: .snappy)
+                            }
+                        }
+                } else {
+                    PixelSprite(image: sprite)
+                }
+            } else if moves && pose.loops {
                 TimelineView(.animation(minimumInterval: 1 / 30)) { context in
                     RolyCanvas(pose: pose, t: context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 600), hop: 0)
                 }
@@ -68,9 +95,15 @@ public struct ArtObjectView: View {
     @Environment(\.colorScheme) private var scheme
 
     public var body: some View {
-        Canvas { context, size in
-            Pen.render(in: context, size: size, canvas: Objects.canvas, shadow: ArtShadow.opacity(scheme), cut: scheme == .dark ? Ink.cut : nil) { pen in
-                Objects.draw(object, t: 0.3, in: pen)
+        Group {
+            if let spot = PixelArt.spot(object) {
+                PixelSprite(image: spot, shadow: scheme == .dark ? nil : PixelArt.spotShadow(object))
+            } else {
+                Canvas { context, size in
+                    Pen.render(in: context, size: size, canvas: Objects.canvas, shadow: ArtShadow.opacity(scheme), cut: scheme == .dark ? Ink.cut : nil) { pen in
+                        Objects.draw(object, t: 0.3, in: pen)
+                    }
+                }
             }
         }
         .aspectRatio(1, contentMode: .fit)

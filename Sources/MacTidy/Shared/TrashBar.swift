@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
+import TidyArt
 
 /// The bottom bar of every page that removes files. Nothing moves until the
 /// user confirms the count and size shown here.
@@ -18,23 +19,46 @@ struct TrashBar: View {
     var review: (() -> Void)?
     let action: () async -> Void
     @State private var isConfirming = false
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        HStack {
+        let ink = Surface.ink(scheme)
+        let warn = Surface.warn(scheme)
+        let warnFg = Surface.warnText(scheme)
+
+        HStack(spacing: 12) {
+            if count > 0 {
+                RolyView(.cleaning, animates: isWorking)
+                    .frame(width: 44, height: 32)
+            }
             Text(count == 0 ? "Nothing selected" : "\(count) items selected, \(bytes(size))")
+                .font(.system(size: 12.5, weight: .semibold, design: .monospaced))
                 .monospacedDigit()
-                .foregroundStyle(count == 0 ? .secondary : .primary)
+                .foregroundStyle(count == 0 ? Surface.muted(scheme) : ink)
             Spacer()
             if isWorking { ProgressView().controlSize(.small) }
-            if let review { Button("Review…", action: review).disabled(count == 0) }
-            Button("Move to Trash…", systemImage: "trash") { isConfirming = true }
-                .buttonStyle(.borderedProminent)
-                .help("Review, then move the selected items to the Trash (⌘⌫)")
-                .disabled(count == 0 || isWorking)
+            if let review { Button("Review…", action: review).ledgerButton().disabled(count == 0) }
+            Button { isConfirming = true } label: {
+                Label("Move to Trash…", systemImage: "trash")
+                    .font(.system(size: 12.5, weight: .bold))
+                    .foregroundStyle(count == 0 ? Surface.muted(scheme) : warnFg)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 7)
+                    .background(count == 0 ? Surface.card(scheme) : warn)
+                    .overlay {
+                        if count == 0 {
+                            Rectangle().strokeBorder(Surface.edge(scheme), lineWidth: 1)
+                        }
+                    }
+            }
+            .buttonStyle(.plain)
+            .help("Review, then move the selected items to the Trash (⌘⌫)")
+            .disabled(count == 0 || isWorking)
         }
         .padding(.horizontal, 20)
-        .padding(.vertical, 12)
-        .background(.bar)
+        .padding(.vertical, 11)
+        .background(Surface.tabRail(scheme))
+        .overlay(alignment: .top) { Rectangle().fill(Surface.strongEdge(scheme)).frame(height: 1.5) }
         .focusedSceneValue(\.trash, PageCommand(title: String(localized: "Move to Trash…"), isEnabled: count > 0 && !isWorking) {
             isConfirming = true
         })

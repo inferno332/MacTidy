@@ -18,7 +18,7 @@ struct MaintenanceFindsSection: View {
                 }
                 Spacer()
                 if model.isScanning { ProgressView().controlSize(.small) }
-                Button("Look") { Task { await model.scan() } }.disabled(model.isScanning || model.isWorking)
+                Button("Look") { Task { await model.scan() } }.ledgerButton().disabled(model.isScanning || model.isWorking)
             }
             .padding(.vertical, 4)
             if model.foundNothing { Text("Nothing found").foregroundStyle(.secondary) }

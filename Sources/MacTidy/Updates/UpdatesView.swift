@@ -40,13 +40,21 @@ struct UpdatesView: View {
 
     private var list: some View {
         VStack(spacing: 0) {
-            if let problem = model.problem { ErrorBanner(message: problem).padding([.horizontal, .top], 20) }
+            if let problem = model.problem {
+                ErrorBanner(message: problem)
+                    .frame(maxWidth: 960)
+                    .padding([.horizontal, .top], 20)
+            }
             List {
                 section(String(localized: "Apps"), model.visible.filter { !$0.isCommandLine })
                 section(String(localized: "Command line tools"), model.visible.filter(\.isCommandLine))
                 if !model.hidden.isEmpty { hiddenSection }
                 CoverageSections(upToDate: model.upToDate, withoutSource: model.withoutSource)
             }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .frame(maxWidth: 980)
+            .frame(maxWidth: .infinity)
         }
         // The page title already says how many there are, so the actions sit in the toolbar.
         .toolbar {
@@ -85,13 +93,18 @@ struct UpdatesView: View {
 
     @ViewBuilder private func section(_ title: String, _ updates: [AppUpdate]) -> some View {
         if !updates.isEmpty {
-            Section(title) {
+            Section {
                 ForEach(updates) { update in
                     UpdateRow(update: update, progress: model.progress[update.id], isBusy: model.isBusy,
                               skipVersion: { model.skipVersion(update) }, ignoreApp: { model.ignoreApp(update) }) {
                         if model.isOpen(update) { quitting = update } else { Task { await model.apply(update) } }
                     }
+                    .listRowBackground(Color.clear)
                 }
+            } header: {
+                LedgerSectionHeader(title: title, detail: "\(updates.count)")
+                    .padding(.top, 14)
+                    .padding(.bottom, 4)
             }
         }
     }

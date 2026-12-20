@@ -12,9 +12,10 @@ struct SpeedTestCard: View {
                  symbol: "speedometer", color: .softGreen) {
             if model.isTestingSpeed {
                 ProgressView().controlSize(.small)
-                Button("Cancel", action: model.cancelSpeedTest)
+                Button("Cancel", action: model.cancelSpeedTest).ledgerButton()
             } else {
                 Button(model.speed == nil ? "Measure" : "Measure Again") { model.startSpeedTest(network: live.connection) }
+                    .ledgerButton()
             }
         } content: {
             if let record = model.speed {

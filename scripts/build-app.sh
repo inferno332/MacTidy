@@ -4,8 +4,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # Raise both for each release. Sparkle compares the build number.
-version="0.1.2"
-build="3"
+version="0.2.0"
+build="4"
 strings="$PWD/.build/strings"
 mkdir -p "$strings"
 swift build -c release -Xswiftc -emit-localized-strings -Xswiftc -emit-localized-strings-path -Xswiftc "$strings"
@@ -14,6 +14,8 @@ app="dist/MacTidy.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 bin="$(swift build -c release --show-bin-path)"
 cp "$bin/MacTidy" "$app/Contents/MacOS/MacTidy"
+rm -rf "$app/Contents/Resources/MacTidy_TidyArt.bundle"
+ditto "$bin/MacTidy_TidyArt.bundle" "$app/Contents/Resources/MacTidy_TidyArt.bundle"
 # Sparkle updates the app itself. The binary looks for it in Contents/Frameworks.
 mkdir -p "$app/Contents/Frameworks"
 rm -rf "$app/Contents/Frameworks/Sparkle.framework"

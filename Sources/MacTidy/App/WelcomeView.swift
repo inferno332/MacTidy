@@ -26,7 +26,9 @@ struct WelcomeView: View {
                         Button("Copy Command") {
                             Clipboard.copy(command)
                         }
+                        .ledgerButton()
                         Button("Check Again") { hasMole = MoleCLI.isInstalled }
+                            .ledgerButton()
                     }
                 }
                 WelcomeRow(symbol: "lock.open", color: .softGreen, title: "Full Disk Access (optional)", detail: accessDetail) {
@@ -36,7 +38,7 @@ struct WelcomeView: View {
                 }
             }
             Button("Continue") { dismiss() }
-                .buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
+                .startAction()
         }
         .padding(32)
         .frame(width: 520)

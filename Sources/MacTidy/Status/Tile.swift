@@ -28,21 +28,21 @@ struct Tile<Accessory: View, Chart: View>: View {
             .font(.callout)
             .frame(height: 20)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(number).figure(number, size: .system(size: 24))
-                Text(unit).font(.callout).foregroundStyle(.secondary)
+                Text(number).figure(number, size: .system(size: 27))
+                Text(unit).font(.callout.weight(.medium)).foregroundStyle(.secondary)
                 Spacer(minLength: 0)
                 accessory
             }
-            .padding(.top, 4)
+            .padding(.top, 5)
             Spacer(minLength: 4)
             chart.frame(height: 28, alignment: .bottom)
-            Text(footnote).font(.callout).foregroundStyle(.secondary).monospacedDigit()
+            Text(footnote).font(.caption).foregroundStyle(.secondary).monospacedDigit()
                 .minimumScaleFactor(0.8).padding(.top, 6)
         }
         .lineLimit(1)
-        .padding(12)
+        .padding(13)
         .frame(height: Self.height)
-        .cardBackground()
+        .cardBackground(accent: badge?.isWarning == true ? Color(red: 0.83, green: 0.42, blue: 0.28) : nil)
         .accessibilityElement(children: .combine)
     }
 }
@@ -62,14 +62,24 @@ extension Tile where Accessory == EmptyView {
     }
 }
 
-/// A short fact at the end of the title line.
+/// A short fact at the end of the title line, styled as a tiny archival stamp when warning.
 struct TileBadge: View {
     let text: String
     var isWarning = false
     var body: some View {
         HStack(spacing: 4) {
-            if isWarning { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
-            Text(text).monospacedDigit().foregroundStyle(isWarning ? .primary : .secondary)
+            if isWarning { Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 10)).foregroundStyle(Color(red: 0.85, green: 0.42, blue: 0.28)) }
+            Text(text).font(.system(size: 11, weight: isWarning ? .semibold : .regular)).monospacedDigit()
+                .foregroundStyle(isWarning ? Color(red: 0.85, green: 0.42, blue: 0.28) : .secondary)
+        }
+        .padding(.horizontal, isWarning ? 5 : 0)
+        .padding(.vertical, isWarning ? 1.5 : 0)
+        .background {
+            if isWarning {
+                RoundedRectangle(cornerRadius: 3)
+                    .fill(Color(red: 0.85, green: 0.42, blue: 0.28).opacity(0.14))
+                    .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Color(red: 0.85, green: 0.42, blue: 0.28).opacity(0.55), lineWidth: 1))
+            }
         }
     }
 }

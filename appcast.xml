@@ -3,14 +3,22 @@
   <channel>
     <title>MacTidy</title>
     <item>
-      <title>MacTidy 0.1.2</title>
-      <pubDate>Sat, 19 Dec 2026 06:53:14 +0000</pubDate>
-      <sparkle:version>3</sparkle:version>
-      <sparkle:shortVersionString>0.1.2</sparkle:shortVersionString>
+      <title>MacTidy 0.2.0</title>
+      <pubDate>Sun, 20 Dec 2026 16:45:56 +0000</pubDate>
+      <sparkle:version>4</sparkle:version>
+      <sparkle:shortVersionString>0.2.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
       <sparkle:fullReleaseNotesLink>https://github.com/inferno332/MacTidy/releases</sparkle:fullReleaseNotesLink>
-      <description><![CDATA[<p><a href="https://github.com/inferno332/MacTidy/releases/tag/v0.1.2">See what is new in MacTidy 0.1.2</a></p>]]></description>
-      <enclosure url="https://github.com/inferno332/MacTidy/releases/download/v0.1.2/MacTidy-0.1.2.zip" type="application/octet-stream" sparkle:edSignature="VcqvIsPYx8BYvIJb6YP9CCC42ezhhv0LOtXYpDb4VZnpjXmsicqzZkrHWYxfMVs/QVkzEXqnRYfMzxCNOFaaDA==" length="4514769"/>
+      <description><![CDATA[<p><strong>MacTidy 0.2.0</strong> introduces the Editorial Ledger visual identity and bundled 16-bit pixel art across the entire app:</p>
+<ul>
+  <li>New flat print palette: warm newsprint in Light Mode, matte charcoal in Dark Mode, with terracotta accents and zero SaaS glow.</li>
+  <li>New edge-to-edge folder-tab rail replacing the left sidebar, keeping native macOS toolbars and ⌘1–⌘0 shortcuts intact.</li>
+  <li>Redesigned Overview: full-bleed torn-paper pixel hero, 5-column ruled ledger strip, and open two-column broadsheet (Heaviest Apps + Workshop Ledger).</li>
+  <li>Bundled 16-bit pixel assets for Roly, 4 Overview moods (Light &amp; Dark), 9 module spot objects, 9 navigation icons, and all 4 interactive pixel room scenes.</li>
+  <li>Cohesive Editorial Ledger styling across Clean Up, Uninstall Apps, Disk Usage, Processes, Startup Items, Updates, Maintenance, Tools, TrashBar, Welcome, and the Menu Bar HUD.</li>
+  <li>Removed heavy dot-grid Canvas loops to lower live CPU usage.</li>
+</ul>]]></description>
+      <enclosure url="https://github.com/inferno332/MacTidy/releases/download/v0.2.0/MacTidy-0.2.0.zip" type="application/octet-stream" sparkle:edSignature="hfn6RZNWyuh/rd10QBP9xgDfdNnmvbExKrgM2/0HtRL1jJW1nFV3CFKXaLMDSovtRhbONc/XVPEGD0l1C6e9DA==" length="5816889"/>
     </item>
   </channel>
 </rss>

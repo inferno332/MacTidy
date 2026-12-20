@@ -45,6 +45,7 @@ struct NetworkUsageCard: View {
             Toggle("Live", isOn: $isLive).labelsHidden().toggleStyle(.switch).controlSize(.small)
                 .help("Measures again every 10 seconds while this page is open")
             Button(model.hasMeasured ? "Measure Again" : "Measure") { Task { await model.measure() } }
+                .ledgerButton()
                 .disabled(model.isMeasuring || isLive)
         } content: {
             if let error = model.error { ErrorBanner(message: error) }

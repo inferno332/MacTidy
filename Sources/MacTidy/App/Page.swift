@@ -105,14 +105,14 @@ struct PageIcon: View {
     let page: Page
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 5.5, style: .continuous)
-        Image(systemName: page.symbol)
-            .font(.system(size: 11, weight: .bold))
-            .foregroundStyle(Ink.card)
-            .frame(width: 20, height: 20)
-            .background(page.tileColor, in: shape)
-            .overlay(shape.strokeBorder(Ink.ink, lineWidth: 1.2))
-            .background(shape.fill(Ink.ink.opacity(0.85)).offset(x: 1, y: 1.3))
-            .accessibilityHidden(true)
+        Group {
+            if page == .status {
+                PixelBadgeView(roly: .idle)
+            } else {
+                PixelBadgeView(icon: page.artObject)
+            }
+        }
+        .frame(width: 22, height: 22)
+        .accessibilityHidden(true)
     }
 }

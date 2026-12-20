@@ -26,13 +26,14 @@ struct SegmentBar: View {
                     }
                 }
             }
-            .frame(height: 8)
-            .clipShape(.rect(cornerRadius: 4))
+            .frame(height: 10)
+            .clipShape(.rect(cornerRadius: 2))
+            .overlay(RoundedRectangle(cornerRadius: 2).strokeBorder(Color.primary.opacity(0.18), lineWidth: 1))
             .accessibilityHidden(true)
             FlowLayout(spacing: 16) {
                 ForEach(shown) { segment in
                     HStack(spacing: 6) {
-                        Circle().fill(segment.color).frame(width: 8, height: 8)
+                        Rectangle().fill(segment.color).frame(width: 8, height: 8)
                         Text(segment.name).foregroundStyle(.secondary)
                         Text(format(segment.value)).monospacedDigit()
                     }

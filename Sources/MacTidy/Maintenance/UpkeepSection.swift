@@ -24,17 +24,18 @@ struct UpkeepSection: View {
             }
             row("arrow.down.circle", title: "Download history", note: downloadNote, error: clearError) {
                 if isClearing { ProgressView().controlSize(.small) }
-                Button("Clear…") { isAskingClear = true }
+                Button("Clear…") { isAskingClear = true }.ledgerButton()
                     .disabled(isClearing || (downloads ?? 0) == 0)
             }
             row("cylinder.split.1x2", title: "Compact Mail, Messages and Safari data", note: compactionNote) {
                 if isCompacting { ProgressView().controlSize(.small) }
-                Button("Run") { Task { await compact() } }
+                Button("Run") { Task { await compact() } }.ledgerButton()
                     .disabled(isCompacting)
                     .accessibilityLabel("Run Compact Mail, Messages and Safari data")
             }
         } header: {
-            Text("Checks")
+            LedgerSectionHeader(title: String(localized: "Checks"))
+                .padding(.top, 18).padding(.bottom, 4)
         }
         .task { await refresh() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
@@ -93,7 +94,7 @@ struct UpkeepSection: View {
     }
 
     private func copyButton(_ command: String) -> some View {
-        Button("Copy Command", systemImage: "doc.on.doc") { Clipboard.copy(command) }
+        Button("Copy Command", systemImage: "doc.on.doc") { Clipboard.copy(command) }.ledgerButton()
             .help(command)
     }
 

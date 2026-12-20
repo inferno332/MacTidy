@@ -24,30 +24,72 @@ struct AppUsageList: View {
     /// Read only while the search starts with ":".
     @State private var ports: [Int32: [ProcessDetails.Port]] = [:]
 
+    @Environment(\.colorScheme) private var scheme
+
     var body: some View {
         let groups = visible
+        let ink = Surface.ink(scheme)
+        let muted = Surface.muted(scheme)
+        let rule = Surface.edge(scheme)
+        let strongRule = Surface.strongEdge(scheme)
+
         VStack(spacing: 0) {
+            if top != nil {
+                // Editorial broadsheet header bar for Overview's `HEAVIEST APPS` section.
+                HStack(alignment: .firstTextBaseline) {
+                    Text("HEAVIEST APPS")
+                        .font(.system(size: 11, weight: .heavy, design: .monospaced))
+                        .tracking(0.8)
+                        .foregroundStyle(ink)
+                    Spacer()
+                    if let top {
+                        Button {
+                            top.showAll()
+                        } label: {
+                            Text("Open all →")
+                                .font(.system(size: 11.5, weight: .semibold))
+                                .foregroundStyle(ink)
+                                .underline()
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.top, 16)
+                .padding(.bottom, 10)
+                .padding(.horizontal, 24)
+                .overlay(alignment: .bottom) {
+                    Rectangle().fill(strongRule).frame(height: 1.5).padding(.horizontal, 24)
+                }
+            }
+
             HStack(spacing: 12) {
                 Group {
                     if top == nil {
                         header(String(localized: "Apps and processes (\(groups.count))"), .name, help: String(localized: "Sort by name"))
                     } else {
-                        Text("Top apps")
+                        Text("PROCESS")
+                            .font(.system(size: 10, weight: .bold, design: .monospaced))
+                            .tracking(0.5)
+                            .foregroundStyle(muted)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                header(String(localized: "Memory"), .memory).frame(width: AppUsageRow.memoryWidth, alignment: .trailing)
+                header(top == nil ? String(localized: "Memory") : String(localized: "MEMORY"), .memory).frame(width: AppUsageRow.memoryWidth, alignment: .trailing)
                 header("CPU", .cpu, help: String(localized: "Sort by CPU. 100% is one fully busy core."))
                     .frame(width: AppUsageRow.cpuWidth, alignment: .trailing)
-                header(String(localized: "Power"), .power, help: String(localized: "Sort by power. macOS gives no number for processes of other users."))
+                header(top == nil ? String(localized: "Power") : String(localized: "POWER"), .power, help: String(localized: "Sort by power. macOS gives no number for processes of other users."))
                     .frame(width: AppUsageRow.powerWidth, alignment: .trailing)
                 Group { if top == nil { header("PID", .pid) } else { Text(verbatim: "PID") } }
                     .frame(width: AppUsageRow.pidWidth, alignment: .trailing)
                 Color.clear.frame(width: AppUsageRow.menuWidth, height: 1)
             }
-            .font(.callout).foregroundStyle(.secondary)
-            .padding(.horizontal, 14).frame(height: 28)
-            Divider()
+            .font(top == nil ? .callout : .system(size: 10, weight: .bold, design: .monospaced))
+            .foregroundStyle(muted)
+            .padding(.horizontal, top == nil ? 14 : 24)
+            .frame(height: 28)
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(rule).frame(height: 1).padding(.horizontal, top == nil ? 0 : 24)
+            }
             if let error = model.error { ErrorBanner(message: error).padding(14) }
             StopResultBanner(model: model, request: $request)
             ScrollView {
@@ -59,11 +101,9 @@ struct AppUsageList: View {
                             ForEach(members(of: group)) { row($0, isMember: true) }
                         }
                     }
-                    if let top {
-                        Button("Show All", action: top.showAll).padding(.vertical, 8)
-                    }
                 }
                 .padding(.vertical, 4)
+                .padding(.horizontal, top == nil ? 0 : 10)
             }
             .overlay { if groups.isEmpty, !query.isEmpty { ContentUnavailableView.search(text: search) } }
         }

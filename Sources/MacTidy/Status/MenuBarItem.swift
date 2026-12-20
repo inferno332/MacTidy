@@ -57,18 +57,38 @@ final class MenuBarItem: NSObject {
     private func updateLabel() {
         guard let button = item.button else { return }
         let text = live.menuText, awake = tools.awake
-        let symbol = switch MenuBarLayout.load().icon(isAwake: awake.isOn && !awake.isPaused, text: text) {
-        case .gauge: "gauge.with.dots.needle.50percent"
-        case .awake: "cup.and.saucer.fill"
-        case nil: nil as String?
+        let image: NSImage? = switch MenuBarLayout.load().icon(isAwake: awake.isOn && !awake.isPaused, text: text) {
+        case .gauge: Self.rolyTemplateIcon
+        case .awake: NSImage(systemSymbolName: "cup.and.saucer.fill", accessibilityDescription: nil)
+        case nil: nil
         }
-        button.image = symbol.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: nil) }
+        button.image = image
         button.title = text
         button.imagePosition = button.image == nil ? .noImage : text.isEmpty ? .imageOnly : .imageLeading
         let status = awake.isOn ? awake.status : nil
         button.toolTip = status
         button.setAccessibilityValue([text, status].compactMap(\.self).joined(separator: ", "))
     }
+
+    /// Crisp 1-bit pixel Roly silhouette (18×16 pt, template) for the macOS menu bar.
+    private static let rolyTemplateIcon: NSImage = {
+        let rows = [
+            "..................","...#.#............","..#...#...#####...","...#.#..#########.",".......###########","..################",".#################",".####.############","###.#.####.###.###","####.#####.###.###",".#################","..###############.","...#..#..#..#..#..","...#..#..#..#..#..","..................","..................",
+        ]
+        let w = rows[0].count, h = rows.count
+        let image = NSImage(size: NSSize(width: w, height: h))
+        image.lockFocus()
+        NSColor.black.setFill()
+        for (ry, row) in rows.enumerated() {
+            let y = h - 1 - ry
+            for (x, ch) in row.enumerated() where ch == "#" {
+                NSBezierPath.fill(NSRect(x: x, y: y, width: 1, height: 1))
+            }
+        }
+        image.unlockFocus()
+        image.isTemplate = true
+        return image
+    }()
 
     @objc private func clicked() {
         guard let button = item.button, let event = NSApp.currentEvent else { return }

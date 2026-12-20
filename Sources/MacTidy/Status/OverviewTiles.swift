@@ -2,156 +2,262 @@
 import SwiftUI
 import TidyCore
 
-/// Reads the live values on its own, so the app list below is not redrawn
-/// every two seconds.
+/// Editorial Ledger (Direction 1) 5-column ruled strip replacing the old 8 rounded boxes.
+/// Every cell opens the exact same interactive detail popover when clicked.
 struct OverviewTiles: View {
     @Environment(LiveModel.self) private var live
+    @Environment(\.colorScheme) private var scheme
     let status: SystemStatus?
     let brokenStartupItems: Int
     let newStartupItems: Int
     let open: (Page) -> Void
-    @State private var accessories = AccessoriesModel()
 
     var body: some View {
         let metrics = live.metrics, details = live.details
-        VStack(spacing: 12) {
-            TileRow {
-                ConditionTile(
-                    uptime: details?.uptime,
-                    advice: live.advice(batteryCapacity: capacity, brokenStartupItems: brokenStartupItems, newStartupItems: newStartupItems),
-                    open: open)
-                cpuTile(metrics?.cpuPercent, details)
-                gpuTile(metrics?.gpuPercent, details?.gpuTemperature)
-                memoryTile(details?.memory)
-            }
-            TileRow {
-                if let battery = metrics?.battery {
-                    BatteryTile(battery: battery, details: details?.battery, capacity: capacity,
-                                devices: status?.bluetooth ?? [], accessories: connected, history: live.history[.power] ?? [])
-                } else if metrics != nil {
-                    AccessoriesTile(accessories: connected, model: accessories)
-                }
-                storageTile(metrics?.disk, details?.disk)
-                networkTile(metrics?.network)
-                coolingTile(details)
-            }
+        let rule = Surface.edge(scheme)
+        let strongRule = Surface.strongEdge(scheme)
+
+        HStack(spacing: 0) {
+            cpuCell(metrics?.cpuPercent, details)
+            divider(rule)
+            gpuCell(metrics?.gpuPercent, details?.gpuTemperature)
+            divider(rule)
+            memoryCell(details?.memory)
+            divider(rule)
+            diskCell(metrics?.disk, details?.disk)
+            divider(rule)
+            fanCell(details)
         }
-        .task { await accessories.refresh() }
+        .frame(height: 122)
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(strongRule).frame(height: 1.5)
+        }
     }
 
-    private var connected: [Accessory] { Accessories.merge(status: status?.bluetooth ?? [], registry: accessories.registry) }
+    private func divider(_ color: Color) -> some View {
+        Rectangle().fill(color).frame(width: 1)
+    }
 
     private static let gpuCores = LiveSampler.gpuCoreCount()
-    private var capacity: Int? { status?.batteries?.first?.capacity }
-
     private func percent(_ value: Double?) -> String { value.map { "\(Int($0.rounded()))" } ?? "–" }
+    private func tempText(_ value: Double?) -> String? { value.map { "\(Temperature.degrees($0))\(Temperature.unit)" } }
 
-    private func degrees(_ value: Double?) -> Badge? { value.map { .init(text: "\(Temperature.degrees($0))\(Temperature.unit)", isWarning: $0 >= 95) } }
-
-    private func processorNote(_ details: DetailMetrics?) -> String {
-        let cores = String(localized: "\(ProcessInfo.processInfo.processorCount) cores")
-        guard let load = details?.load else { return cores }
-        return String(localized: "\(cores) · load \(load.formatted(.number.precision(.fractionLength(1))))")
-    }
-
-    private func cpuTile(_ load: Double?, _ details: DetailMetrics?) -> some View {
-        TileButton(title: "CPU") {
-            Tile(title: "CPU", symbol: "cpu", color: .softBlue, badge: degrees(details?.cpuTemperature),
-                 number: percent(load), unit: "%", footnote: processorNote(details)) {
-                CoreBars(cores: details?.cores ?? [])
-            }
+    private func cpuCell(_ load: Double?, _ details: DetailMetrics?) -> some View {
+        let isWarn = (details?.cpuTemperature ?? 0) >= 95
+        return TileButton(title: "CPU") {
+            LedgerCell(
+                label: "CPU",
+                tag: tempText(details?.cpuTemperature),
+                tagIsWarning: isWarn,
+                value: percent(load),
+                unit: "%",
+                footnote: details?.load.map { "\(ProcessInfo.processInfo.processorCount) cores · load \($0.formatted(.number.precision(.fractionLength(1))))" }
+                    ?? "\(ProcessInfo.processInfo.processorCount) cores",
+                barFraction: (load ?? 0) / 100,
+                coreLoads: details?.cores.map(\.load)
+            )
         } details: {
             CPUDetails(details: details)
         }
     }
 
-    private func gpuTile(_ load: Double?, _ temperature: Double?) -> some View {
-        TileButton(title: "GPU") {
-            Tile(title: "GPU", symbol: "display", color: .softViolet, badge: degrees(temperature),
-                 number: percent(load), unit: "%", footnote: Self.gpuCores.map { String(localized: "\($0) cores") } ?? String(localized: "Graphics")) {
-                Sparkline(values: live.history[.gpu] ?? [], color: .softViolet)
-            }
+    private func gpuCell(_ load: Double?, _ temperature: Double?) -> some View {
+        let isWarn = (temperature ?? 0) >= 95
+        return TileButton(title: "GPU") {
+            LedgerCell(
+                label: "GPU",
+                tag: tempText(temperature),
+                tagIsWarning: isWarn,
+                value: percent(load),
+                unit: "%",
+                footnote: Self.gpuCores.map { "\($0) cores active" } ?? String(localized: "Graphics"),
+                barFraction: (load ?? 0) / 100,
+                series: live.history[.gpu]
+            )
         } details: {
             GPUDetails(load: load, temperature: temperature, cores: Self.gpuCores)
         }
     }
 
-    private func memoryTile(_ memory: DetailMetrics.Memory?) -> some View {
+    private func memoryCell(_ memory: DetailMetrics.Memory?) -> some View {
         let isTight = memory.map { $0.pressure != .normal } ?? false
+        let pct = memory.map { Double($0.used) / Double($0.total) * 100 }
+        let tag: String? = memory.map {
+            $0.pressure == .critical ? String(localized: "OVERLOADED") : isTight ? String(localized: "TIGHT") : String(localized: "NORMAL")
+        }
         return TileButton(title: String(localized: "Memory")) {
-            Tile(
-                title: String(localized: "Memory"), symbol: "memorychip", color: .softRose,
-                badge: memory.map { .init(text: $0.pressure == .critical ? String(localized: "Overloaded") : isTight ? String(localized: "Tight") : String(localized: "Normal"), isWarning: isTight) },
-                number: percent(memory.map { Double($0.used) / Double($0.total) * 100 }), unit: "%",
-                footnote: memory.map { "\(memoryBytes($0.used)) · swap \(memoryBytes($0.swapUsed))" } ?? " "
-            ) {
-                Sparkline(values: live.history[.memory] ?? [], color: .softRose)
-            }
-            .help(memory.map {
-                [
-                    String(localized: "Apps \(memoryBytes($0.app))"),
-                    String(localized: "System \(memoryBytes($0.wired))"),
-                    String(localized: "Compressed \(memoryBytes($0.compressed))"),
-                    String(localized: "Cached files \(memoryBytes($0.cached))"),
-                    String(localized: "Free \(memoryBytes($0.free))"),
-                ].joined(separator: "\n")
-            } ?? "")
+            LedgerCell(
+                label: String(localized: "Memory"),
+                tag: tag,
+                tagIsWarning: isTight,
+                value: percent(pct),
+                unit: "%",
+                footnote: memory.map { "\(memoryBytes($0.used)) · swap \(memoryBytes($0.swapUsed))" } ?? " ",
+                barFraction: (pct ?? 0) / 100,
+                isWarning: isTight
+            )
         } details: {
             if let memory { MemoryDetails(memory: memory) }
         }
     }
 
-    private func storageTile(_ disk: LiveMetrics.Usage?, _ activity: DetailMetrics.DiskActivity?) -> some View {
+    private func diskCell(_ disk: LiveMetrics.Usage?, _ activity: DetailMetrics.DiskActivity?) -> some View {
         let free = shortBytes(Double(disk?.free ?? 0)), total = shortBytes(Double(disk?.total ?? 0))
+        let isWarn = (disk?.percent ?? 0) >= 90
         return TileButton(title: String(localized: "Disk")) {
-            Tile(
-                title: String(localized: "Free"), symbol: "internaldrive", color: .softTeal, badge: .init(text: "\(total.number) \(total.unit)"),
-                number: free.number, unit: free.unit,
-                footnote: activity.map { String(localized: "Read \(shortRate($0.read)) · write \(shortRate($0.written))") } ?? " "
-            ) {
-                FillBar(value: (disk?.percent ?? 0) / 100, color: .softTeal)
-            }
-            .help(disk.map { "Includes \(bytes($0.purgeable)) that macOS clears when needed." } ?? "")
+            LedgerCell(
+                label: String(localized: "Disk"),
+                tag: "\(total.number) \(total.unit)",
+                tagIsWarning: false,
+                value: free.number,
+                unit: "\(free.unit) free",
+                footnote: activity.map { "R \(shortRate($0.read)) · W \(shortRate($0.written))" } ?? " ",
+                barFraction: (disk?.percent ?? 0) / 100,
+                isWarning: isWarn
+            )
         } details: {
             if let disk { StorageDetails(disk: disk) }
         }
     }
 
-    private func networkTile(_ network: LiveMetrics.Network?) -> some View {
-        let down = shortBytes(network?.bytesIn ?? 0)
-        let received = live.history[.received] ?? [], sent = live.history[.sent] ?? []
-        let top = max(received.max() ?? 0, sent.max() ?? 0, 1024)
-        return TileButton(title: String(localized: "Network")) {
-            Tile(
-                title: String(localized: "Network"), symbol: "network", color: .softBlue, badge: live.connection.map { .init(text: $0) },
-                number: down.number, unit: down.unit + "/s", footnote: String(localized: "Upload \(shortRate(network?.bytesOut ?? 0))")
-            ) {
-                ZStack {
-                    Sparkline(values: sent, color: .secondary, maximum: top)
-                    Sparkline(values: received, color: .softBlue, maximum: top)
-                }
-            }
-        } details: {
-            NetworkDetails(connection: live.connection, peakReceived: live.peakReceived, peakSent: live.peakSent)
-        }
-    }
-
-    private func coolingTile(_ details: DetailMetrics?) -> some View {
+    private func fanCell(_ details: DetailMetrics?) -> some View {
         let state = ProcessInfo.processInfo.thermalState
         let fan = details?.fans.max()
         let heat = details?.cpuTemperature
+        let isWarn = state != .nominal
+        let tag = state == .nominal ? String(localized: "COOL") : state == .fair ? String(localized: "WARM") : String(localized: "HOT")
         return TileButton(title: String(localized: "Cooling")) {
-            Tile(
-                title: fan == nil ? String(localized: "Temperature") : String(localized: "Fan"), symbol: fan == nil ? "thermometer.medium" : "fan", color: .softViolet,
-                badge: .init(text: state == .nominal ? String(localized: "Cool") : state == .fair ? String(localized: "Warm") : String(localized: "Hot"), isWarning: state != .nominal),
-                number: (fan.map { Int($0.rounded()) } ?? heat.map { Temperature.degrees($0) })?.formatted() ?? "–", unit: fan == nil ? Temperature.unit : String(localized: "RPM"),
-                footnote: fan == 0 ? String(localized: "Fan is resting") : String(localized: "Managed by macOS")
-            ) {
-                Sparkline(values: live.history[.heat] ?? [], color: .softViolet)
-            }
-            .help("The chart shows the CPU temperature.")
+            LedgerCell(
+                label: fan == nil ? String(localized: "Temperature") : String(localized: "Fan"),
+                tag: tag,
+                tagIsWarning: isWarn,
+                value: (fan.map { Int($0.rounded()) } ?? heat.map { Temperature.degrees($0) })?.formatted() ?? "–",
+                unit: fan == nil ? Temperature.unit : String(localized: "RPM"),
+                footnote: fan == 0 ? String(localized: "Fan is resting") : String(localized: "Managed by macOS"),
+                barFraction: fan.map { min(max($0 / 6000.0, 0.08), 1.0) } ?? ((heat ?? 0) / 105.0),
+                isWarning: isWarn,
+                series: live.history[.heat]
+            )
         } details: {
             CoolingDetails(details: details, cpuPeak: live.cpuHeatPeak)
+        }
+    }
+}
+
+private struct LedgerCell: View {
+    let label: String
+    let tag: String?
+    let tagIsWarning: Bool
+    let value: String
+    let unit: String
+    let footnote: String
+    let barFraction: Double
+    var isWarning: Bool = false
+    var coreLoads: [Double]? = nil
+    var series: [Double]? = nil
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let ink = Surface.ink(scheme)
+        let muted = Surface.muted(scheme)
+        let rule = Surface.edge(scheme)
+        let warn = Surface.warn(scheme)
+        let warnFg = Surface.warnText(scheme)
+
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 6) {
+                Text(label.uppercased())
+                    .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                    .tracking(0.8)
+                    .foregroundStyle(muted)
+                Spacer(minLength: 4)
+                if let tag {
+                    if tagIsWarning {
+                        Text(tag)
+                            .font(.system(size: 9.5, weight: .heavy, design: .monospaced))
+                            .tracking(0.4)
+                            .foregroundStyle(warnFg)
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 2)
+                            .background(warn)
+                    } else {
+                        Text(tag)
+                            .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+                            .monospacedDigit()
+                            .foregroundStyle(muted)
+                    }
+                }
+            }
+            .frame(height: 18)
+
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(value)
+                    .font(.system(size: 31, weight: .heavy))
+                    .tracking(-0.8)
+                    .monospacedDigit()
+                    .foregroundStyle(isWarning ? warn : ink)
+                Text(unit)
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(muted)
+                Spacer(minLength: 0)
+            }
+            .padding(.top, 8)
+
+            Spacer(minLength: 6)
+
+            // Crisp monochrome/terracotta flat editorial meter (zero blur or glow).
+            meterView(ink: ink, rule: rule, warn: warn)
+                .frame(height: 13, alignment: .bottom)
+
+            Text(footnote)
+                .font(.system(size: 11, design: .monospaced))
+                .monospacedDigit()
+                .foregroundStyle(muted)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .padding(.top, 7)
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .contentShape(Rectangle())
+    }
+
+    @ViewBuilder
+    private func meterView(ink: Color, rule: Color, warn: Color) -> some View {
+        if let coreLoads, !coreLoads.isEmpty {
+            HStack(alignment: .bottom, spacing: 3) {
+                ForEach(Array(coreLoads.prefix(10).enumerated()), id: \.offset) { _, load in
+                    let pct = max(0.16, min(1.0, load / 100.0))
+                    Rectangle()
+                        .fill(load >= 15 ? (isWarning ? warn : ink) : rule)
+                        .frame(height: 13 * pct)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+        } else if let series, series.count >= 4 {
+            let slice = Array(series.suffix(10))
+            let top = max(slice.max() ?? 100, 20)
+            HStack(alignment: .bottom, spacing: 3) {
+                ForEach(Array(slice.enumerated()), id: \.offset) { _, v in
+                    let pct = max(0.16, min(1.0, v / top))
+                    Rectangle()
+                        .fill(isWarning ? warn : ink)
+                        .frame(height: 13 * pct)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+        } else {
+            let total = 10
+            let lit = max(0, min(total, Int((barFraction * Double(total)).rounded())))
+            HStack(spacing: 3) {
+                ForEach(0..<total, id: \.self) { idx in
+                    Rectangle()
+                        .fill(idx < lit ? (isWarning ? warn : ink) : rule)
+                        .frame(height: 10)
+                        .frame(maxWidth: .infinity)
+                }
+            }
         }
     }
 }

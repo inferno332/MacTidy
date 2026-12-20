@@ -10,7 +10,7 @@ let package = Package(
     targets: [
         .target(name: "TidyCore"),
         // The illustration library: Roly and the module objects. No app logic.
-        .target(name: "TidyArt"),
+        .target(name: "TidyArt", resources: [.copy("Pixel")]),
         .executableTarget(name: "MacTidy", dependencies: ["TidyCore", "TidyArt", .product(name: "Sparkle", package: "Sparkle")]),
         // Renders the whole illustration library to PNG for review; not part of the app bundle.
         .executableTarget(name: "ArtSheet", dependencies: ["TidyArt"]),

@@ -112,15 +112,27 @@ public struct OfficeScene: View {
     let labels: [(String, String)]
     let mood: OfficeMood
     let reserve: CGFloat
+    let paperOverride: Color?
+    @Environment(\.colorScheme) private var scheme
 
     /// `labels` are the three readings as text: CPU, memory, disk.
-    public init(cpu: Double, memory: Double, disk: Double, labels: [(String, String)], health: Health, strain: Strain = .none, reserve: CGFloat) {
+    public init(cpu: Double, memory: Double, disk: Double, labels: [(String, String)], health: Health, strain: Strain = .none, reserve: CGFloat, paperOverride: Color? = nil) {
         self.cpu = cpu; self.memory = memory; self.disk = disk; self.labels = labels
         self.mood = OfficeMood.resolve(health: health, strain: strain, cpu: cpu)
         self.reserve = reserve
+        self.paperOverride = paperOverride
     }
 
     public var body: some View {
+        if let spec = PixelArt.office(mood, dark: scheme == .dark) {
+            PixelOffice(spec: spec, mood: mood, reserve: reserve, dark: scheme == .dark, paperOverride: paperOverride)
+        } else {
+            proceduralBody
+        }
+    }
+
+    @ViewBuilder
+    private var proceduralBody: some View {
         let labels = labels, mood = mood, reserve = reserve
         SceneFrame(readings: Readings([cpu, memory, disk]), live: mood == .checking, react: mood.rawValue + 1) { p, f in
             let x0 = max(reserve, f.width * 0.36), span = max(f.width - x0 - 10, 380)
@@ -333,8 +345,17 @@ public struct WorkshopScene: View {
         switch phase { case .idle: 1; case .scanning: 2; case .found: 3; case .moving: 4; case .done: 5; case .empty: 6 }
     }
 
+    @Environment(\.colorScheme) private var scheme
+
     public var body: some View {
-        let piles = piles, phase = phase, reserve = reserve
+        if PixelArt.roly(.idle, dark: scheme == .dark) != nil {
+            PixelWorkshopView(piles: piles, phase: phase, reserve: reserve, tap: tap)
+        } else {
+            proceduralBody
+        }
+    }
+
+    private var proceduralBody: some View {
         SceneFrame(readings: Readings(piles.map(\.weight) + [phase == .done ? 1 : 0]),
                    live: phase == .scanning || phase == .moving, react: react,
                    hit: { point, width in
@@ -448,8 +469,18 @@ public struct StationScene: View {
         return placed
     }
 
+    @Environment(\.colorScheme) private var scheme
+
     public var body: some View {
-        let packages = packages, isMoving = isMoving, reserve = reserve
+        if PixelArt.roly(.idle, dark: scheme == .dark) != nil {
+            PixelStationView(packages: packages, isMoving: isMoving, reserve: reserve, tap: tap)
+        } else {
+            proceduralBody
+        }
+    }
+
+    @ViewBuilder
+    private var proceduralBody: some View {
         let leaving = packages.contains { $0.selected > 0 }
         SceneFrame(readings: Readings(packages.map(\.weight)), live: isMoving, react: isMoving ? 2 : leaving ? 1 : 0,
                    hit: { point, width in Self.layout(packages, width: width, reserve: reserve).first { abs($1 - point.x) < 34 && point.y > 80 }?.0.id },
@@ -530,8 +561,17 @@ public struct WarehouseScene: View {
         return (0..<count).map { start + step * (CGFloat($0) + 0.5) }
     }
 
+    @Environment(\.colorScheme) private var scheme
+
     public var body: some View {
-        let containers = containers, isScanning = isScanning, reserve = reserve
+        if PixelArt.roly(.idle, dark: scheme == .dark) != nil {
+            PixelWarehouseView(containers: containers, isScanning: isScanning, reserve: reserve, tap: tap)
+        } else {
+            proceduralBody
+        }
+    }
+
+    private var proceduralBody: some View {
         SceneFrame(readings: Readings(containers.map(\.weight)), live: isScanning, react: isScanning ? 1 : 0,
                    hit: { point, width in
                        let shown = Self.shown(containers, width: width, reserve: reserve)
@@ -609,8 +649,18 @@ public struct ControlRoomScene: View {
         self.machines = machines; self.reserve = reserve
     }
 
+    @Environment(\.colorScheme) private var scheme
+
     public var body: some View {
-        let machines = machines, reserve = reserve
+        if PixelArt.roly(.idle, dark: scheme == .dark) != nil {
+            PixelControlRoomView(machines: machines, reserve: reserve)
+        } else {
+            proceduralBody
+        }
+    }
+
+    @ViewBuilder
+    private var proceduralBody: some View {
         let alarm = machines.first?.weight ?? 0
         SceneFrame(readings: Readings(machines.flatMap { [$0.weight, $0.extra] }), live: false, react: alarm > 0.8 ? 1 : 0) { p, f in
             let width = f.width
@@ -677,24 +727,40 @@ public struct ControlRoomScene: View {
 public struct CornerScene: View {
     let object: ArtObject
     let pose: RolyPose
+    @Environment(\.colorScheme) private var scheme
 
     public init(_ object: ArtObject, pose: RolyPose = .idle) {
         self.object = object; self.pose = pose
     }
 
     public var body: some View {
-        let object = object, pose = pose
-        SceneFrame(readings: Readings([]), live: pose.loops) { p, f in
-            let mid = f.width / 2
-            let tones = [Ink.cobaltLight, Ink.mustard, Ink.mint, Ink.coral, Ink.tangerine]
-            let tone = tones[ArtObject.allCases.firstIndex(of: object).map { $0 % tones.count } ?? 0]
-            Stage.backdrop(p, .oval(pt(mid + 60, 92), 210, 200), f.block(tone), dots: f.block(Ink.card.opacity(0.55)), toward: pt(mid + 160, 0))
-            Stage.shelf(p, x: mid - 170, y: 72, width: 100)
-            Stage.lamp(p, x: mid + 118, color: Ink.mustard)
-            Stage.plant(p, x: mid - 196, size: 0.85)
-            Stage.object(p, object, x: mid + 54, size: 118)
-            Stage.roly(p, pose, t: pose.loops ? f.t : nil, x: mid - 56, scale: 1.05)
-            if object == .dustBall { Stage.clutter(p, .fuzz, x: mid + 126, size: 9, look: -1, seed: 2) }
+        if let spot = PixelArt.spot(object), let roly = PixelArt.roly(pose, dark: scheme == .dark) {
+            ZStack {
+                (scheme == .dark ? Color(hex: 0x201E1B) : Color(hex: 0xE2DAC8))
+                HStack(alignment: .bottom, spacing: 36) {
+                    PixelSprite(image: spot, shadow: scheme == .dark ? nil : PixelArt.spotShadow(object))
+                        .frame(maxWidth: 165, maxHeight: 152)
+                    PixelSprite(image: roly)
+                        .frame(maxWidth: 175, maxHeight: 132)
+                }
+                .padding(.bottom, 10)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+            .accessibilityHidden(true)
+        } else {
+            let object = object, pose = pose
+            SceneFrame(readings: Readings([]), live: pose.loops) { p, f in
+                let mid = f.width / 2
+                let tones = [Ink.cobaltLight, Ink.mustard, Ink.mint, Ink.coral, Ink.tangerine]
+                let tone = tones[ArtObject.allCases.firstIndex(of: object).map { $0 % tones.count } ?? 0]
+                Stage.backdrop(p, .oval(pt(mid + 60, 92), 210, 200), f.block(tone), dots: f.block(Ink.card.opacity(0.55)), toward: pt(mid + 160, 0))
+                Stage.shelf(p, x: mid - 170, y: 72, width: 100)
+                Stage.lamp(p, x: mid + 118, color: Ink.mustard)
+                Stage.plant(p, x: mid - 196, size: 0.85)
+                Stage.object(p, object, x: mid + 54, size: 118)
+                Stage.roly(p, pose, t: pose.loops ? f.t : nil, x: mid - 56, scale: 1.05)
+                if object == .dustBall { Stage.clutter(p, .fuzz, x: mid + 126, size: 9, look: -1, seed: 2) }
+            }
         }
     }
 }

@@ -9,7 +9,7 @@ struct CleanScreenCard: View {
     var body: some View {
         ToolCard(title: String(localized: "Clean Screen"), note: String(localized: "Blacks out the screen and locks the keys so you can wipe them. Hold Esc to exit."),
                  symbol: "display", color: .softBlue) {
-            Button("Start") { CleanScreen.shared.start() }
+            Button("Start") { CleanScreen.shared.start() }.ledgerButton()
         } content: {
             Picker("Ends after", selection: $choice) {
                 ForEach(CleanScreenDuration.allCases, id: \.self) { Text($0.title) }
@@ -21,7 +21,7 @@ struct CleanScreenCard: View {
                      : "Brightness, volume and function keys stay active while the screen is black.")
                     .font(.callout).foregroundStyle(.secondary)
                 Spacer()
-                if !isAllowed { Button("Allow Accessibility…", action: KeyboardTap.askForPermission) }
+                if !isAllowed { Button("Allow Accessibility…", action: KeyboardTap.askForPermission).ledgerButton() }
             }
         }
         // The user grants it in System Settings, then comes back.

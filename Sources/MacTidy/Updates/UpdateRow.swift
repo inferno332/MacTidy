@@ -44,15 +44,18 @@ struct UpdateRow: View {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
             }
         case .failed:
-            Button("Retry", action: apply).disabled(isBusy)
+            Button("Retry", action: apply).ledgerButton().disabled(isBusy)
         case nil:
             if let notes = update.notes {
                 Button("What's New") { openURL(notes) }
                     .buttonStyle(.borderless)
+                    .underline()
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(.secondary)
                     .help(notes.absoluteString)
                     .accessibilityLabel("What's new in \(update.name)")
             }
-            Button(actionName, action: apply).disabled(isBusy)
+            Button(actionName, action: apply).ledgerButton().disabled(isBusy)
         }
     }
 

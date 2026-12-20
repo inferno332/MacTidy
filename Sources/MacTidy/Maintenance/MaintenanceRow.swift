@@ -41,9 +41,11 @@ struct MaintenanceRow: View {
                 Button("Copy Command", systemImage: "doc.on.doc") {
                     Clipboard.copy(command)
                 }
+                .ledgerButton()
                 .help("Copy the command that restarts the resolver. Run it in Terminal.")
             }
             Button("Run") { if task.needsConfirmation { isAsking = true } else { run() } }
+                .ledgerButton()
                 .disabled(outcome == .running)
                 .accessibilityLabel("Run \(task.title)")
         }

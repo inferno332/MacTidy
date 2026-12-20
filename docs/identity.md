@@ -1,12 +1,13 @@
-# MacTidy visual identity
+# MacTidy visual identity (5.0 — Editorial Ledger)
 
-Hand-drawn editorial illustration, a small odd cast, and a clean native Mac UI underneath. Learned from
-the broad principles of handcrafted brand illustration (bold imperfect line, limited vivid palette, colour
-blocking, selective print texture, characters with opinions), with no other brand's characters, artwork,
-colours or type.
+16-bit pixel diorama behind hand-torn archival paper with 1-bit Bayer dithering, paired with a quiet native
+macOS SwiftUI interface. Character craft borrows from the broad principles of deadpan editorial mascots
+(warm espresso outlines, muted two-tone flat fills, understated expression, chunky silhouettes) and
+hand-torn print collages — with no other brand's characters, artwork, colours or type.
 
-The test: hide the app name. A screenshot should still read as MacTidy because of Roly's nose and shell,
-the wobbling brush line, and cobalt against cream with one warm block.
+The test: hide the app name. A screenshot should still read as MacTidy because of Roly's bulb nose and
+ordered-dithered cobalt shell, the hand-torn fibrous paper edge revealing the workshop, and the quiet
+Field-Notes dot-grid surface underneath native SF Pro controls.
 
 ## 1. The character: Roly
 
@@ -14,155 +15,147 @@ the wobbling brush line, and cobalt against cream with one warm block.
 left behind. That is MacTidy's job. When frightened or resting, they roll into a ball. That gives the app
 its loader, its sleep state and its signature shape.
 
-**Anatomy (3.0, fixed):**
-- A tall, lopsided shell, highest behind the middle, with **five plates** of different widths and one
-  cream shine on the crown of each. Halftone dots shade its lower right.
-- A small head pushed low and forward under the shell, drawn a size up from the body: big face, small
-  body is the joke.
-- **A coral bulb of a nose** that pokes past the head. It is the most remembered thing about him.
-- Mismatched eyes set high on the head (the far one smaller), under **heavy lids**. The lids and the thick
-  floating brows carry the mood: half shut when content, gone when alarmed.
-- Two long antennae, each bending once. They are his hands: they hold the magnifier, the mug, the fan,
-  and they prop things up.
-- A fringe of seven tiny legs with round navy feet, and two splayed tail prongs.
-- A mustard knitted scarf with two coral stripes, its tail flying behind.
+**Anatomy (fixed):**
+- A tall, lopsided segmented shell with **five plates** in muted cobalt blue, shaded with ordered
+  checkerboard pixel dithering. Zero glossy shine.
+- A big low cream head pushed forward under the shell: big face, small body.
+- **A muted terracotta-coral bulb nose** that pokes past the head. It is the most remembered feature.
+- Mismatched eyes under **heavy lids** and thick floating brows. The lids, brows and antennae carry the
+  mood (deadpan, never screaming cartoon panic).
+- Two bent antennae expressing mood.
+- A fringe of tiny legs with rounded navy nub feet. **Front legs emerge cleanly under the scarf/belly**
+  and hold the props (magnifier, mug, fan). Never attached to the cheek, never human fingers.
+- A mustard-and-rust knitted striped scarf with a short trailing tail.
 
-**States** each map to real app state; the Overview adds moods of its own (section 8).
+**States** each map to real app state; the Overview adds moods of its own (section 7).
 
 | State | Pose | Used when |
 |---|---|---|
-| Idle | Standing, lids a little heavy | Nothing to report |
-| Working | Magnifier held out, legs shuffle | A scan or a list is loading |
-| Discovering | Lids gone, brows up, mouth "o" | A scan found something |
-| Cleaning | Leans in and pushes the dust ball | Moving items to the Trash |
-| Celebrating | Rears up, antennae in a V, grin | Items moved, space freed |
-| Worried | Brows tilted in, antennae droop, sweat | An error or a critical warning |
-| Resting | Rolled into a ball, nose peeking out | An empty state with nothing to do |
+| Idle | Standing low, lids half shut | Nothing to report |
+| Working | Holds brass magnifier out under scarf | A scan or list is loading |
+| Discovering | Lids up, brows up, tiny "o" mouth, antennae up | A scan found something |
+| Cleaning | Leans in and pushes a grey dust ball | Moving items to the Trash |
+| Celebrating | Rears up a little, antennae in a V, grin | Items moved, space freed |
+| Worried | Brows tilted in, antennae droop, tiny sweat drop | An error or critical warning |
+| Resting | Rolled into a cobalt ball, nose and scarf peeking out | Empty state with nothing to do |
+| Rolling | Resting sprite rotated in 90° steps (4 fps) | Short wait loader |
 
-## 2. Illustration language
+## 2. Visual direction (4.0)
 
-- **Line:** a brush-pen line. Every contour goes through `Pen`, which redraws it by hand: walked in short
-  steps, nudged off its plan by a slow seeded wave (`Ink.wobble`), then smoothed. A second, thinner pass
-  offset towards the light's far side makes the lower-right edges heavier. A character drawn scaled keeps
-  the scene's line weight (`Pen.moved(_:scale:)`).
-- **Shapes:** hand-placed curves and `Path.blob`, never a geometric primitive left as it is. Each figure
-  has its own silhouette: Roly is a loaf, Hal is tall and thin, Volt is squat and wide, Ottilie is long and low.
-- **Shade, chosen per surface, never everywhere:** halftone dots (`Pen.halftone`) that fade away from a
-  point, for shells, bins, jars and colour blocks; ruled hatching (`Pen.hatch`) for the shadow side of
-  wood, paper and skin. One flat shade shape where neither fits.
-- **Shadow:** a hard offset copy of the silhouette, down and right. On dark pages every figure also stands
-  on a die-cut sticker edge (`Ink.cut`) so the ink line still reads against navy.
-- **Composition:** one large flat colour block per scene in a designed shape (a disc, a tall panel, an arch,
-  a ceiling band), cut by the frame. Figures overlap it and each other; the Overview puts Roly on a nearer
-  floor line than the room behind him. Small odd details are allowed when they say something (a crooked
-  portrait of Roly, a fuzz living behind a full cabinet, a plant cropped by the frame).
-- **No** gradients, glow, blur, random grain, isometric or glossy 3D, or floating decoration.
+- **Hero metaphor ("under the hood"):** ~38–40% of the Overview hero is quiet archival paper for native
+  typography and buttons (with a subtle 1-bit Field-Notes dot grid and a small per-mood paper mark near
+  the bottom corner). A raw, white fibrous **hand-torn paper edge** with one compact curled tongue peels
+  open to reveal a sunlit (or night-lit in Dark Mode) 3/4 16-bit workshop stage.
+- **Dither & shading:** 1-bit ordered Bayer dithering on the paper fold/shadow and ordered checkerboard
+  pixel dither on Roly's shell and workshop surfaces. No smooth gradients, glow, blur or glossy 3D.
+- **Dark mode:** Deep charcoal-navy archival paper (`#1C242C` / `#242434`), pale slate fibrous rip edge,
+  starry night window, and a hanging enamel lamp casting a warm golden-amber dithered light cone. Dark
+  Roly sprites gain a 1-px slate outer rim (`#59627E`) so the espresso outline reads cleanly on dark surfaces.
+- **Spot objects:** Each of the 9 module objects sits on its own irregular hand-torn cream paper scrap
+  with a coarse Bayer drop shadow and a cached 1-native-px `#CFC6B4` offset mask to separate from light UI.
 
-## 3. Colour
+## 3. Locked 21-colour sprite palette
 
 | Name | Hex | Use |
 |---|---|---|
-| Ink | `#17182B` | Every outline, pupils, the hard shadow |
-| Cobalt | `#3152DA` | Roly's shell; the app accent (buttons, selection, progress) |
-| Cobalt light | `#A9B8FF` | Roly's face; cool fills |
-| Navy | `#253063` | Feet, screens, signs; the dark page |
-| Coral | `#F2604A` | Roly's nose, the bin, heat and danger in art |
-| Tangerine | `#F7923A` | Volt, mugs, warm blocks |
-| Mustard | `#EDBA36` | The scarf, selection in art, warm blocks. Never body text. |
-| Mint | `#95D5B6` | Hal, calm, success in art |
-| Card | `#FCF3E1` | Paper, tags, eye whites |
-| Lint, kraft, steel | | Clutter, wood, metal |
+| Ink | `#2A1E1A` | Outlines, pupils, brows |
+| Cream | `#EDE6D8` | Background key (transparent after slicing), paper |
+| Cream light | `#F7F1E4` | Roly's head/belly, torn scrap highlight |
+| Paper shadow | `#CFC6B4` | Ground shadow, spot scrap offset mask |
+| Cobalt deep | `#2E447E` | Deepest shell dither |
+| Cobalt dark | `#3F5DA8` | Shell shadow |
+| Cobalt mid | `#6F8DCC` | Roly's shell base |
+| Cobalt light | `#A9BCE4` | Shell highlight dither |
+| Nose | `#D0654E` | Bulb nose, oil can |
+| Mustard | `#D8A43E` | Scarf stripe |
+| Rust | `#A9503A` | Scarf stripe, clock body |
+| Navy feet | `#26304F` | Rounded nub feet |
+| Wood dark | `#7C4A2A` | Crates, deep wood shadow |
+| Wood mid | `#A86A3C` | Crates, cardboard |
+| Wood light | `#C99260` | Crates, kraft highlights |
+| Grey dark | `#7D8087` | Dust ball shadow |
+| Grey light | `#B4B6B8` | Dust ball body |
+| Steel | `#5E6670` | Drawer, toolbox |
+| Mint | `#94C4AE` | Calm accent |
+| Brass | `#C9A24A` | Wind-up key, magnifier, bells |
+| Green ledger | `#5F7F5A` | History ledger |
 
-Pages stay quiet so the pictures carry colour: warm cream paper in light mode, deep navy in dark.
-On a dark page colour blocks use their own night tone (`StageFrame.block`), not a transparent wash.
+Full Overview scenes use `--free` step-8 quantization so atmospheric lighting and wall palettes stay rich
+(calm mint `#94C4AE` / night `#3E6B5C`, crowded cobalt / night `#2E4168`, hot coral `#D6735F` / night
+`#7A3B32`, stuffed mustard `#D8B059` / night `#6E5A2A`).
 
-## 4. Product UI
+## 4. Asset list & pipeline
 
-- Native first: system fonts, `List`, `Table`, toolbars, sheets, keyboard and accessibility as they are.
-- One page colour in each appearance for every page (cream in light, navy in dark; no per-page tints). Cards are a slightly lighter
-  surface with a hairline edge and no shadow. Depth belongs to the art.
-- Display type (page heroes and big numbers only): SF Pro Rounded, heavy. Everything else uses SF Pro.
-- Accent: Cobalt. Mustard stays in the art, never on text.
-- Real values never sit inside artwork. Art goes on one side and numbers on the other.
+Assets live in `Sources/TidyArt/Pixel/` (bundled via SwiftPM `resources: [.copy("Pixel")]` and copied
+into `MacTidy.app/Contents/Resources/MacTidy_TidyArt.bundle`):
 
-## 5. Where art appears
+- **Roly (14 PNGs):** `roly-{idle,working,discovering,cleaning,celebrating,worried,resting}.png` and
+  matching `-dark.png` variants (1-px `#59627E` outline).
+- **Module spots (9 PNGs):** `spot-{dustBall,box,drawer,ledger,windUpKey,alarmClock,parcel,oilCan,toolbox}.png`
+  (raw values of `ArtObject`).
+- **Overview offices (8 PNGs, `447×251` native):** `office-{calm,crowded,hot,stuffed}-{light,dark}.png`.
 
-Restraint: at most one illustration on screen per page, and only where it explains a state.
+Pipeline scripts in `scripts/pixel-art/`:
+1. `snap.swift`: snap each source pixel to its nearest colour (locked 21-colour palette for sprites, or
+   step-8 `--free` mode for scenes), search optimal grid phase `(ox, oy)`, mode-vote each `N×N` block with
+   ink priority (`≥ 25%`), and upscale nearest-neighbour. Chosen factor: **`N = 3`** for all assets
+   (preserves eyes, lids, magnifier ring and steam better than `N = 4`).
+2. `slice.swift`: projection-based row/column segmenter with closest-gap merging, exact `#EDE6D8`
+   background removal, 1-pass non-ink `--despeckle`, and optional `--dark-outline 59627E`. Also provides
+   `measure-tear` to measure paper fill hex and `tearX`.
 
-| Place | Art |
+## 5. Rendering & integer scaling rules
+
+- **Sprites (`PixelSprite`):** draw at the largest integer pixel scale `k = floor(min(Wpx/w, Hpx/h))`
+  that fits the proposed box using `.interpolation(.none)`. Only when `k < 1` (compact slots such as
+  `ErrorBanner`) fall back to `.interpolation(.high)` fit scaling.
+- **Overview hero (`PixelOffice`):** full-bleed non-integer `.interpolation(.none)` crop anchored to keep
+  the floor, Roly and top props visible (`y0 = -(drawH - H) * 0.88`), with the tear kept right of
+  `reserve` (`420 pt`), and `paperOverride` seamlessly feathering the PNG's left paper margin into
+  the active Editorial Ledger surface (`#E8E1D3` light / `#191816` dark).
+- **Safe fallback:** `PixelArt` locates `MacTidy_TidyArt.bundle` without `Bundle.module` (so a missing
+  bundle never traps). Any missing asset gracefully falls back to the legacy procedural `Canvas` art.
+- Real numbers never sit inside artwork.
+
+## 6. Product UI (Editorial Ledger)
+
+- **Flat print palette (zero blue SaaS cast, zero drop shadows or glow):**
+  - Light: newsprint `#E8E1D3`, tab rail `#DDD5C4`, elevated sheet `#ECE6DA`, ink `#1B1815`, muted `#5C554B`.
+  - Dark: matte charcoal `#191816`, tab rail `#121110`, elevated sheet `#201E1B`, ink `#EDE7DA`, muted `#9E9689`.
+  - Spot accents: terracotta (`#B8422C` light / `#D0654E` dark) for warnings, stamps and `Color.brand`; sage (`#2F6E52` light / `#78B899` dark) for healthy status.
+- **Navigation:** edge-to-edge flat folder-tab rail (`WorkshopTopNav`) in `RootView` with `0 pt` tabs,
+  `1 pt` ink dividers, active tab melting straight into the page paper, and an inverted live telemetry
+  stamp (`RAM xx% · xxx GB FREE`) on the right. Native macOS toolbars and `⌘1`–`⌘0` shortcuts stay intact.
+- **Overview:** full-bleed torn-paper hero → 5-column horizontal ruled ledger strip (`CPU | GPU | MEMORY | DISK | FAN`) → open 2-column broadsheet (`HEAVIEST APPS` | `WORKSHOP LEDGER`).
+- **Functional pages (`Clean Up`, `Uninstall Apps`, `Disk Usage`, `Processes`, `Startup Items`, `Updates`, `Maintenance`, `Tools`, `History`):** constrained centered reading columns (`maxWidth: 980` for lists, 2-column flat layout on `Tools`), `LedgerSectionHeader` uppercase monospace kickers with `1.5 pt` ink rules, `LedgerOutlineButtonStyle` (`0 pt` flat ink buttons), and sharp `LedgerActionButtonStyle` primary buttons.
+- **Menu Bar HUD:** synced to the same flat Editorial Ledger palette, `0 pt` `CHECK`/`HEALTHY` stamp, inverted ink `Open MacTidy` action, and crisp `FillBar` meters.
+
+## 7. Mood → scene mapping
+
+| `OfficeMood` | Scene asset |
 |---|---|
-| Overview hero | Roly in the state that matches the Mac's condition, with one sentence |
-| Start pages (before a scan) | The module's object, drawn as a spot |
-| Progress | Roly working (scans) or rolled and rolling (short waits) |
-| Results with nothing found | Roly resting |
-| Clean-up done | Roly celebrating next to the emptied spot |
-| Errors | Roly worried |
+| `calm`, `checking`, `curious` | `office-calm-{light,dark}` |
+| `crowded` | `office-crowded-{light,dark}` |
+| `hot` | `office-hot-{light,dark}` |
+| `stuffed`, `alarmed` | `office-stuffed-{light,dark}` |
 
-**Module objects:** Clean Up uses the dust ball; Uninstall a taped box with an app tile poking out; Disk a
-drawer stuffed too full; History a ledger; Processes a wind-up key; Startup an alarm clock; Updates a parcel
-with string; Maintenance an oil can; Tools a toolbox.
+Mood transitions cross-fade (`0.35 s` ease-in-out; instant with Reduce Motion).
 
-## 6. Motion
+## 8. Motion
 
-- Puppet-rigged: body, antennae, brows, legs and ball are separate parts with their own timing. The ground
-  shadow shrinks as Roly rises.
-- Pose changes play one short reaction (a hop with squash and stretch, 0.35 s), then settle to a still frame.
-- Looping only while the app is really working (scan, move). Idle and resting do not loop.
-- Easing: `snappy` for UI, a short spring with no visible overshoot for the character.
-- Buttons: a press that pushes down; no hover animation.
-- Reduce Motion: every pose shows as its still frame, with no hop and no loop.
+- **One-shot reaction:** changing `RolyPose` plays one short hop (`0.6×` legacy keyframe heights) and
+  settles to a still frame.
+- **Stepped loops (real work only):** `working` and `cleaning` use `TimelineView(.periodic(by: 1/6))`
+  (6 fps) for a 1-native-px bob (`y` for working, `x` for cleaning). `rolling` rotates the resting ball
+  in 90° steps at 4 fps.
+- **Idle and resting** do not loop.
+- **Reduce Motion** (or `animates: false`): every pose and mood renders as a still frame with no hop,
+  no loop and no cross-fade.
 
-## 7. Quality gate (3.0)
+## 9. Pixel module stages
 
-| Question | Answer |
-|---|---|
-| Its own recognisable character? | Roly's lopsided shell, coral nose, heavy lids and scarf read at 48 pt. Each supporting character has a different silhouette, not a recolour. |
-| Hand-drawn, not geometric? | Every contour wobbles and every outline thickens on its shadow side; no shape is drawn as a perfect rectangle or circle. |
-| Selective texture? | Halftone and hatching sit on chosen surfaces only; walls, floors and labels stay flat. |
-| Composition? | One designed colour block per scene, overlap, a nearer floor for Roly on the Overview, crops at the frame. |
-| Driven by data? | Sizes, levels, needles, puffs and the Overview's mood come from real readings only. |
-| Restraint in motion? | A state change plays one hop. Only real work loops. Reduce Motion shows still frames. |
-
-## 8. Scenes
-
-Every page that has data stands in one shared room (`Sources/TidyArt/Stage.swift`). Items in a scene are
-drawn from real values only. A scene shows as many items as fit its width, always the largest; the full
-list sits beside it.
-
-| Page | Scene | What the data drives |
-|---|---|---|
-| Overview | The office | The Mac is a machine: its screen traces the CPU (taller, quicker waves as it works), its dial reads it, its chimney puffs with it. Memory is a crate stack (one crate per fifth) that tips as memory gets tight. The disk is a filing cabinet with paper sticking out as it fills. The disc behind and Roly's mood follow `OfficeMood`. |
-| Clean Up | The workshop | One heap per group, sized by its bytes. Each group has its own kind of clutter: fuzz, crumpled scraps, cache crumbs. A coral flag marks a selected group (half-raised when partly). Roly searches, carries to the bin, celebrates or sleeps. |
-| Uninstall Apps | The station | The largest apps wait as suitcases sized by their real size. Selected apps stand on the platform in mustard, their tags hung on its edge. Hal the heron flags them off. |
-| Disk Usage | The store room | The largest items: folders are crates, files are jars, height by real share. Ottilie the snail climbs the biggest, leaving a shine. |
-| Processes | The control room | The busiest apps as boilers: size is memory against the largest, the dial is CPU (full = one core), the window is memory, puffs and the light show load. The busiest wears a coral band. Volt watches from a crate and panics at a busy core. |
-| Other start pages | A corner | The page's object with Roly beside it, a colour disc behind. |
-
-**Overview moods** (`OfficeMood.resolve`, tested): no readings yet → *checking* (magnifier); heat or a busy
-process → *hot* (the machine glows coral and steams, Roly fans it); memory pressure → *crowded* (Roly props
-up the leaning stack); disk almost full → *stuffed* (the drawer will not shut, Roly pushes it, pages spill);
-CPU at 85% or more shows *hot* even with no advice; otherwise serious → *alarmed*, advice → *curious*,
-all fine → *calm* (Roly leans on the machine with a mug, lids half shut).
-
-**The cast.**
-- **Roly**, the lead.
-- **Clutter**: fuzz (a hairy lint ball, one eye bigger), scraps (a crumpled page with a toothy grin), crumbs
-  (a mustard chip full of holes, pleased with itself). Harmless and a little smug.
-- **Hal**, the heron porter of the station: knees bent backwards, coral cap, beak like a letter opener.
-- **Volt**, the frog engineer of the control room: squat, tangerine, overalls, a hard hat too small and a
-  wrench too big.
-- **Ottilie**, the snail archivist of the store room: eye stalks, a monocle, a coral spiral shell with three
-  boxes strapped on.
-
-**Motion.** Readings are `Animatable`, so needles, levels and containers glide to each new value (0.45 s)
-and nothing moves between readings. A change of state or mood plays one hop of the cast
-(`KeyframeAnimator`), then stillness. A timeline runs only during real work (scan, move, the Overview's
-first check) at 20 fps. Overview readings are rounded (CPU to 10%, memory to 5%) so small flickers do not
-redraw the room. Reduce Motion shows still frames with no hop.
-
-**Measured** (this version, Overview in front, a busy machine): 30% average CPU over 30 s, down from 42%
-before the rounding above. Most of it is the live sensors, tiles and process list; a still page (Tools)
-was under 1%. The previous release was not measured in the same session.
-
-Review sheet: `swift run ArtSheet <file.png> [dark] [offices]` renders every scene, every Overview mood,
-every pose and object.
+All four data-driven room scenes now render via `Sources/TidyArt/PixelScenes.swift` (brick walls,
+wood floors, Bayer-dithered lamp cones, smart ellipsis labels, and real pixel Roly sprites) with the
+legacy procedural `Canvas` renderer retained as fallback: `WorkshopScene` (Clean Up),
+`StationScene` (Uninstall Apps), `WarehouseScene` (Disk Usage) and `ControlRoomScene` (Processes).
+The 9 transparent floating module icons live in `Sources/TidyArt/Pixel/icon-*.png`.

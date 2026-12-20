@@ -13,19 +13,29 @@ struct ToolsView: View {
     }
 
     private var columns: some View {
-        // Two columns when the window is wide, so the tools do not sit in one narrow strip.
+        // Clean flat Editorial Ledger layout replacing rounded macOS Form(.grouped) bubbles.
         GeometryReader { proxy in
-            if proxy.size.width >= Self.twoColumnWidth {
-                HStack(alignment: .top, spacing: 0) {
-                    Form { local }.formStyle(.grouped)
-                    Form { network }.formStyle(.grouped)
+            let isWide = proxy.size.width >= Self.twoColumnWidth
+            ScrollView {
+                Group {
+                    if isWide {
+                        HStack(alignment: .top, spacing: 36) {
+                            VStack(alignment: .leading, spacing: 0) { local }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            VStack(alignment: .leading, spacing: 24) { network }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    } else {
+                        VStack(alignment: .leading, spacing: 26) {
+                            VStack(alignment: .leading, spacing: 0) { local }
+                            VStack(alignment: .leading, spacing: 24) { network }
+                        }
+                    }
                 }
-            } else {
-                Form {
-                    local
-                    network
-                }
-                .formStyle(.grouped)
+                .frame(maxWidth: isWide ? 1140 : 900, alignment: .leading)
+                .padding(.horizontal, 28)
+                .padding(.vertical, 24)
+                .frame(maxWidth: .infinity, alignment: .center)
             }
         }
         .refreshCommand(String(localized: "Refresh"), isEnabled: true, run: model.refresh)
@@ -35,23 +45,48 @@ struct ToolsView: View {
     }
 
     /// Below this the speed test numbers wrap, so one column is better.
-    private static let twoColumnWidth: CGFloat = 1100
+    private static let twoColumnWidth: CGFloat = 1040
+
+    @Environment(\.colorScheme) private var scheme
 
     @ViewBuilder private var local: some View {
-        if let error = model.error ?? model.awake.error { ErrorBanner(message: error) }
-        Section {
-            ToolCard(title: String(localized: "Keep Mac Awake"), note: awakeNote, symbol: "cup.and.saucer", color: .softRose) {
-                AwakeMenu(awake: model.awake)
-            }
-            CleanScreenCard()
-            DesktopIconsCard(model: model)
-            if !model.drives.isEmpty { volumes }
+        let rule = Surface.edge(scheme)
+        if let error = model.error ?? model.awake.error {
+            ErrorBanner(message: error).padding(.bottom, 12)
+        }
+        LedgerSectionHeader(title: String(localized: "Local utilities"))
+        ToolCard(title: String(localized: "Keep Mac Awake"), note: awakeNote, symbol: "cup.and.saucer", color: .softRose) {
+            AwakeMenu(awake: model.awake)
+        }
+        .padding(.vertical, 10)
+        .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+
+        CleanScreenCard()
+            .padding(.vertical, 10)
+            .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+
+        DesktopIconsCard(model: model)
+            .padding(.vertical, 10)
+            .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+
+        if !model.drives.isEmpty {
+            volumes
+                .padding(.vertical, 10)
+                .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
         }
     }
 
     @ViewBuilder private var network: some View {
-        Section { SpeedTestCard(model: model) }
-        Section { NetworkUsageCard() }
+        let rule = Surface.edge(scheme)
+        VStack(alignment: .leading, spacing: 0) {
+            LedgerSectionHeader(title: String(localized: "Network"))
+            SpeedTestCard(model: model)
+                .padding(.vertical, 10)
+                .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+            NetworkUsageCard()
+                .padding(.vertical, 10)
+                .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+        }
     }
 
     private var awakeNote: String {
@@ -68,7 +103,7 @@ struct ToolsView: View {
     private var volumes: some View {
         ToolCard(title: String(localized: "External Drives"), note: String(localized: "Eject before you unplug."),
                  symbol: "externaldrive", color: .softTeal) {
-            if model.drives.count > 1 { Button("Eject All") { Task { await model.ejectAll() } }.disabled(model.ejecting != nil) }
+            if model.drives.count > 1 { Button("Eject All") { Task { await model.ejectAll() } }.ledgerButton().disabled(model.ejecting != nil) }
         } content: {
             ForEach(model.drives) { drive in
                 HStack {
@@ -81,7 +116,7 @@ struct ToolsView: View {
                             }
                         }
                     }
-                    Button("Eject") { Task { await model.eject(drive) } }.disabled(model.ejecting != nil).help("Eject \(drive.name)")
+                    Button("Eject") { Task { await model.eject(drive) } }.ledgerButton().disabled(model.ejecting != nil).help("Eject \(drive.name)")
                 }
             }
         }

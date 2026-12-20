@@ -9,26 +9,43 @@ struct MetricCard: View {
     let detail: String
     /// A nearly empty battery is the problem, not a full one.
     var isLowBad = false
+    @Environment(\.colorScheme) private var scheme
 
-    private var isCritical: Bool { (isLowBad ? 100 - percent : percent) >= 90 }
+    private var isCritical: Bool { (isLowBad ? 100 - percent : percent) >= 85 }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        let ink = Surface.ink(scheme)
+        let muted = Surface.muted(scheme)
+        let warn = Surface.warn(scheme)
+        let fill = isCritical ? warn : ink
+
+        VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Label { Text(title).foregroundStyle(.secondary) } icon: { Image(systemName: symbol).foregroundStyle(color) }
+                Text(title.uppercased())
+                    .font(.system(size: 10, weight: .bold, design: .monospaced))
+                    .tracking(0.5)
+                    .foregroundStyle(muted)
                 Spacer(minLength: 4)
                 if isCritical {
-                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.system(size: 9.5))
+                        .foregroundStyle(warn)
                         .accessibilityLabel(isLowBad ? "Running low" : "Almost full")
                 }
-                Text("\(Int(percent.rounded()))%").fontWeight(.semibold).monospacedDigit()
+                Text("\(Int(percent.rounded()))%")
+                    .font(.system(size: 16, weight: .heavy))
+                    .monospacedDigit()
+                    .foregroundStyle(isCritical ? warn : ink)
             }
-            FillBar(value: percent / 100, color: isCritical ? .orange : color, height: 4)
-            Text(detail).font(.caption).foregroundStyle(.secondary)
+            FillBar(value: percent / 100, color: fill, height: 6)
+            Text(detail)
+                .font(.system(size: 10.5, design: .monospaced))
+                .foregroundStyle(muted)
         }
         .lineLimit(1)
-        .padding(12)
-        .cardBackground()
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .paperSheet(radius: 0, accent: isCritical ? warn : nil)
         .accessibilityElement(children: .combine)
     }
 }
