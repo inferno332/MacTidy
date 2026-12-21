@@ -2,6 +2,7 @@
 import AppKit
 import CoreGraphics
 import ImageIO
+import SpriteKit
 import SwiftUI
 
 /// Loads pixel-art PNG assets from `Roly_RolyArt.bundle/Pixel/` without using `Bundle.module`
@@ -40,6 +41,7 @@ enum PixelArt {
     private static var imageCache: [String: CGImage] = [:]
     private static var officeCache: [String: CGImage] = [:]
     private static var sliceCache: [String: CGImage] = [:]
+    private static var textureCache: [String: SKTexture] = [:]
     private static var missingNames: Set<String> = []
     private static var shadowCache: [String: CGImage] = [:]
 
@@ -199,6 +201,108 @@ enum PixelArt {
     static func prop(_ prop: DioramaProp, dark: Bool) -> CGImage? {
         if dark, let darkImg = image("\(prop.rawValue)-dark") { return darkImg }
         return image(prop.rawValue)
+    }
+
+    // MARK: - Multi-Frame Sprite Sheet Loaders & Nearest-Neighbor SKTexture Cache
+
+    static func namedImage(_ name: String, dark: Bool) -> CGImage? {
+        if dark, let darkImg = image("\(name)-dark") { return darkImg }
+        return image(name)
+    }
+
+    /// Cached nearest-neighbor `SKTexture` for a named pixel asset (Light or Dark).
+    static func texture(_ name: String, dark: Bool) -> SKTexture? {
+        let key = dark ? "\(name)-dark" : name
+        if let cached = textureCache[key] { return cached }
+        guard let cg = namedImage(name, dark: dark) else { return nil }
+        let tex = SKTexture(cgImage: cg)
+        tex.filteringMode = .nearest
+        textureCache[key] = tex
+        return tex
+    }
+
+    /// Cached nearest-neighbor `SKTexture` for a procedurally drawn tiny pixel sprite (steam puffs, chevrons, fan blades).
+    static func proceduralTexture(key: String, width: Int, height: Int, draw: (CGContext, Int, Int) -> Void) -> SKTexture {
+        if let cached = textureCache[key] { return cached }
+        var buf = [UInt8](repeating: 0, count: width * height * 4)
+        let cs = CGColorSpace(name: CGColorSpace.sRGB)!
+        let ctx = CGContext(
+            data: &buf, width: width, height: height,
+            bitsPerComponent: 8, bytesPerRow: width * 4, space: cs,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
+        )!
+        ctx.interpolationQuality = .none
+        ctx.setShouldAntialias(false)
+        draw(ctx, width, height)
+        let tex = SKTexture(cgImage: ctx.makeImage()!)
+        tex.filteringMode = .nearest
+        textureCache[key] = tex
+        return tex
+    }
+
+    /// Roly's 4-frame multi-leg walk cycle (`roly-walk-1..4`, facing left by default).
+    static func rolyWalkTextures(dark: Bool) -> [SKTexture] {
+        (1...4).compactMap { texture("roly-walk-\($0)", dark: dark) }
+    }
+
+    /// Roly's 4-frame lossless 90° curled pill-bug rolling cycle (`roly-roll-1..4`).
+    static func rolyRollTextures(dark: Bool) -> [SKTexture] {
+        (1...4).compactMap { texture("roly-roll-\($0)", dark: dark) }
+    }
+
+    /// Expressive 2-frame (or 1-frame fallback) pixel textures for any `RolyPose`.
+    static func rolyPoseTextures(_ pose: RolyPose, dark: Bool) -> [SKTexture] {
+        let base = pose == .rolling ? "roly-resting" : "roly-\(pose.rawValue)"
+        var out: [SKTexture] = []
+        if let t1 = texture(base, dark: dark) { out.append(t1) }
+        switch pose {
+        case .idle:
+            if let t2 = texture("roly-idle-2", dark: dark) { out.append(t2) }
+        case .worried:
+            if let t2 = texture("roly-worried-2", dark: dark) { out.append(t2) }
+        case .working:
+            if let t2 = texture("roly-working-2", dark: dark) { out.append(t2) }
+        default:
+            break
+        }
+        return out
+    }
+
+    /// Multi-frame pixel textures for supporting cast & critters (`Hal` 3-frame wave, `Volt` 2-frame calm/alarmed, `Ottilie` 2-frame, critters 2-frame).
+    static func castTextures(_ member: CastMember, dark: Bool) -> [SKTexture] {
+        var out: [SKTexture] = []
+        if let t1 = texture(member.rawValue, dark: dark) { out.append(t1) }
+        switch member {
+        case .halIdle:
+            if let t2 = texture("cast-hal-idle-2", dark: dark) { out.append(t2) }
+        case .halWaving:
+            if let t2 = texture("cast-hal-wave-2", dark: dark) { out.append(t2) }
+            if let t3 = texture("cast-hal-wave-3", dark: dark) { out.append(t3) }
+            if let t2 = texture("cast-hal-wave-2", dark: dark) { out.append(t2) }
+        case .voltCalm:
+            if let t2 = texture("cast-volt-calm-2", dark: dark) { out.append(t2) }
+        case .voltAlarmed:
+            if let t2 = texture("cast-volt-alarmed-2", dark: dark) { out.append(t2) }
+        case .ottilieIdle:
+            if let t2 = texture("cast-ottilie-idle-2", dark: dark) { out.append(t2) }
+        case .ottilieSearching:
+            if let t2 = texture("cast-ottilie-search-2", dark: dark) { out.append(t2) }
+        case .critterFuzz:
+            if let t2 = texture("critter-fuzz-2", dark: dark) { out.append(t2) }
+        case .critterScrap:
+            if let t2 = texture("critter-scrap-2", dark: dark) { out.append(t2) }
+        case .critterCrumb:
+            if let t2 = texture("critter-crumb-2", dark: dark) { out.append(t2) }
+        }
+        return out
+    }
+
+    /// 2-frame crisp pixel waving terracotta flag (`prop-flag-terracotta` ↔ `prop-flag-wave-2`).
+    static func flagTextures(dark: Bool) -> [SKTexture] {
+        [
+            texture("prop-flag-terracotta", dark: dark),
+            texture("prop-flag-wave-2", dark: dark),
+        ].compactMap { $0 }
     }
 
     /// Strips the baked-in left paper margin up to each row's jagged torn edge so `OfficeScene`

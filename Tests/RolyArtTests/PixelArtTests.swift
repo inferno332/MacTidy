@@ -60,6 +60,26 @@ struct PixelArtTests {
         }
     }
 
+    @Test func multiFrameAnimationTexturesLoadInLightAndDark() {
+        for dark in [false, true] {
+            #expect(PixelArt.rolyWalkTextures(dark: dark).count == 4)
+            #expect(PixelArt.rolyRollTextures(dark: dark).count == 4)
+            #expect(PixelArt.rolyPoseTextures(.idle, dark: dark).count == 2)
+            #expect(PixelArt.rolyPoseTextures(.worried, dark: dark).count == 2)
+            #expect(PixelArt.rolyPoseTextures(.working, dark: dark).count == 2)
+            #expect(PixelArt.castTextures(.halIdle, dark: dark).count == 2)
+            #expect(PixelArt.castTextures(.halWaving, dark: dark).count == 4)
+            #expect(PixelArt.castTextures(.voltCalm, dark: dark).count == 2)
+            #expect(PixelArt.castTextures(.voltAlarmed, dark: dark).count == 2)
+            #expect(PixelArt.castTextures(.ottilieIdle, dark: dark).count == 2)
+            #expect(PixelArt.castTextures(.ottilieSearching, dark: dark).count == 2)
+            #expect(PixelArt.castTextures(.critterFuzz, dark: dark).count == 2)
+            #expect(PixelArt.castTextures(.critterScrap, dark: dark).count == 2)
+            #expect(PixelArt.castTextures(.critterCrumb, dark: dark).count == 2)
+            #expect(PixelArt.flagTextures(dark: dark).count == 2)
+        }
+    }
+
     private func alpha(of image: CGImage, x: Int, y: Int) -> UInt8 {
         var pixel = [UInt8](repeating: 0, count: 4)
         guard let cs = CGColorSpace(name: CGColorSpace.sRGB),

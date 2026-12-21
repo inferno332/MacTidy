@@ -38,26 +38,20 @@ struct RootView: View {
             )
             WaitingNotice()
             ZStack {
-                Group {
-                    switch page {
-                    case .status: StatusView(model: status, startup: startup, processes: processes, clean: clean, updates: updates) { page = $0 }
-                    case .clean: CleanView(model: clean)
-                    case .apps: AppsView(model: apps)
-                    case .disk: DiskView(model: disk)
-                    case .history: HistoryView()
-                    case .processes: ProcessesView(model: processes, startup: startup.items)
-                    case .startup: StartupView(model: startup)
-                    case .updates: UpdatesView(model: updates)
-                    case .maintenance: MaintenanceView(model: maintenance)
-                    case .tools: ToolsView()
-                    }
+                switch page {
+                case .status: StatusView(model: status, startup: startup, processes: processes, clean: clean, updates: updates) { page = $0 }
+                case .clean: CleanView(model: clean)
+                case .apps: AppsView(model: apps)
+                case .disk: DiskView(model: disk)
+                case .history: HistoryView()
+                case .processes: ProcessesView(model: processes, startup: startup.items)
+                case .startup: StartupView(model: startup)
+                case .updates: UpdatesView(model: updates)
+                case .maintenance: MaintenanceView(model: maintenance)
+                case .tools: ToolsView()
                 }
-                // A new page is laid on the table: it rises into place while the old one fades.
-                .id(page)
-                .transition(.pageArrival)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .motion(Motion.page, value: page)
         }
         .ignoresSafeArea(.container, edges: .top)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -102,7 +96,6 @@ private struct WorkshopTopNav: View {
     let cleanSize: Int64
     let updatesCount: Int
     let newStartupCount: Int
-    @Environment(LiveModel.self) private var live
     @Environment(\.colorScheme) private var scheme
 
     private static let primaryPages: [Page] = [.status, .clean, .apps, .disk, .processes, .updates]
@@ -115,7 +108,6 @@ private struct WorkshopTopNav: View {
         let rule = Surface.edge(scheme)
         let strongRule = Surface.strongEdge(scheme)
         let ink = Surface.ink(scheme)
-        let alert = isUnderStrain
 
         GeometryReader { geo in
             let showAll = geo.size.width >= 1020
@@ -131,11 +123,10 @@ private struct WorkshopTopNav: View {
                         .frame(width: 68)
                         .frame(maxHeight: .infinity)
 
-                    // 1. Brand block
+                    // 1. Brand block (isolated LiveModel observer so the tab rail never rebuilds on 2s ticks)
                     Button { selection = .status } label: {
                         HStack(spacing: 6) {
-                            PixelBadgeView(roly: live.advice().first != nil ? .worried : .idle)
-                                .frame(width: 22, height: 17)
+                            BrandRolyBadge()
                             Text(verbatim: "Roly")
                                 .font(.system(size: 12.5, weight: .heavy))
                                 .tracking(-0.2)
@@ -173,29 +164,9 @@ private struct WorkshopTopNav: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                    // 3. Inverted ink corner stamp (live RAM & free storage)
+                    // 3. Inverted ink corner stamp (isolated LiveModel leaf for live RAM & free storage)
                     if showStamp {
-                        Button { selection = .processes } label: {
-                            HStack(spacing: 6) {
-                                if alert {
-                                    Rectangle()
-                                        .fill(Surface.warn(scheme))
-                                        .frame(width: 6, height: 6)
-                                }
-                                Text(stampText)
-                                    .font(.system(size: 10.5, weight: .bold, design: .monospaced))
-                                    .monospacedDigit()
-                                    .tracking(0.25)
-                                    .foregroundStyle(pageBg)
-                            }
-                            .fixedSize(horizontal: true, vertical: false)
-                            .padding(.horizontal, 12)
-                            .frame(maxHeight: .infinity)
-                            .background(ink)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .help("Open Processes")
+                        LiveCornerStamp(pageBg: pageBg, ink: ink) { selection = .processes }
                     }
                 }
             }
@@ -245,26 +216,6 @@ private struct WorkshopTopNav: View {
         .fixedSize()
     }
 
-    private var isUnderStrain: Bool {
-        if let mem = live.metrics?.memory, mem.percent >= 80 { return true }
-        if let cpu = live.metrics?.cpuPercent, cpu >= 85 { return true }
-        return false
-    }
-
-    private var stampText: String {
-        var parts: [String] = []
-        if let mem = live.metrics?.memory {
-            parts.append("RAM \(Int(mem.percent.rounded()))%")
-        } else if let cpu = live.metrics?.cpuPercent {
-            parts.append("CPU \(Int(cpu.rounded()))%")
-        }
-        if let disk = live.metrics?.disk {
-            let free = shortBytes(Double(disk.free))
-            parts.append("\(free.number) \(free.unit.uppercased()) FREE")
-        }
-        return parts.isEmpty ? "LIVE" : parts.joined(separator: " · ")
-    }
-
     private static func shortTitle(_ page: Page) -> String {
         switch page {
         case .status: String(localized: "Overview")
@@ -287,6 +238,67 @@ private struct WorkshopTopNav: View {
         case .startup: newStartupCount > 0 ? "\(newStartupCount)" : nil
         default: nil
         }
+    }
+}
+
+private struct BrandRolyBadge: View {
+    @Environment(LiveModel.self) private var live
+
+    var body: some View {
+        PixelBadgeView(roly: live.advice().first != nil ? .worried : .idle)
+            .frame(width: 22, height: 17)
+    }
+}
+
+private struct LiveCornerStamp: View {
+    let pageBg: Color
+    let ink: Color
+    let action: () -> Void
+    @Environment(LiveModel.self) private var live
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                if isUnderStrain {
+                    Rectangle()
+                        .fill(Surface.warn(scheme))
+                        .frame(width: 6, height: 6)
+                }
+                Text(stampText)
+                    .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                    .monospacedDigit()
+                    .tracking(0.25)
+                    .foregroundStyle(pageBg)
+            }
+            .fixedSize(horizontal: true, vertical: false)
+            .padding(.horizontal, 12)
+            .frame(maxHeight: .infinity)
+            .background(ink)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help("Open Processes")
+    }
+
+    private var isUnderStrain: Bool {
+        if let mem = live.metrics?.memory, mem.percent >= 80 { return true }
+        if let cpu = live.metrics?.cpuPercent, cpu >= 85 { return true }
+        return false
+    }
+
+    private var stampText: String {
+        var parts: [String] = []
+        if let mem = live.metrics?.memory {
+            parts.append("RAM \(Int(mem.percent.rounded()))%")
+        } else if let cpu = live.metrics?.cpuPercent {
+            parts.append("CPU \(Int(cpu.rounded()))%")
+        }
+        if let disk = live.metrics?.disk {
+            let free = shortBytes(Double(disk.free))
+            parts.append("\(free.number) \(free.unit.uppercased()) FREE")
+        }
+        return parts.isEmpty ? "LIVE" : parts.joined(separator: " · ")
     }
 }
 

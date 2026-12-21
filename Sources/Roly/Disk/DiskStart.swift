@@ -5,7 +5,7 @@ import RolyCore
 
 struct DiskStart: View {
     let model: DiskModel
-    @State private var volumes = MountedVolume.others()
+    @State private var volumes: [MountedVolume] = []
     @Environment(LiveModel.self) private var live
     @Environment(\.colorScheme) private var scheme
 
@@ -122,6 +122,10 @@ struct DiskStart: View {
                     }
                 }
             }
+        }
+        .task {
+            let found = await Task.detached(priority: .utility) { MountedVolume.others() }.value
+            if found != volumes { volumes = found }
         }
     }
 

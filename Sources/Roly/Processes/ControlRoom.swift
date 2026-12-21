@@ -13,7 +13,7 @@ struct ControlRoom: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let busiest = Array(model.groups.sorted { $0.cpu > $1.cpu }.prefix(4))
+        let busiest = model.topCPU
         let maxMem = max(busiest.map(\.memory).max() ?? 1, 1)
         let machines = busiest.map { group in
             SceneItem(

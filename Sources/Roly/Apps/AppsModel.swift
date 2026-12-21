@@ -86,6 +86,7 @@ final class AppsModel {
         let installed = await catalog.installedApps()
         // Shown at once; asking Spotlight takes longer.
         if apps.isEmpty { apps = installed }
+        AppIconStore.shared.prewarm(installed.prefix(40).map(\.url.path))
         let elsewhere = await catalog.appsElsewhere()
         isLoading = false
         // A search that was cut short finds nothing, which must not drop apps from the list.
@@ -99,12 +100,26 @@ final class AppsModel {
         await measure(apps)
     }
 
-    /// Measures the apps that have no size yet. Each size shows as soon as it is known.
+    /// Measures the apps that have no size yet, batching updates so the list and departure station
+    /// do not rebuild 100+ times per second while sizes stream in.
     private func measure(_ apps: [InstalledApp]) async {
         let waiting = apps.filter { size(of: $0) == nil }
+        guard !waiting.isEmpty else { return }
         let keys = Dictionary(waiting.map { ($0.url, $0.cacheKey) }) { first, _ in first }
+        var pending: [String: Int64] = [:]
+        var lastFlush = ContinuousClock.now
         await FileSize.measure(waiting.map(\.url)) { url, size in
-            if let key = keys[url] { sizes[key] = size }
+            guard let key = keys[url] else { return }
+            pending[key] = size
+            let now = ContinuousClock.now
+            if lastFlush.duration(to: now) >= .milliseconds(180) {
+                for (k, v) in pending { sizes[k] = v }
+                pending.removeAll(keepingCapacity: true)
+                lastFlush = now
+            }
+        }
+        if !pending.isEmpty {
+            for (k, v) in pending { sizes[k] = v }
         }
     }
 

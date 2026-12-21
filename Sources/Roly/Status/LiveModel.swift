@@ -3,6 +3,33 @@ import AppKit
 import Network
 import RolyCore
 
+/// Executes IOKit, SMC sensor, battery, network and disk-capacity sampling strictly off
+/// `@MainActor` so live polling never blocks UI frames or tab switches.
+private actor LiveSampleWorker {
+    struct Reading: Sendable {
+        let metrics: LiveMetrics
+        let details: DetailMetrics?
+        let sensors: DetailMetrics?
+        let diskForAlert: LiveMetrics.Usage?
+    }
+
+    private var sampler = LiveSampler()
+    private var detailSampler = DetailSampler()
+
+    func sample(isWatched: Bool, layout: MenuBarLayout, needsDiskAlert: Bool) -> Reading {
+        let metrics = isWatched ? sampler.sample() : sampler.sample(for: layout.metrics)
+        let details = isWatched ? detailSampler.sample() : nil
+        let sensors = isWatched ? details : (layout.needsSensors
+            ? detailSampler.sampleSensors(includingPower: layout.metrics.contains(.power)) : nil)
+        let diskForAlert = needsDiskAlert ? (metrics.disk ?? sampler.diskUsage()) : nil
+        return Reading(metrics: metrics, details: details, sensors: sensors, diskForAlert: diskForAlert)
+    }
+
+    func readNow() -> (LiveMetrics, DetailMetrics) {
+        (sampler.sample(), detailSampler.sample())
+    }
+}
+
 /// One sampler shared by the window and the menu bar.
 @MainActor @Observable
 final class LiveModel {
@@ -26,16 +53,16 @@ final class LiveModel {
     /// Rounded for the menu bar, so it redraws only when the text changes.
     private(set) var menuText = "–"
     /// Set while the overview page is open. The window may still be closed or covered.
-    @ObservationIgnored var showsDetails = false { didSet { if showsDetails { readNow() } } }
+    @ObservationIgnored var showsDetails = false { didSet { if showsDetails && !oldValue { triggerReadNow() } } }
     /// Set by the menu bar panel.
-    @ObservationIgnored var isPanelOpen = false { didSet { if isPanelOpen { readNow() } } }
+    @ObservationIgnored var isPanelOpen = false { didSet { if isPanelOpen && !oldValue { triggerReadNow() } } }
     /// A program that has kept the processor busy for minutes.
     private(set) var busyProcess: String?
     @ObservationIgnored private var sustained = SustainedCPU()
     private(set) var isDriveFailing = false
     @ObservationIgnored private var hasAskedDrive = false
-    @ObservationIgnored private var sampler = LiveSampler()
-    @ObservationIgnored private var detailSampler = DetailSampler()
+    @ObservationIgnored private let worker = LiveSampleWorker()
+    @ObservationIgnored private var immediateReadTask: Task<Void, Never>?
     @ObservationIgnored private var diskAlert = DiskAlert(hasNotified: UserDefaults.standard.bool(forKey: LiveModel.toldDiskFullKey))
 
     init() {
@@ -47,38 +74,45 @@ final class LiveModel {
         path.start(queue: .global(qos: .utility))
         Task { [weak self] in
             while !Task.isCancelled {
-                guard let isFirst = self?.sample() else { return }
+                guard let self else { return }
+                let isFirst = await self.sample()
                 // A short first gap makes the rate-based meters appear quickly.
                 try? await Task.sleep(for: isFirst ? .milliseconds(500) : .seconds(2))
             }
         }
     }
 
-    private func sample() -> Bool {
+    private func sample() async -> Bool {
         // Graphics, sensor and battery readings are the costly part, so skip them when
         // neither the overview nor the menu bar panel shows them.
         let showsPage = showsDetails && NSApplication.shared.windows.contains { $0.canBecomeMain && $0.occlusionState.contains(.visible) }
         let isWatched = showsPage || isPanelOpen
         let layout = MenuBarLayout.load()
-        let new = isWatched ? sampler.sample() : sampler.sample(for: layout.metrics)
+        let needsDiskAlert = UserDefaults.standard.bool(forKey: Self.tellsDiskFullKey) && diskAlert.isDue()
+        let reading = await worker.sample(isWatched: isWatched, layout: layout, needsDiskAlert: needsDiskAlert)
+
         if isWatched {
-            metrics = new
-            details = detailSampler.sample()
-            record(new)
+            if metrics != reading.metrics { metrics = reading.metrics }
+            if details != reading.details { details = reading.details }
+            record(reading.metrics)
             checkDriveOnce()
         }
-        checkDisk()
-        let sensors = isWatched ? details : layout.needsSensors
-            ? detailSampler.sampleSensors(includingPower: layout.metrics.contains(.power)) : nil
-        let text = layout.text(live: new, details: sensors) { $0.label }
+        if let disk = reading.diskForAlert { checkDisk(disk) }
+        let text = layout.text(live: reading.metrics, details: reading.sensors) { $0.label }
         if text != menuText { menuText = text }
-        return new.cpuPercent == nil
+        return reading.metrics.cpuPercent == nil
     }
 
-    /// So neither the page nor the panel judges the Mac by old values or none.
-    private func readNow() {
-        metrics = sampler.sample()
-        details = detailSampler.sample()
+    /// So neither the page nor the panel judges the Mac by old values or none, without blocking the main thread.
+    private func triggerReadNow() {
+        immediateReadTask?.cancel()
+        immediateReadTask = Task { [weak self] in
+            guard let self else { return }
+            let (newMetrics, newDetails) = await self.worker.readNow()
+            guard !Task.isCancelled else { return }
+            if self.metrics != newMetrics { self.metrics = newMetrics }
+            if self.details != newDetails { self.details = newDetails }
+        }
     }
 
     /// What deserves attention. The overview adds what only it knows.
@@ -101,9 +135,7 @@ final class LiveModel {
     }
 
     /// Off unless the user asked for it in Settings.
-    private func checkDisk() {
-        guard UserDefaults.standard.bool(forKey: Self.tellsDiskFullKey), diskAlert.isDue(),
-              let disk = sampler.diskUsage() else { return }
+    private func checkDisk(_ disk: LiveMetrics.Usage) {
         let wasTold = diskAlert.hasNotified
         let shouldTell = diskAlert.shouldNotify(disk)
         if diskAlert.hasNotified != wasTold { UserDefaults.standard.set(diskAlert.hasNotified, forKey: Self.toldDiskFullKey) }
@@ -116,11 +148,16 @@ final class LiveModel {
             (.received, new.network?.bytesIn), (.sent, new.network?.bytesOut),
             (.power, details?.battery?.systemWatts), (.heat, details?.cpuTemperature),
         ]
-        peakReceived = max(peakReceived, new.network?.bytesIn ?? 0)
-        peakSent = max(peakSent, new.network?.bytesOut ?? 0)
-        if let heat = details?.cpuTemperature { cpuHeatPeak = heatPeak.add(heat) }
+        let nextPeakR = max(peakReceived, new.network?.bytesIn ?? 0)
+        if nextPeakR != peakReceived { peakReceived = nextPeakR }
+        let nextPeakS = max(peakSent, new.network?.bytesOut ?? 0)
+        if nextPeakS != peakSent { peakSent = nextPeakS }
+        if let heat = details?.cpuTemperature {
+            let nextHeatPeak = heatPeak.add(heat)
+            if nextHeatPeak != cpuHeatPeak { cpuHeatPeak = nextHeatPeak }
+        }
         var next = history
         for (series, value) in values { if let value { next[series] = (next[series] ?? []).suffix(Self.historyLength - 1) + [value] } }
-        history = next
+        if next != history { history = next }
     }
 }

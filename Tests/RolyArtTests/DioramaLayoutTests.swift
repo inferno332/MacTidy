@@ -71,4 +71,25 @@ struct DioramaLayoutTests {
         #expect(g.mainOriginX >= 0)
         #expect(g.bayW > 0)
     }
+
+    @Test func patrolStepWalksAndPausesAtEndpoints() {
+        let walkRight = DioramaLayout.patrolStep(time: 1.0, cycleDuration: 6.4)
+        #expect(!walkRight.facingLeft)
+        #expect(!walkRight.isInspecting)
+        #expect(walkRight.offsetFraction > -1 && walkRight.offsetFraction < 1)
+
+        let inspectRight = DioramaLayout.patrolStep(time: 2.6, cycleDuration: 6.4)
+        #expect(!inspectRight.facingLeft)
+        #expect(inspectRight.isInspecting)
+        #expect(inspectRight.offsetFraction == 1)
+
+        let walkLeft = DioramaLayout.patrolStep(time: 4.2, cycleDuration: 6.4)
+        #expect(walkLeft.facingLeft)
+        #expect(!walkLeft.isInspecting)
+
+        let inspectLeft = DioramaLayout.patrolStep(time: 5.9, cycleDuration: 6.4)
+        #expect(inspectLeft.facingLeft)
+        #expect(inspectLeft.isInspecting)
+        #expect(inspectLeft.offsetFraction == -1)
+    }
 }

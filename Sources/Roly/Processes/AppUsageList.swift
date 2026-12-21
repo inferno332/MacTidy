@@ -27,7 +27,8 @@ struct AppUsageList: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let groups = visible
+        let currentPins = pins
+        let groups = visible(pins: currentPins)
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
         let rule = Surface.edge(scheme)
@@ -96,9 +97,9 @@ struct AppUsageList: View {
                 LazyVStack(spacing: 0) {
                     IdleHelpersSection(model: model)
                     ForEach(groups) { group in
-                        row(group, isExpanded: isGrouped ? binding(for: group) : nil)
+                        row(group, isPinned: currentPins.contains(group.id), isExpanded: isGrouped ? binding(for: group) : nil)
                         if isGrouped, isOpen(group) {
-                            ForEach(members(of: group)) { row($0, isMember: true) }
+                            ForEach(members(of: group)) { row($0, isPinned: false, isMember: true) }
                         }
                     }
                 }
@@ -111,11 +112,13 @@ struct AppUsageList: View {
         .task(id: query.isPortSearch) { ports = query.isPortSearch ? await ListeningPorts.read() : [:] }
     }
 
-    private func row(_ group: ProcessGroup, isExpanded: Binding<Bool>? = nil, isMember: Bool = false) -> some View {
-        AppUsageRow(group: group, startup: startup, isExpanded: isExpanded, isMember: isMember,
-                    pin: isGrouped && !isMember ? .init(isPinned: pins.contains(group.id)) { togglePin(group.id) } : nil) {
+    private func row(_ group: ProcessGroup, isPinned: Bool, isExpanded: Binding<Bool>? = nil, isMember: Bool = false) -> some View {
+        AppUsageRow(group: group, startup: startup, isExpandedValue: isExpanded?.wrappedValue ?? false, isPinnedValue: isPinned,
+                    isExpanded: isExpanded, isMember: isMember,
+                    pin: isGrouped && !isMember ? .init(isPinned: isPinned) { togglePin(group.id) } : nil) {
             request = .init(name: group.name, process: group.main, force: $0)
         }
+        .equatable()
     }
 
     private func isOpen(_ group: ProcessGroup) -> Bool { expanded.contains(group.id) || query.opens(group) }
@@ -152,16 +155,21 @@ struct AppUsageList: View {
         return .init(key: [.memory, .cpu, .power].contains(sortKey) ? sortKey : .memory, ascending: false)
     }
 
-    private var visible: [ProcessGroup] {
-        let pins = pins
+    private func visible(pins: Set<String>) -> [ProcessGroup] {
         let found = (isGrouped ? model.groups : model.groups.flatMap(\.memberRows)).filter(query.matches)
-        let sorted = found.sorted { first, second in
-            let isFirstPinned = pins.contains(first.id)
-            if isFirstPinned != pins.contains(second.id) { return isFirstPinned }
-            return sort.areInOrder(first, second)
+        let sorted: [ProcessGroup]
+        if pins.isEmpty {
+            sorted = found.sorted(by: sort.areInOrder)
+        } else {
+            sorted = found.sorted { first, second in
+                let isFirstPinned = pins.contains(first.id)
+                if isFirstPinned != pins.contains(second.id) { return isFirstPinned }
+                return sort.areInOrder(first, second)
+            }
         }
         guard let top else { return sorted }
-        return Array(sorted.prefix(sorted.count { pins.contains($0.id) } + top.count))
+        let pinnedCount = pins.isEmpty ? 0 : sorted.count { pins.contains($0.id) }
+        return Array(sorted.prefix(pinnedCount + top.count))
     }
 
     private var query: ProcessSearch { .init(search, ports: ports) }

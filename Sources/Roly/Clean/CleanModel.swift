@@ -45,9 +45,9 @@ final class CleanModel {
         warnings = []
         result = nil
         skipped = nil
+        isScanning = true
         checkMole()
         checkOpenApps()
-        isScanning = true
         task = Task {
             await collect()
             guard !Task.isCancelled else { return }
@@ -152,20 +152,41 @@ final class CleanModel {
         }
     }
 
+    @ObservationIgnored private var lastFreeSpaceCheck: ContinuousClock.Instant?
+
     func checkFreeSpace() {
-        var sampler = LiveSampler()
-        freeSpace = sampler.diskUsage().map(\.free)
+        if let last = lastFreeSpaceCheck, last.duration(to: .now) < .seconds(30), freeSpace != nil { return }
+        lastFreeSpaceCheck = .now
+        Task { [weak self] in
+            let free = await Task.detached(priority: .utility) { () -> Int64? in
+                var sampler = LiveSampler()
+                return sampler.diskUsage().map(\.free)
+            }.value
+            guard let self, let free else { return }
+            if self.freeSpace != free { self.freeSpace = free }
+        }
     }
 
-    func checkMole() { isMoleMissing = !MoleCLI.isInstalled }
+    func checkMole() {
+        Task { [weak self] in
+            let missing = await Task.detached(priority: .utility) { !MoleCLI.isInstalled }.value
+            guard let self else { return }
+            if self.isMoleMissing != missing { self.isMoleMissing = missing }
+        }
+    }
 
     /// Runs with every launch and quit: files of an open app cannot stay selected.
     func checkOpenApps() {
-        let before = openApps, now = OpenApps.running(), all = items.values.joined()
-        openApps = now
-        selection.subtract(all.filter { now.owner(of: $0) != nil }.map(\.id))
-        let freed = all.filter { before.owner(of: $0) != nil && now.owner(of: $0) == nil }
-        if !freed.isEmpty { Task { await remeasure(freed) } }
+        guard hasResults || isScanning else { return }
+        Task { [weak self] in
+            let now = await Task.detached(priority: .userInitiated) { OpenApps.running() }.value
+            guard let self else { return }
+            let before = self.openApps, all = self.items.values.joined()
+            self.openApps = now
+            self.selection.subtract(all.filter { now.owner(of: $0) != nil }.map(\.id))
+            let freed = all.filter { before.owner(of: $0) != nil && now.owner(of: $0) == nil }
+            if !freed.isEmpty { Task { await self.remeasure(freed) } }
+        }
     }
 
     /// An app writes its caches once more when it quits.

@@ -108,7 +108,7 @@ public struct OfficeScene: View {
     public enum Health: Sendable { case fine, advice, serious, unknown }
     /// The part of the Mac under strain, as the health advice says.
     public enum Strain: Sendable { case none, heat, memory, disk }
-    let cpu: Double, memory: Double, disk: Double
+    let cpu: Double, memory: Double, disk: Double, fanRpm: Double
     let labels: [(String, String)]
     let mood: OfficeMood
     let reserve: CGFloat
@@ -117,8 +117,8 @@ public struct OfficeScene: View {
     @Environment(\.colorScheme) private var scheme
 
     /// `labels` are the three readings as text: CPU, memory, disk.
-    public init(cpu: Double, memory: Double, disk: Double, labels: [(String, String)], health: Health, strain: Strain = .none, reserve: CGFloat, paperOverride: Color? = nil, onSelectPart: ((OfficePart) -> Void)? = nil) {
-        self.cpu = cpu; self.memory = memory; self.disk = disk; self.labels = labels
+    public init(cpu: Double, memory: Double, disk: Double, fanRpm: Double = 0, labels: [(String, String)], health: Health, strain: Strain = .none, reserve: CGFloat, paperOverride: Color? = nil, onSelectPart: ((OfficePart) -> Void)? = nil) {
+        self.cpu = cpu; self.memory = memory; self.disk = disk; self.fanRpm = fanRpm; self.labels = labels
         self.mood = OfficeMood.resolve(health: health, strain: strain, cpu: cpu)
         self.reserve = reserve
         self.paperOverride = paperOverride
@@ -132,6 +132,7 @@ public struct OfficeScene: View {
                 cpu: cpu,
                 memory: memory,
                 disk: disk,
+                fanRpm: fanRpm,
                 labels: labels,
                 mood: mood,
                 reserve: reserve,

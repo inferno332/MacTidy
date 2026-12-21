@@ -29,7 +29,13 @@ final class DiskModel {
     @ObservationIgnored private var lastOpened: [String: String] = [:]
     var scrollTarget: String? { nav.flatMap { lastOpened[$0.current.path] } }
 
-    func checkMole() { isMoleMissing = !MoleCLI.isInstalled }
+    func checkMole() {
+        Task { [weak self] in
+            let missing = await Task.detached(priority: .utility) { !MoleCLI.isInstalled }.value
+            guard let self else { return }
+            if self.isMoleMissing != missing { self.isMoleMissing = missing }
+        }
+    }
 
     func start(at folder: URL) {
         nav = FolderTrail(root: folder)
