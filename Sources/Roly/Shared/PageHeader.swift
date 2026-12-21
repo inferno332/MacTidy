@@ -74,7 +74,7 @@ struct PageStart<Actions: View>: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-                RolyView(page.startPose, animates: false)
+                RolyView(page.startPose, animates: true)
                     .frame(width: 148, height: 112)
                     .padding(.trailing, 12)
             }

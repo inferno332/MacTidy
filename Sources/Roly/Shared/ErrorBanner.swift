@@ -8,9 +8,10 @@ struct ErrorBanner: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        // Roly worries inside a sharp 0 pt Editorial Ledger notice with a terracotta edge bar.
+        let shape = RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+        // Roly worries inside a warm rounded notice with a terracotta edge bar.
         let content = HStack(spacing: 12) {
-            Rectangle()
+            RoundedRectangle(cornerRadius: 1.5, style: .continuous)
                 .fill(Surface.warn(scheme))
                 .frame(width: 3, height: 32)
             RolyView(.worried, animates: false).frame(width: 50, height: 37)
@@ -25,8 +26,13 @@ struct ErrorBanner: View {
 
         if showsFrame {
             content
-                .background(Surface.card(scheme))
-                .overlay { Rectangle().strokeBorder(Surface.edge(scheme), lineWidth: 1) }
+                .background {
+                    ZStack {
+                        shape.fill(Surface.rim(scheme)).offset(y: 1)
+                        shape.fill(Surface.card(scheme))
+                    }
+                }
+                .overlay { shape.strokeBorder(Surface.edge(scheme), lineWidth: 1) }
         } else {
             content
         }

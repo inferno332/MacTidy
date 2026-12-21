@@ -130,7 +130,7 @@ struct AppsView: View {
 
                 Spacer(minLength: 4)
 
-                HStack(spacing: -1) {
+                HStack(spacing: 4) {
                     LedgerMenuButton(title: order.title) {
                         ForEach(AppOrder.allCases) { item in
                             Button {

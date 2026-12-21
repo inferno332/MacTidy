@@ -222,6 +222,8 @@ private struct LedgerModuleRow: View {
         let warn = Surface.warn(scheme)
         let warnFg = Surface.warnText(scheme)
         let ok = Surface.ok(scheme)
+        let badgeShape = RoundedRectangle(cornerRadius: Radius.badge, style: .continuous)
+        let hoverShape = RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
 
         Button(action: action) {
             HStack(spacing: 10) {
@@ -236,13 +238,14 @@ private struct LedgerModuleRow: View {
                         .font(.system(size: 9.5, weight: .heavy, design: .monospaced))
                         .tracking(0.4)
                         .foregroundStyle(stampStyle == .warn ? warnFg : ok)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
+                        .padding(.horizontal, 6.5)
+                        .padding(.vertical, 2.5)
                         .background {
                             if stampStyle == .warn {
-                                warn
+                                badgeShape.fill(warn)
                             } else {
-                                Rectangle().strokeBorder(ok, lineWidth: 1)
+                                badgeShape.fill(Surface.tintWash(ok, scheme))
+                                    .overlay { badgeShape.strokeBorder(ok.opacity(0.65), lineWidth: 1) }
                             }
                         }
                 } else if let detail {
@@ -253,8 +256,8 @@ private struct LedgerModuleRow: View {
                 }
             }
             .padding(.vertical, 12.5)
-            .padding(.horizontal, 4)
-            .background(isHovered ? ink.opacity(0.04) : Color.clear)
+            .padding(.horizontal, 8)
+            .background(isHovered ? ink.opacity(0.045) : Color.clear, in: hoverShape)
             .overlay(alignment: .bottom) {
                 Rectangle().fill(rule).frame(height: 1)
             }

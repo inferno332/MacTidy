@@ -89,6 +89,33 @@ enum Page: String, CaseIterable, Identifiable {
         }
     }
 
+    /// Adaptive archival accent tone calibrated for crisp legibility on both newsprint and charcoal.
+    func accent(_ scheme: ColorScheme) -> Color {
+        let dark = scheme == .dark
+        switch self {
+        case .status:
+            return dark ? Color(red: 0.45, green: 0.58, blue: 0.96) : Color(red: 0.18, green: 0.31, blue: 0.78)
+        case .clean:
+            return .brand
+        case .apps:
+            return dark ? Color(red: 0.90, green: 0.55, blue: 0.25) : Color(red: 0.77, green: 0.38, blue: 0.10)
+        case .disk:
+            return dark ? Color(red: 0.83, green: 0.63, blue: 0.37) : Color(red: 0.62, green: 0.42, blue: 0.19)
+        case .history:
+            return dark ? Color(red: 0.74, green: 0.53, blue: 0.68) : Color(red: 0.48, green: 0.29, blue: 0.43)
+        case .processes:
+            return dark ? Color(red: 0.35, green: 0.74, blue: 0.58) : Color(red: 0.14, green: 0.48, blue: 0.35)
+        case .startup:
+            return dark ? Color(red: 0.52, green: 0.59, blue: 0.92) : Color(red: 0.24, green: 0.31, blue: 0.66)
+        case .updates:
+            return dark ? Color(red: 0.36, green: 0.70, blue: 0.83) : Color(red: 0.12, green: 0.43, blue: 0.55)
+        case .maintenance:
+            return dark ? Color(red: 0.52, green: 0.70, blue: 0.61) : Color(red: 0.28, green: 0.43, blue: 0.36)
+        case .tools:
+            return dark ? Color(red: 0.86, green: 0.45, blue: 0.50) : Color(red: 0.66, green: 0.24, blue: 0.30)
+        }
+    }
+
     var color: Color {
         switch self {
         case .status, .processes: .softBlue

@@ -77,6 +77,29 @@ struct PixelArtTests {
             #expect(PixelArt.castTextures(.critterScrap, dark: dark).count == 2)
             #expect(PixelArt.castTextures(.critterCrumb, dark: dark).count == 2)
             #expect(PixelArt.flagTextures(dark: dark).count == 2)
+            #expect(PixelArt.rolyFrames(.idle, dark: dark).count == 2)
+            #expect(PixelArt.rolyFrames(.worried, dark: dark).count == 2)
+            #expect(PixelArt.rolyFrames(.working, dark: dark).count == 2)
+        }
+    }
+
+    @Test func proceduralEmoteAndUtilityPropTexturesLoadInLightAndDark() {
+        for dark in [false, true] {
+            for emote in BaseDioramaSKScene.PixelEmote.allCases {
+                let tex = BaseDioramaSKScene.emoteTexture(emote, dark: dark)
+                #expect(tex.size().width > 0 && tex.size().height > 0)
+            }
+            for tex in [
+                BaseDioramaSKScene.postalSignTexture(dark: dark),
+                BaseDioramaSKScene.relayPanelTexture(dark: dark),
+                BaseDioramaSKScene.brassCogTexture(dark: dark, teeth: 8),
+                BaseDioramaSKScene.coffeeMugTexture(dark: dark, warm: true),
+                BaseDioramaSKScene.coffeeMugTexture(dark: dark, warm: false),
+                BaseDioramaSKScene.signalMastTexture(dark: dark, online: true),
+                BaseDioramaSKScene.signalMastTexture(dark: dark, online: false),
+            ] {
+                #expect(tex.size().width > 0 && tex.size().height > 0)
+            }
         }
     }
 

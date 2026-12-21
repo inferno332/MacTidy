@@ -27,27 +27,27 @@ struct MenuBarView: View {
         let strongRule = Surface.strongEdge(scheme)
 
         VStack(alignment: .leading, spacing: 0) {
-            // 1. Full-bleed HUD header with live Roly & flat stamp badge
-            HStack(spacing: 10) {
-                RolyView(rolyPose(advice: firstAdvice), animates: false)
-                    .frame(width: 54, height: 40)
+            // 1. Living companion workshop vignette header
+            MenuBarCompanionHeader(pose: rolyPose(advice: firstAdvice)) {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
                         Text(verbatim: "Roly")
                             .font(.system(size: 13.5, weight: .heavy))
                             .tracking(-0.2)
                             .foregroundStyle(ink)
+                        let stampShape = RoundedRectangle(cornerRadius: Radius.badge, style: .continuous)
                         Text(isAlert ? "CHECK" : "HEALTHY")
                             .font(.system(size: 9, weight: .heavy, design: .monospaced))
                             .tracking(0.4)
                             .foregroundStyle(isAlert ? warnFg : ok)
-                            .padding(.horizontal, 5)
+                            .padding(.horizontal, 5.5)
                             .padding(.vertical, 1.5)
                             .background {
                                 if isAlert {
-                                    warn
+                                    stampShape.fill(warn)
                                 } else {
-                                    Rectangle().strokeBorder(ok, lineWidth: 1)
+                                    stampShape.fill(Surface.tintWash(ok, scheme))
+                                        .overlay { stampShape.strokeBorder(ok.opacity(0.65), lineWidth: 1) }
                                 }
                             }
                     }
@@ -58,21 +58,20 @@ struct MenuBarView: View {
                 }
                 Spacer(minLength: 4)
                 Button { open(.clean) } label: {
+                    let btnShape = RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
                     Image(systemName: "sparkles")
                         .font(.system(size: 11, weight: .bold))
                         .foregroundStyle(paper)
-                        .frame(width: 26, height: 26)
-                        .background(ink)
+                        .frame(width: 28, height: 28)
+                        .background(ink, in: btnShape)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pressable)
                 .help("Open Clean Up")
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
             .overlay(alignment: .top) {
                 if isAlert { Rectangle().fill(warn).frame(height: 2) }
             }
-            .overlay(alignment: .bottom) { Rectangle().fill(strongRule).frame(height: 1.5) }
+            .overlay(alignment: .bottom) { Rectangle().fill(strongRule).frame(height: 1) }
 
             if let advice = firstAdvice {
                 AdviceRow(item: advice, open: open)
@@ -157,7 +156,11 @@ struct MenuBarView: View {
         .frame(width: 388)
         .fixedSize(horizontal: false, vertical: true)
         .background(paper)
-        .overlay { Rectangle().strokeBorder(strongRule, lineWidth: 1) }
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .strokeBorder(strongRule.opacity(0.65), lineWidth: 1)
+        }
         .task { tools.refresh() }
         .task {
             processes.onRead = live.track

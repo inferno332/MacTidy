@@ -138,6 +138,24 @@ enum PixelArt {
         return image(base)
     }
 
+    /// 2-frame (or 1-frame fallback) `CGImage` sequence for gentle low-frequency SwiftUI `RolyView` animation.
+    static func rolyFrames(_ pose: RolyPose, dark: Bool) -> [CGImage] {
+        let base = pose == .rolling ? "roly-resting" : "roly-\(pose.rawValue)"
+        var out: [CGImage] = []
+        if let f1 = namedImage(base, dark: dark) { out.append(f1) }
+        switch pose {
+        case .idle:
+            if let f2 = namedImage("roly-idle-2", dark: dark) { out.append(f2) }
+        case .worried:
+            if let f2 = namedImage("roly-worried-2", dark: dark) { out.append(f2) }
+        case .working:
+            if let f2 = namedImage("roly-working-2", dark: dark) { out.append(f2) }
+        default:
+            break
+        }
+        return out
+    }
+
     static func spot(_ object: ArtObject) -> CGImage? {
         image("spot-\(object.rawValue)")
     }

@@ -60,7 +60,12 @@ struct CleanRow: View {
                     .help("Look at this file (Space)")
             }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 5)
+        .padding(.horizontal, 6)
+        .background(
+            isSelected ? Surface.tintWash(.brand, scheme) : Color.clear,
+            in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
+        )
         .contentShape(Rectangle())
         .onTapGesture {
             if owner == nil { isSelected.toggle() }

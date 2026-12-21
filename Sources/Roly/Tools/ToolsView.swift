@@ -17,6 +17,23 @@ struct ToolsView: View {
             ) {
                 LedgerRefreshButton(title: String(localized: "Refresh drives and addresses"), isEnabled: true, action: model.refresh)
             }
+            ToolsBenchScene(
+                isAwakeOn: model.awake.isOn,
+                driveCount: model.drives.count,
+                isTestingSpeed: model.isTestingSpeed,
+                isOnline: live.connection != nil
+            ) {
+                if model.awake.isOn {
+                    model.awake.stop()
+                } else {
+                    model.awake.start(minutes: nil)
+                }
+            }
+            .frame(height: 120)
+            .frame(maxWidth: .infinity)
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(Surface.strongEdge(scheme)).frame(height: 1.5)
+            }
             columns
         }
         .refreshCommand(String(localized: "Refresh"), isEnabled: true, run: model.refresh)
@@ -119,10 +136,15 @@ struct ToolsView: View {
                 .font(.system(size: 10.5, weight: .bold, design: .monospaced))
                 .tracking(0.5)
                 .foregroundStyle(live.connection != nil ? Surface.ok(scheme) : muted)
-                .padding(.horizontal, 7)
+                .padding(.horizontal, 7.5)
                 .padding(.vertical, 3)
+                .background(
+                    live.connection != nil ? Surface.tintWash(Surface.ok(scheme), scheme) : Color.clear,
+                    in: RoundedRectangle(cornerRadius: Radius.badge, style: .continuous)
+                )
                 .overlay {
-                    Rectangle().strokeBorder(live.connection != nil ? Surface.ok(scheme) : Surface.edge(scheme), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: Radius.badge, style: .continuous)
+                        .strokeBorder(live.connection != nil ? Surface.ok(scheme).opacity(0.65) : Surface.edge(scheme), lineWidth: 1)
                 }
         } content: {
             HStack(spacing: 24) {

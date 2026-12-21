@@ -30,6 +30,7 @@ private struct GroupChipButton: View {
     let action: () -> Void
     @State private var isHovered = false
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.pageTint) private var pageTint
 
     var body: some View {
         let ink = Surface.ink(scheme)
@@ -37,36 +38,39 @@ private struct GroupChipButton: View {
         let muted = Surface.muted(scheme)
         let isOn = group.state == .all
         let isPartial = group.state == .some
-        let border = (isOn || isPartial) ? ink : Surface.strongEdge(scheme).opacity(isHovered ? 0.72 : 0.42)
+        let border = (isOn || isPartial) ? pageTint : Surface.strongEdge(scheme).opacity(isHovered ? 0.65 : 0.36)
+        let shape = RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
 
         Button(action: action) {
             HStack(spacing: 6) {
                 Image(systemName: symbol(group.state))
                     .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(isOn ? paper : (isPartial ? Surface.warn(scheme) : muted))
+                    .foregroundStyle(isOn ? paper : (isPartial ? pageTint : muted))
                 Text(group.title)
                     .font(.system(size: 11.5, weight: isOn ? .bold : .semibold))
                     .foregroundStyle(isOn ? paper : ink)
                 Text(bytes(group.size))
                     .font(.system(size: 10.5, weight: .medium, design: .monospaced))
                     .monospacedDigit()
-                    .foregroundStyle(isOn ? paper.opacity(0.8) : muted)
+                    .foregroundStyle(isOn ? paper.opacity(0.84) : muted)
             }
             .padding(.horizontal, 9)
             .padding(.vertical, 5)
             .background {
-                if isOn {
-                    ink
-                } else if isHovered {
-                    ink.opacity(0.06)
-                } else {
-                    Surface.card(scheme)
+                ZStack {
+                    if !isOn {
+                        shape.fill(Surface.rim(scheme)).offset(y: 1)
+                    }
+                    shape.fill(
+                        isOn ? pageTint
+                        : (isHovered ? ink.opacity(0.06) : Surface.card(scheme))
+                    )
                 }
             }
-            .overlay { Rectangle().strokeBorder(border, lineWidth: 1) }
-            .contentShape(Rectangle())
+            .overlay { shape.strokeBorder(border, lineWidth: 1) }
+            .contentShape(shape)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressable)
         .onHover { isHovered = $0 }
         .accessibilityValue(group.state == .all ? Text("Selected") : group.state == .some ? Text("Partly selected") : Text("Not selected"))
     }

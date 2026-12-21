@@ -2,7 +2,7 @@
 import SwiftUI
 import RolyArt
 
-/// Flat sharp-cornered secondary button matching the Editorial Broadsheet chrome.
+/// Tactile warm-paper secondary button with soft rounded corners and a subtle bottom press rim.
 struct LedgerOutlineButtonStyle: ButtonStyle {
     var compact: Bool = false
     @State private var isHovered = false
@@ -12,30 +12,35 @@ struct LedgerOutlineButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         let ink = Surface.ink(scheme)
         let rule = Surface.strongEdge(scheme)
+        let shape = RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
+        let pressed = configuration.isPressed && isEnabled
+
         configuration.label
             .font(.system(size: compact ? 11.5 : 12.5, weight: .semibold))
             .foregroundStyle(ink.opacity(isEnabled ? 1.0 : 0.45))
             .padding(.horizontal, compact ? 10 : 14)
             .frame(height: compact ? 26 : 34)
             .background {
-                if configuration.isPressed {
-                    ink.opacity(0.14)
-                } else if isHovered && isEnabled {
-                    ink.opacity(0.07)
-                } else {
-                    Surface.card(scheme)
+                ZStack {
+                    if !pressed && isEnabled {
+                        shape.fill(Surface.rim(scheme)).offset(y: 1)
+                    }
+                    shape.fill(
+                        pressed ? ink.opacity(0.12)
+                        : (isHovered && isEnabled ? ink.opacity(0.06) : Surface.card(scheme))
+                    )
                 }
             }
             .overlay {
-                Rectangle()
-                    .strokeBorder(rule.opacity(isEnabled ? 0.72 : 0.25), lineWidth: 1)
+                shape.strokeBorder(rule.opacity(isEnabled ? (isHovered ? 0.65 : 0.45) : 0.22), lineWidth: 1)
             }
-            .contentShape(Rectangle())
+            .offset(y: pressed ? 0.5 : 0)
+            .contentShape(shape)
             .onHover { isHovered = $0 }
     }
 }
 
-/// Solid inverted ink/paper sharp 0 pt primary CTA button with hover/press feedback.
+/// Solid inverted ink/paper rounded primary CTA button with tactile bottom rim and press sink.
 struct LedgerPrimaryButtonStyle: ButtonStyle {
     var compact: Bool = false
     @State private var isHovered = false
@@ -45,19 +50,30 @@ struct LedgerPrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         let ink = Surface.ink(scheme)
         let paper = Surface.page(scheme)
-        let opacity: Double = !isEnabled ? 0.38 : configuration.isPressed ? 0.76 : isHovered ? 0.88 : 1.0
+        let shape = RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
+        let pressed = configuration.isPressed && isEnabled
+        let opacity: Double = !isEnabled ? 0.38 : pressed ? 0.80 : isHovered ? 0.90 : 1.0
+
         configuration.label
             .font(.system(size: compact ? 11.5 : 13, weight: .bold))
             .foregroundStyle(paper)
             .padding(.horizontal, compact ? 12 : 18)
             .frame(height: compact ? 26 : 34)
-            .background(ink.opacity(opacity))
-            .contentShape(Rectangle())
+            .background {
+                ZStack {
+                    if !pressed && isEnabled {
+                        shape.fill(Color.black.opacity(scheme == .dark ? 0.45 : 0.20)).offset(y: 1)
+                    }
+                    shape.fill(ink.opacity(opacity))
+                }
+            }
+            .offset(y: pressed ? 0.5 : 0)
+            .contentShape(shape)
             .onHover { isHovered = $0 }
     }
 }
 
-/// Subtle flat 0 pt button with no heavy border at rest (subtle hover wash + ink text)
+/// Subtle rounded button with no heavy border at rest (warm hover wash + ink text)
 /// for secondary row actions like Open App Store / Open App and strip icon buttons.
 struct LedgerGhostButtonStyle: ButtonStyle {
     var compact: Bool = true
@@ -68,27 +84,25 @@ struct LedgerGhostButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
+        let shape = RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
+
         configuration.label
             .font(.system(size: compact ? 11.5 : 12.5, weight: .medium))
             .foregroundStyle((isHovered && isEnabled ? ink : muted).opacity(isEnabled ? 1.0 : 0.4))
             .padding(.horizontal, compact ? 8 : 11)
             .padding(.vertical, compact ? 5 : 7)
             .background {
-                if configuration.isPressed && isEnabled {
-                    ink.opacity(0.12)
-                } else if isHovered && isEnabled {
-                    ink.opacity(0.06)
-                } else {
-                    Color.clear
-                }
+                shape.fill(
+                    configuration.isPressed && isEnabled ? ink.opacity(0.12)
+                    : (isHovered && isEnabled ? ink.opacity(0.065) : Color.clear)
+                )
             }
-            .contentShape(Rectangle())
+            .contentShape(shape)
             .onHover { isHovered = $0 }
     }
 }
 
-/// Edge-to-edge 38 pt utility strip sitting directly below WorkshopTopNav with a 1 pt bottom ink rule.
-/// Replaces stacked native macOS toolbars across functional pages.
+/// Edge-to-edge 40 pt utility strip sitting directly below WorkshopTopNav with a 1 pt bottom ink rule.
 struct LedgerPageStrip<Leading: View, Trailing: View>: View {
     @ViewBuilder let leading: Leading
     @ViewBuilder let trailing: Trailing
@@ -101,7 +115,7 @@ struct LedgerPageStrip<Leading: View, Trailing: View>: View {
             trailing
         }
         .padding(.horizontal, 20)
-        .frame(height: 38)
+        .frame(height: 40)
         .frame(maxWidth: .infinity)
         .background(Surface.page(scheme))
         .overlay(alignment: .bottom) {
@@ -127,9 +141,13 @@ struct LedgerPageStripTitle: View {
     let title: String
     var subtitle: String? = nil
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.pageTint) private var pageTint
 
     var body: some View {
         HStack(spacing: 8) {
+            RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                .fill(pageTint)
+                .frame(width: 3, height: 14)
             PixelBadgeView(icon: icon)
                 .frame(width: 17, height: 17)
             Text(title)
@@ -152,7 +170,7 @@ struct LedgerPageStripTitle: View {
     }
 }
 
-/// Crisp flat 0 pt inline search field matching Editorial Broadsheet rules.
+/// Crisp rounded inline search field with subtle page-accent focus border.
 /// Responds to ⌘F via `SearchField.focusNotification`.
 struct LedgerSearchField: View {
     @Binding var text: String
@@ -160,16 +178,18 @@ struct LedgerSearchField: View {
     var width: CGFloat? = 216
     @FocusState private var isFocused: Bool
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.pageTint) private var pageTint
 
     var body: some View {
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
-        let border = isFocused ? Surface.strongEdge(scheme) : Surface.strongEdge(scheme).opacity(0.45)
+        let shape = RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
+        let border = isFocused ? pageTint : Surface.strongEdge(scheme).opacity(0.38)
 
         HStack(spacing: 6) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(isFocused ? ink : muted)
+                .foregroundStyle(isFocused ? pageTint : muted)
             TextField(prompt, text: $text)
                 .textFieldStyle(.plain)
                 .font(.system(size: 12))
@@ -189,18 +209,18 @@ struct LedgerSearchField: View {
                 .accessibilityLabel("Clear")
             }
         }
-        .padding(.horizontal, 8)
+        .padding(.horizontal, 9)
         .frame(maxWidth: width == nil ? .infinity : nil)
         .frame(width: width, height: 26)
-        .background(Surface.card(scheme))
-        .overlay { Rectangle().strokeBorder(border, lineWidth: 1) }
+        .background(Surface.card(scheme), in: shape)
+        .overlay { shape.strokeBorder(border, lineWidth: isFocused ? 1.5 : 1) }
         .onReceive(NotificationCenter.default.publisher(for: SearchField.focusNotification)) { _ in
             isFocused = true
         }
     }
 }
 
-/// Crisp flat 0 pt horizontal segmented control (1 pt outer rule, 1 pt vertical dividers, inverted active cell).
+/// Tactile rounded segmented control: recessed 5 pt track with a crisp 3.5 pt raised active pill.
 struct LedgerSegmentedControl<T: Hashable>: View {
     struct Option: Identifiable {
         let value: T
@@ -227,22 +247,20 @@ struct LedgerSegmentedControl<T: Hashable>: View {
     }
 
     var body: some View {
-        let rule = Surface.edge(scheme)
-        let border = Surface.strongEdge(scheme).opacity(0.68)
+        let outerShape = RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
+        let border = Surface.strongEdge(scheme).opacity(0.38)
 
-        HStack(spacing: 0) {
-            ForEach(Array(options.enumerated()), id: \.element.id) { index, option in
-                if index > 0 {
-                    Rectangle().fill(rule).frame(width: 1)
-                }
+        HStack(spacing: 2) {
+            ForEach(options) { option in
                 SegmentCell(option: option, isSelected: selection == option.value, compact: compact) {
                     selection = option.value
                 }
             }
         }
+        .padding(2)
         .frame(height: compact ? 26 : 30)
-        .background(Surface.card(scheme))
-        .overlay { Rectangle().strokeBorder(border, lineWidth: 1) }
+        .background(Surface.tabRail(scheme).opacity(scheme == .dark ? 0.9 : 0.72), in: outerShape)
+        .overlay { outerShape.strokeBorder(border, lineWidth: 1) }
         .fixedSize()
     }
 
@@ -258,6 +276,7 @@ struct LedgerSegmentedControl<T: Hashable>: View {
             let ink = Surface.ink(scheme)
             let paper = Surface.page(scheme)
             let muted = Surface.muted(scheme)
+            let pillShape = RoundedRectangle(cornerRadius: Radius.badge, style: .continuous)
 
             Button(action: action) {
                 HStack(spacing: 4) {
@@ -276,14 +295,12 @@ struct LedgerSegmentedControl<T: Hashable>: View {
                 .frame(maxHeight: .infinity)
                 .background {
                     if isSelected {
-                        ink
+                        pillShape.fill(ink)
                     } else if isHovered {
-                        ink.opacity(0.06)
-                    } else {
-                        Color.clear
+                        pillShape.fill(ink.opacity(0.07))
                     }
                 }
-                .contentShape(Rectangle())
+                .contentShape(pillShape)
             }
             .buttonStyle(FocusablePlainButtonStyle())
             .onHover { isHovered = $0 }
@@ -299,7 +316,7 @@ struct FocusablePlainButtonStyle: ButtonStyle {
     }
 }
 
-/// Crisp flat 0 pt rectangular on/off toggle (34×18 pt, calm sage active fill, square thumb).
+/// Tactile rounded on/off toggle (36×20 pt, calm sage active fill, sliding 3.5 pt thumb).
 struct LedgerToggle: View {
     let label: String
     @Binding var isOn: Bool
@@ -311,24 +328,28 @@ struct LedgerToggle: View {
         let active = Surface.ok(scheme)
         let activeThumb = Surface.warnText(scheme)
         let muted = Surface.muted(scheme)
-        let border = isOn ? active : Surface.strongEdge(scheme).opacity(isHovered ? 0.9 : 0.65)
+        let border = isOn ? active : Surface.strongEdge(scheme).opacity(isHovered ? 0.72 : 0.45)
+        let trackShape = RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
+        let thumbShape = RoundedRectangle(cornerRadius: Radius.badge, style: .continuous)
 
         Button {
-            isOn.toggle()
+            withMotion(Motion.press) {
+                isOn.toggle()
+            }
         } label: {
             HStack(spacing: 0) {
                 if isOn { Spacer(minLength: 0) }
-                Rectangle()
+                thumbShape
                     .fill(isOn ? activeThumb : muted)
-                    .frame(width: 12, height: 12)
+                    .frame(width: 14, height: 14)
                 if !isOn { Spacer(minLength: 0) }
             }
             .padding(3)
-            .frame(width: 34, height: 18)
-            .background(isOn ? active : Surface.card(scheme))
-            .overlay { Rectangle().strokeBorder(border, lineWidth: 1) }
+            .frame(width: 36, height: 20)
+            .background(isOn ? active : Surface.card(scheme), in: trackShape)
+            .overlay { trackShape.strokeBorder(border, lineWidth: 1) }
             .opacity(isEnabled ? 1.0 : 0.42)
-            .contentShape(Rectangle())
+            .contentShape(trackShape)
         }
         .buttonStyle(FocusablePlainButtonStyle())
         .onHover { isHovered = $0 }
@@ -338,7 +359,7 @@ struct LedgerToggle: View {
     }
 }
 
-/// Crisp flat 0 pt borderless menu styled with a 1 pt ink rule and downward chevron.
+/// Crisp rounded borderless menu styled with a warm paper fill, 1 pt border, and downward chevron.
 /// Padding and chevron live strictly inside the `Menu` label so the entire control opens the menu.
 struct LedgerMenuButton<Content: View>: View {
     let title: String
@@ -352,6 +373,7 @@ struct LedgerMenuButton<Content: View>: View {
     var body: some View {
         let ink = Surface.ink(scheme)
         let rule = Surface.strongEdge(scheme)
+        let shape = RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
 
         Menu {
             content
@@ -374,11 +396,18 @@ struct LedgerMenuButton<Content: View>: View {
             .padding(.leading, compact ? 10 : 14)
             .padding(.trailing, compact ? 9 : 11)
             .frame(height: compact ? 26 : 34)
-            .background(isHovered && isEnabled ? ink.opacity(0.07) : Surface.card(scheme))
-            .overlay {
-                Rectangle().strokeBorder(rule.opacity(isEnabled ? 0.72 : 0.25), lineWidth: 1)
+            .background {
+                ZStack {
+                    if isEnabled {
+                        shape.fill(Surface.rim(scheme)).offset(y: 1)
+                    }
+                    shape.fill(isHovered && isEnabled ? ink.opacity(0.065) : Surface.card(scheme))
+                }
             }
-            .contentShape(Rectangle())
+            .overlay {
+                shape.strokeBorder(rule.opacity(isEnabled ? (isHovered ? 0.65 : 0.45) : 0.22), lineWidth: 1)
+            }
+            .contentShape(shape)
         }
         .menuStyle(.button)
         .buttonStyle(FocusablePlainButtonStyle())
@@ -409,36 +438,39 @@ struct LedgerRefreshButton: View {
     }
 }
 
-/// Crisp flat 0 pt square checkbox used in full-bleed selectable rows.
+/// Tactile rounded square checkbox (3.5 pt) tinted with the active page accent when checked.
 struct LedgerCheckbox: View {
     @Binding var isChecked: Bool
     var label: String = ""
     @State private var isHovered = false
     @Environment(\.colorScheme) private var scheme
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.pageTint) private var pageTint
 
     var body: some View {
         let ink = Surface.ink(scheme)
-        let paper = Surface.page(scheme)
-        let border = isChecked ? ink : Surface.strongEdge(scheme).opacity(isHovered && isEnabled ? 0.95 : 0.68)
+        let activeFill = pageTint
+        let checkColor = scheme == .dark ? Surface.page(scheme) : Color(red: 0.98, green: 0.96, blue: 0.92)
+        let border = isChecked ? activeFill : Surface.strongEdge(scheme).opacity(isHovered && isEnabled ? 0.85 : 0.48)
+        let shape = RoundedRectangle(cornerRadius: Radius.badge, style: .continuous)
 
         Button {
-            isChecked.toggle()
+            withMotion(Motion.press) {
+                isChecked.toggle()
+            }
         } label: {
             ZStack {
-                Rectangle()
-                    .fill(isChecked ? ink : (isHovered && isEnabled ? ink.opacity(0.08) : Surface.card(scheme)))
-                Rectangle()
-                    .strokeBorder(border, lineWidth: 1)
+                shape.fill(isChecked ? activeFill : (isHovered && isEnabled ? ink.opacity(0.08) : Surface.card(scheme)))
+                shape.strokeBorder(border, lineWidth: 1)
                 if isChecked {
                     Image(systemName: "checkmark")
                         .font(.system(size: 9.5, weight: .black))
-                        .foregroundStyle(paper)
+                        .foregroundStyle(checkColor)
                 }
             }
             .frame(width: 16, height: 16)
             .opacity(isEnabled ? 1.0 : 0.4)
-            .contentShape(Rectangle())
+            .contentShape(shape)
         }
         .buttonStyle(FocusablePlainButtonStyle())
         .onHover { isHovered = $0 }
@@ -448,15 +480,21 @@ struct LedgerCheckbox: View {
     }
 }
 
-/// Editorial uppercase monospace section header with a crisp 1.5 pt bottom ink rule.
+/// Warm studio section header with a leading page-accent bar and rounded count pill.
 struct LedgerSectionHeader: View {
     let title: String
     var detail: String? = nil
     var horizontalPadding: CGFloat = 0
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.pageTint) private var pageTint
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
+        let badgeShape = RoundedRectangle(cornerRadius: Radius.badge, style: .continuous)
+
+        HStack(alignment: .center, spacing: 8) {
+            RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                .fill(pageTint)
+                .frame(width: 3, height: 12)
             Text(title.uppercased())
                 .font(.system(size: 10.5, weight: .heavy, design: .monospaced))
                 .tracking(0.8)
@@ -464,9 +502,13 @@ struct LedgerSectionHeader: View {
             Spacer(minLength: 8)
             if let detail {
                 Text(detail)
-                    .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
                     .monospacedDigit()
                     .foregroundStyle(Surface.muted(scheme))
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(Surface.card(scheme), in: badgeShape)
+                    .overlay { badgeShape.strokeBorder(Surface.edge(scheme), lineWidth: 1) }
             }
         }
         .padding(.horizontal, horizontalPadding)
@@ -474,7 +516,7 @@ struct LedgerSectionHeader: View {
         .padding(.bottom, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .bottom) {
-            Rectangle().fill(Surface.strongEdge(scheme)).frame(height: 1.5)
+            Rectangle().fill(Surface.edge(scheme)).frame(height: 1)
         }
     }
 }

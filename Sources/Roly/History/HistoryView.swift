@@ -5,6 +5,7 @@ import RolyCore
 
 struct HistoryView: View {
     @Environment(HistoryStore.self) private var history
+    @Environment(\.colorScheme) private var scheme
     @State private var restoring: UUID?
     @State private var query = ""
 
@@ -36,9 +37,19 @@ struct HistoryView: View {
             }
 
             if history.batches.isEmpty {
-                PageStart(page: .history, title: String(localized: "Nothing here yet"),
-                          message: String(localized: "Anything Roly moves to the Trash appears here so you can restore it.")) { EmptyView() }
+                historyEmptyHero
             } else {
+                HistoryArchiveScene(
+                    batches: archiveItems,
+                    isRestoring: restoring != nil
+                ) { batchTitle in
+                    query = query.caseInsensitiveCompare(batchTitle) == .orderedSame ? "" : batchTitle
+                }
+                .frame(height: 136)
+                .frame(maxWidth: .infinity)
+                .overlay(alignment: .bottom) {
+                    Rectangle().fill(Surface.strongEdge(scheme)).frame(height: 1.5)
+                }
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         ForEach(days) { day in
@@ -77,6 +88,70 @@ struct HistoryView: View {
         .onAppear(perform: history.checkTrash)
         .onDisappear(perform: history.dismissRestore)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in history.checkTrash() }
+    }
+
+    private var archiveItems: [SceneItem] {
+        let recent = Array(history.batches.prefix(4))
+        let largest = max(recent.map(\.size).max() ?? 1, 1)
+        return recent.map { batch in
+            SceneItem(
+                id: batch.title,
+                title: batch.title,
+                detail: bytes(batch.size),
+                weight: Double(batch.size) / Double(largest),
+                selected: query.caseInsensitiveCompare(batch.title) == .orderedSame ? 1 : 0
+            )
+        }
+    }
+
+    private var historyEmptyHero: some View {
+        let paper = Surface.page(scheme)
+        let ink = Surface.ink(scheme)
+        let muted = Surface.muted(scheme)
+        let strongRule = Surface.strongEdge(scheme)
+
+        return VStack(alignment: .leading, spacing: 0) {
+            ZStack(alignment: .topLeading) {
+                HistoryArchiveScene(
+                    batches: [],
+                    isRestoring: false,
+                    reserve: 452,
+                    paperOverride: paper
+                )
+
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 8) {
+                        PixelBadgeView(icon: .ledger)
+                            .frame(width: 15, height: 15)
+                        Text(String(localized: "History").uppercased())
+                            .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                            .tracking(0.8)
+                            .foregroundStyle(muted)
+                    }
+                    Text("Nothing here yet")
+                        .font(.system(size: 28, weight: .heavy))
+                        .tracking(-0.7)
+                        .foregroundStyle(ink)
+                        .padding(.top, 12)
+                    Text("Anything Roly moves to the Trash appears here so you can restore it.")
+                        .font(.system(size: 13))
+                        .foregroundStyle(muted)
+                        .frame(maxWidth: 380, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 8)
+                }
+                .frame(width: 400, alignment: .leading)
+                .padding(.leading, 28)
+                .padding(.top, 26)
+                .padding(.bottom, 22)
+            }
+            .frame(height: 212)
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(strongRule).frame(height: 1.5)
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     private func restore(_ batch: HistoryBatch, only item: TrashedItem?) {

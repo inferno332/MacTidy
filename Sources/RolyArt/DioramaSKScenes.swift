@@ -60,6 +60,9 @@ final class OfficeSKScene: BaseDioramaSKScene {
     private var returnHomeTimer: TimeInterval = 0
     private var lastUpdateTime: TimeInterval = 0
     private var steamAccumulator: TimeInterval = 0
+    private var idleCuriosityTimer: TimeInterval = 12.0
+    private var strainEmoteTimer: TimeInterval = 4.0
+    private var curiosityPhase: Int = 0
     private var crtPhase: Double = 0
     private var fanAngle: CGFloat = 0
     private var hasBuilt = false
@@ -414,6 +417,7 @@ final class OfficeSKScene: BaseDioramaSKScene {
                 }
                 self.refreshRolyHotspot()
                 self.returnHomeTimer = 2.4
+                self.spawnEmote(.heart, at: CGPoint(x: destX, y: roly.position.y + self.rolyHeight + 10), dark: self.dark, throttle: 0.1)
                 self.onHoverPart?(.roly, true)
             },
         ]), withKey: "rollMove")
@@ -446,12 +450,22 @@ final class OfficeSKScene: BaseDioramaSKScene {
         guard let part = OfficePart(rawValue: id) else { return }
         switch part {
         case .cpu:
-            if let macNode { pulseGroundedTap(macNode) }
+            if let macNode {
+                pulseGroundedTap(macNode)
+                spawnEmote(.sparkle, at: CGPoint(x: macX, y: macNode.position.y + macNode.size.height + 10), dark: dark)
+            }
             onSelectPart?(.cpu)
         case .memory:
+            if let topCrate = cratesContainer.children.last as? SKSpriteNode {
+                pulseGroundedTap(topCrate)
+            }
+            spawnDustBurst(at: CGPoint(x: ramX, y: skY(floorY) + 12), dark: dark, count: 4)
             onSelectPart?(.memory)
         case .disk:
-            if let cabNode { pulseGroundedTap(cabNode) }
+            if let cabNode {
+                pulseGroundedTap(cabNode)
+                spawnEmote(.sparkle, at: CGPoint(x: diskX, y: cabNode.position.y + cabNode.size.height + 10), dark: dark)
+            }
             onSelectPart?(.disk)
         case .roly:
             if rolyDidRollOnce {
@@ -546,6 +560,34 @@ final class OfficeSKScene: BaseDioramaSKScene {
                 commandRolyWalk(to: dest.x, facingLeft: dest.facingLeft, pose: dest.pose)
             }
         }
+
+        // 5. Occasional calm autonomous curiosity walk & subtle strain emote (zero CPU impact at 6 FPS)
+        if state.mood == .calm && hoveredID == nil && !isRolyWalking && !isRolyRolling && returnHomeTimer <= 0 {
+            idleCuriosityTimer -= dt
+            if idleCuriosityTimer <= 0 {
+                idleCuriosityTimer = Double.random(in: 11.0...15.0)
+                curiosityPhase = (curiosityPhase + 1) % 3
+                if curiosityPhase == 1 {
+                    commandRolyWalk(to: ramX + 44 * propScale, facingLeft: true, pose: .discovering)
+                    if let roly = rolyNode {
+                        spawnEmote(.note, at: CGPoint(x: ramX + 44 * propScale, y: roly.position.y + rolyHeight + 8), dark: dark)
+                    }
+                    returnHomeTimer = 3.2
+                } else if curiosityPhase == 2 {
+                    commandRolyWalk(to: macX - 54 * propScale, facingLeft: false, pose: .discovering)
+                    if let roly = rolyNode {
+                        spawnEmote(.sparkle, at: CGPoint(x: macX - 54 * propScale, y: roly.position.y + rolyHeight + 8), dark: dark)
+                    }
+                    returnHomeTimer = 3.2
+                }
+            }
+        } else if (state.mood == .hot || state.mood == .crowded) && !isRolyRolling, let roly = rolyNode {
+            strainEmoteTimer -= dt
+            if strainEmoteTimer <= 0 {
+                strainEmoteTimer = Double.random(in: 6.5...9.5)
+                spawnEmote(.sweat, at: CGPoint(x: roly.position.x, y: roly.position.y + rolyHeight + 8), dark: dark, throttle: 2.0)
+            }
+        }
     }
 }
 
@@ -579,8 +621,10 @@ final class WorkshopSKScene: BaseDioramaSKScene {
 
     private var stageLeft: CGFloat = 24
     private var pilesRight: CGFloat = 400
+    private var rolyHomeX: CGFloat = 400
     private var floorY: CGFloat = 180
     private var rolyHeight: CGFloat = 62
+    private var isRolyRolling: Bool = false
     private var lastUpdateTime: TimeInterval = 0
     private var patrolTime: TimeInterval = 0
     private var sweepDustTimer: TimeInterval = 0
@@ -728,6 +772,8 @@ final class WorkshopSKScene: BaseDioramaSKScene {
         case .empty: .resting
         }
         let anchorX = state.phase == .scanning ? ((stageLeft + pilesRight) * 0.52).rounded() : rolyX
+        rolyHomeX = anchorX
+        isRolyRolling = false
         let textures = state.phase == .scanning ? PixelArt.rolyWalkTextures(dark: dark) : PixelArt.rolyPoseTextures(rolyPose, dark: dark)
         if let first = textures.first {
             // Remember: native Roly faces LEFT (xScale = +1 faces left, -1 faces right)
@@ -742,8 +788,49 @@ final class WorkshopSKScene: BaseDioramaSKScene {
             rolyNode = roly
             applyFrameLoop(to: roly, textures: textures, timePerFrame: state.phase == .scanning ? 0.12 : 0.62)
             wasInspecting = false
+            hotspots.append(Hotspot(id: "roly", rect: CGRect(x: anchorX - 34, y: rolyY, width: 68, height: rolyHeight + 8)))
         }
         setPreferredFPS((state.phase == .scanning || state.phase == .moving) ? 15 : 6)
+    }
+
+    private func commandWorkshopWalk(to targetX: CGFloat, faceLeft: Bool, pose: RolyPose) {
+        guard let roly = rolyNode, !isRolyRolling, state.phase == .found else { return }
+        let clampedX = min(max(targetX, stageLeft + 24), rolyHomeX + 10).rounded()
+        let dist = abs(clampedX - roly.position.x)
+        roly.removeAction(forKey: "wsWalk")
+        rolyShadow?.removeAction(forKey: "wsWalk")
+        guard dist > 6 else {
+            roly.xScale = faceLeft ? 1 : -1
+            return
+        }
+        let walkFrames = PixelArt.rolyWalkTextures(dark: dark)
+        roly.xScale = clampedX < roly.position.x ? 1 : -1
+        if let f = walkFrames.first {
+            let asp = f.size().width / max(f.size().height, 1)
+            roly.size = CGSize(width: (rolyHeight * asp).rounded(), height: rolyHeight)
+            applyFrameLoop(to: roly, textures: walkFrames, timePerFrame: 0.11, key: "anim")
+        }
+        setPreferredFPS(15)
+        let dur = TimeInterval(min(0.85, max(0.20, dist / 165.0)))
+        let move = SKAction.moveTo(x: clampedX, duration: dur)
+        move.timingMode = .easeInEaseOut
+        rolyShadow?.run(move, withKey: "wsWalk")
+        roly.run(SKAction.sequence([
+            move,
+            SKAction.run { [weak self] in
+                guard let self, let r = self.rolyNode else { return }
+                r.xScale = faceLeft ? 1 : -1
+                let settle = PixelArt.rolyPoseTextures(pose, dark: self.dark)
+                if let sf = settle.first {
+                    let asp = sf.size().width / max(sf.size().height, 1)
+                    r.size = CGSize(width: (self.rolyHeight * asp).rounded(), height: self.rolyHeight)
+                    self.applyFrameLoop(to: r, textures: settle, timePerFrame: 0.62, key: "anim")
+                }
+                self.hotspots.removeAll { $0.id == "roly" }
+                self.hotspots.append(Hotspot(id: "roly", rect: CGRect(x: r.position.x - 34, y: r.position.y, width: 68, height: self.rolyHeight + 8)))
+                self.setPreferredFPS(6)
+            },
+        ]), withKey: "wsWalk")
     }
 
     override func onHoverChanged(_ id: String?) {
@@ -752,11 +839,17 @@ final class WorkshopSKScene: BaseDioramaSKScene {
             chevron?.position = CGPoint(x: info.cx, y: info.topY + 10)
             chevron?.isHidden = false
             info.critter?.run(SKAction.moveBy(x: 0, y: 3, duration: 0.10))
+            if let critter = info.critter {
+                spawnEmote(.alert, at: CGPoint(x: critter.position.x, y: critter.position.y + critter.size.height + 6), dark: dark, throttle: 0.9)
+            }
+            commandWorkshopWalk(to: info.cx + 48, faceLeft: true, pose: .discovering)
         } else if let id, let c = idleCritters.first(where: { $0.id == id }) {
             chevron?.position = CGPoint(x: c.node.position.x, y: c.node.position.y + c.node.size.height + 10)
             chevron?.isHidden = false
+            spawnEmote(.alert, at: CGPoint(x: c.node.position.x, y: c.node.position.y + c.node.size.height + 8), dark: dark, throttle: 0.9)
         } else {
             chevron?.isHidden = true
+            commandWorkshopWalk(to: rolyHomeX, faceLeft: true, pose: .discovering)
         }
     }
 
@@ -788,9 +881,16 @@ final class WorkshopSKScene: BaseDioramaSKScene {
     }
 
     override func onHotspotClicked(_ id: String, commandPressed: Bool) {
+        if id == "roly", let roly = rolyNode, !isRolyRolling {
+            pulseGroundedTap(roly)
+            spawnDustBurst(at: CGPoint(x: roly.position.x, y: roly.position.y + 6), dark: dark, count: 4)
+            spawnEmote(.heart, at: CGPoint(x: roly.position.x, y: roly.position.y + rolyHeight + 8), dark: dark, throttle: 0.2)
+            return
+        }
         if let info = pileNodes[id] {
             pulseGroundedTap(info.heap)
             spawnDustBurst(at: CGPoint(x: info.cx, y: info.heap.position.y + 8), dark: dark, count: 3)
+            spawnEmote(.sparkle, at: CGPoint(x: info.cx, y: info.topY + 6), dark: dark, throttle: 0.25)
             onTap?(id)
         } else if id.hasPrefix("idle-") {
             if let c = idleCritters.first(where: { $0.id == id }) {
@@ -865,6 +965,10 @@ final class StationSKScene: BaseDioramaSKScene {
     private var luggageNodes: [String: (container: SKNode, sprite: SKSpriteNode, shadow: SKSpriteNode, flag: SKSpriteNode?, onPlatform: Bool, propKind: DioramaProp)] = [:]
     private var halWasWaving: Bool?
     private var lastRolyPose: RolyPose?
+    private var rolyHomeX: CGFloat = 46
+    private var rolyHeight: CGFloat = 54
+    private var halHomeX: CGFloat = 300
+    private var halHeight: CGFloat = 76
     private var hasBuilt = false
     private var transferBoostUntil: TimeInterval = 0
     private var lastUpdateTime: TimeInterval = 0
@@ -903,11 +1007,12 @@ final class StationSKScene: BaseDioramaSKScene {
 
         // Roly on the left wooden waiting floor
         let rolyX = (46 * s).rounded()
-        let rolyH = (54 * s).rounded()
+        rolyHomeX = rolyX
+        rolyHeight = (54 * s).rounded()
         let rolyTexs = PixelArt.rolyPoseTextures(.idle, dark: dark)
         if let first = rolyTexs.first {
             // Native Roly faces LEFT -> xScale = -1 faces RIGHT toward the luggage!
-            let roly = makeFloorSprite(texture: first, height: rolyH, facingRightFlip: true, zPosition: 14)
+            let roly = makeFloorSprite(texture: first, height: rolyHeight, facingRightFlip: true, zPosition: 14)
             roly.position = CGPoint(x: rolyX, y: groundSK - 2)
             let rs = makeFloorShadow(width: roly.size.width * 0.82, height: 5, dark: dark, zPosition: 6)
             rs.position = CGPoint(x: rolyX, y: groundSK - 4)
@@ -920,10 +1025,11 @@ final class StationSKScene: BaseDioramaSKScene {
 
         // Hal the Heron Porter at the stone steps (right below the golden → departure sign)
         let halX = (g.platformStepX + 26 * s).rounded()
-        let halH = (76 * s).rounded()
+        halHomeX = halX
+        halHeight = (76 * s).rounded()
         let halTexs = PixelArt.castTextures(.halIdle, dark: dark)
         if let first = halTexs.first {
-            let hal = makeFloorSprite(texture: first, height: halH, zPosition: 16)
+            let hal = makeFloorSprite(texture: first, height: halHeight, zPosition: 16)
             hal.position = CGPoint(x: halX, y: platformSK)
             let hs = makeFloorShadow(width: hal.size.width * 0.72, height: 5, dark: dark, zPosition: 7)
             hs.position = CGPoint(x: halX, y: platformSK - 2)
@@ -1000,6 +1106,10 @@ final class StationSKScene: BaseDioramaSKScene {
         }
 
         hotspots.removeAll()
+        if let halNode {
+            hotspots.append(Hotspot(id: "hal", rect: CGRect(x: halHomeX - 24 * s, y: platformSK, width: 48 * s, height: halHeight)))
+            _ = halNode
+        }
         let flagTexs = PixelArt.flagTextures(dark: dark)
         var didAnimateTransfer = false
 
@@ -1109,6 +1219,9 @@ final class StationSKScene: BaseDioramaSKScene {
         if didAnimateTransfer {
             transferBoostUntil = lastUpdateTime + 0.55
             setPreferredFPS(15)
+            if let roly = rolyNode {
+                spawnEmote(.sparkle, at: CGPoint(x: roly.position.x, y: roly.position.y + rolyHeight + 8), dark: dark, throttle: 0.35)
+            }
         } else {
             setPreferredFPS(anyLeaving ? 12 : 6)
         }
@@ -1123,17 +1236,72 @@ final class StationSKScene: BaseDioramaSKScene {
         }
     }
 
+    private func walkRoly(to targetX: CGFloat, faceRight: Bool) {
+        guard let roly = rolyNode else { return }
+        let maxWalkX = max(rolyHomeX, halHomeX - 72)
+        let clampedX = min(max(targetX, rolyHomeX), maxWalkX).rounded()
+        let dist = abs(clampedX - roly.position.x)
+        roly.removeAction(forKey: "stationWalk")
+        rolyShadow?.removeAction(forKey: "stationWalk")
+        guard dist > 6 else {
+            roly.xScale = faceRight ? -1 : 1
+            return
+        }
+        let walkFrames = PixelArt.rolyWalkTextures(dark: dark)
+        roly.xScale = clampedX < roly.position.x ? 1 : -1
+        if let f = walkFrames.first {
+            let asp = f.size().width / max(f.size().height, 1)
+            roly.size = CGSize(width: (rolyHeight * asp).rounded(), height: rolyHeight)
+            applyFrameLoop(to: roly, textures: walkFrames, timePerFrame: 0.11, key: "anim")
+        }
+        setPreferredFPS(15)
+        let dur = TimeInterval(min(0.75, max(0.20, dist / 165.0)))
+        let move = SKAction.moveTo(x: clampedX, duration: dur)
+        move.timingMode = .easeInEaseOut
+        rolyShadow?.run(move, withKey: "stationWalk")
+        roly.run(SKAction.sequence([
+            move,
+            SKAction.run { [weak self] in
+                guard let self, let r = self.rolyNode else { return }
+                r.xScale = faceRight ? -1 : 1
+                let pose = self.lastRolyPose ?? .idle
+                let settle = PixelArt.rolyPoseTextures(pose, dark: self.dark)
+                if let sf = settle.first {
+                    let asp = sf.size().width / max(sf.size().height, 1)
+                    r.size = CGSize(width: (self.rolyHeight * asp).rounded(), height: self.rolyHeight)
+                    self.applyFrameLoop(to: r, textures: settle, timePerFrame: 0.65, key: "anim")
+                }
+                let anyLeaving = self.state.isMoving || self.state.packages.contains { $0.selected > 0 }
+                self.setPreferredFPS(anyLeaving ? 12 : 6)
+            },
+        ]), withKey: "stationWalk")
+    }
+
     override func onHoverChanged(_ id: String?) {
-        onHoverChange?(id)
+        onHoverChange?(id == "hal" ? nil : id)
         if let id, let entry = luggageNodes[id] {
             chevron?.position = CGPoint(x: entry.container.position.x, y: entry.container.position.y + entry.sprite.size.height + 12)
             chevron?.isHidden = false
+            if !entry.onPlatform {
+                walkRoly(to: entry.container.position.x - 44, faceRight: true)
+            }
         } else {
             chevron?.isHidden = true
+            walkRoly(to: rolyHomeX, faceRight: true)
         }
     }
 
     override func onHotspotClicked(_ id: String, commandPressed: Bool) {
+        if id == "hal", let hal = halNode {
+            pulseGroundedTap(hal)
+            let waveTexs = PixelArt.castTextures(.halWaving, dark: dark)
+            applyFrameLoop(to: hal, textures: waveTexs, timePerFrame: 0.14)
+            spawnEmote(.note, at: CGPoint(x: hal.position.x, y: hal.position.y + halHeight + 8), dark: dark, throttle: 0.25)
+            halWasWaving = nil
+            transferBoostUntil = lastUpdateTime + 0.9
+            setPreferredFPS(15)
+            return
+        }
         if let entry = luggageNodes[id] {
             pulseGroundedTap(entry.sprite)
         }
@@ -1228,6 +1396,9 @@ final class WarehouseSKScene: BaseDioramaSKScene {
                     sh.position = CGPoint(x: cx.rounded(), y: groundSK - 2)
                     addChild(sh)
                     addChild(sp)
+                    let previewID = "preview-\(idx)"
+                    itemNodes[previewID] = (sprite: sp, cx: cx.rounded(), topY: groundSK + h)
+                    hotspots.append(Hotspot(id: previewID, rect: CGRect(x: cx.rounded() - 36, y: groundSK, width: 72, height: h + 12)))
                 }
             }
             ottilieHomeX = (stageLeft + 26).rounded()
@@ -1328,11 +1499,14 @@ final class WarehouseSKScene: BaseDioramaSKScene {
     }
 
     override func onHoverChanged(_ id: String?) {
-        onHoverChange?(id)
+        onHoverChange?(id?.hasPrefix("preview-") == true ? nil : id)
         if let id, let info = itemNodes[id] {
             chevron?.position = CGPoint(x: info.cx, y: info.topY + 10)
             chevron?.isHidden = false
             glideOttilie(to: info.cx - 46, searching: true)
+            if id.hasPrefix("preview-") {
+                spawnEmote(.sparkle, at: CGPoint(x: info.cx, y: info.topY + 8), dark: dark, throttle: 0.7)
+            }
         } else {
             chevron?.isHidden = true
             glideOttilie(to: ottilieHomeX, searching: state.isScanning)
@@ -1344,7 +1518,11 @@ final class WarehouseSKScene: BaseDioramaSKScene {
             pulseGroundedTap(info.sprite)
             spawnDustBurst(at: CGPoint(x: info.cx, y: info.sprite.position.y + 6), dark: dark, count: 3)
         }
-        onTap?(id)
+        if id.hasPrefix("preview-") {
+            onTap?("scan")
+        } else {
+            onTap?(id)
+        }
     }
 
     override func update(_ currentTime: TimeInterval) {
@@ -1401,8 +1579,10 @@ final class ControlRoomSKScene: BaseDioramaSKScene {
 
     private var voltHomeX: CGFloat = 54
     private var voltHeight: CGFloat = 60
+    private var rolyHeight: CGFloat = 56
     private var lastUpdateTime: TimeInterval = 0
     private var emberClock: Double = 0
+    private var sweatTimer: TimeInterval = 4.0
     private var hasBuilt = false
 
     func apply(_ newState: State, size: CGSize) {
@@ -1559,13 +1739,14 @@ final class ControlRoomSKScene: BaseDioramaSKScene {
             voltShadow = vs
             voltNode = volt
             applyFrameLoop(to: volt, textures: voltTexs, timePerFrame: alarmed ? 0.28 : 0.65)
+            hotspots.append(Hotspot(id: "volt", rect: CGRect(x: voltHomeX - 24, y: groundSK - 4, width: 48, height: voltHeight + 6)))
         }
 
         // Roly supervising on the right
-        let rolyH = (56 * s).rounded()
+        rolyHeight = (56 * s).rounded()
         let rolyTexs = PixelArt.rolyPoseTextures(busiest >= 0.85 ? .worried : .idle, dark: dark)
         if let first = rolyTexs.first {
-            let roly = makeFloorSprite(texture: first, height: rolyH, facingRightFlip: false, zPosition: 16)
+            let roly = makeFloorSprite(texture: first, height: rolyHeight, facingRightFlip: false, zPosition: 16)
             roly.position = CGPoint(x: rolyX, y: groundSK - 3)
             let rs = makeFloorShadow(width: roly.size.width * 0.82, height: 5, dark: dark, zPosition: 12)
             rs.position = CGPoint(x: rolyX, y: groundSK - 5)
@@ -1574,6 +1755,7 @@ final class ControlRoomSKScene: BaseDioramaSKScene {
             rolyShadow = rs
             rolyNode = roly
             applyFrameLoop(to: roly, textures: rolyTexs, timePerFrame: busiest >= 0.85 ? 0.32 : 0.68)
+            hotspots.append(Hotspot(id: "roly", rect: CGRect(x: rolyX - 30, y: groundSK - 4, width: 60, height: rolyHeight + 6)))
         }
 
         updateSpotlightAndVolt(animated: false)
@@ -1649,16 +1831,31 @@ final class ControlRoomSKScene: BaseDioramaSKScene {
     }
 
     override func onHoverChanged(_ id: String?) {
-        onHoverChange?(id)
+        onHoverChange?((id == "volt" || id == "roly") ? nil : id)
         if let id, let b = boilers.first(where: { $0.item.id == id }) {
             chevron?.position = CGPoint(x: b.cx, y: b.node.position.y + b.node.size.height + 12)
             chevron?.isHidden = false
+            if let volt = voltNode {
+                // Native Volt faces RIGHT (`xScale = +1` right, `-1` left)
+                volt.xScale = b.cx >= volt.position.x ? 1 : -1
+            }
         } else {
             chevron?.isHidden = true
+            voltNode?.xScale = 1
         }
     }
 
     override func onHotspotClicked(_ id: String, commandPressed: Bool) {
+        if id == "volt", let volt = voltNode {
+            pulseGroundedTap(volt)
+            spawnEmote(.note, at: CGPoint(x: volt.position.x, y: volt.position.y + voltHeight + 8), dark: dark, throttle: 0.25)
+            return
+        }
+        if id == "roly", let roly = rolyNode {
+            pulseGroundedTap(roly)
+            spawnEmote(.sparkle, at: CGPoint(x: roly.position.x, y: roly.position.y + rolyHeight + 8), dark: dark, throttle: 0.25)
+            return
+        }
         if let b = boilers.first(where: { $0.item.id == id }) {
             pulseGroundedTap(b.node)
             spawnDustBurst(at: CGPoint(x: b.cx, y: b.node.position.y + b.node.size.height), dark: dark, count: 3)
@@ -1671,6 +1868,14 @@ final class ControlRoomSKScene: BaseDioramaSKScene {
         lastUpdateTime = currentTime
         guard dt > 0 else { return }
         emberClock += dt
+
+        if boilers.contains(where: \.isHot), let volt = voltNode {
+            sweatTimer -= dt
+            if sweatTimer <= 0 {
+                sweatTimer = Double.random(in: 6.0...9.0)
+                spawnEmote(.sweat, at: CGPoint(x: volt.position.x, y: volt.position.y + voltHeight + 8), dark: dark, throttle: 2.0)
+            }
+        }
 
         for i in boilers.indices {
             let b = boilers[i]

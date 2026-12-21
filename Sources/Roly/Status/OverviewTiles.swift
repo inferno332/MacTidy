@@ -54,6 +54,7 @@ struct OverviewTiles: View {
                 footnote: details?.load.map { "\(ProcessInfo.processInfo.processorCount) cores · load \($0.formatted(.number.precision(.fractionLength(1))))" }
                     ?? "\(ProcessInfo.processInfo.processorCount) cores",
                 barFraction: (load ?? 0) / 100,
+                meterColor: .softBlue,
                 coreLoads: details?.cores.map(\.load)
             )
         } details: {
@@ -72,6 +73,7 @@ struct OverviewTiles: View {
                 unit: "%",
                 footnote: Self.gpuCores.map { String(localized: "\($0)-core GPU") } ?? String(localized: "Graphics"),
                 barFraction: (load ?? 0) / 100,
+                meterColor: .softViolet,
                 series: live.history[.gpu]
             )
         } details: {
@@ -94,6 +96,7 @@ struct OverviewTiles: View {
                 unit: "%",
                 footnote: memory.map { "\(memoryBytes($0.used)) · swap \(memoryBytes($0.swapUsed))" } ?? " ",
                 barFraction: (pct ?? 0) / 100,
+                meterColor: .softRose,
                 isWarning: isTight
             )
         } details: {
@@ -113,6 +116,7 @@ struct OverviewTiles: View {
                 unit: String(localized: "\(used.unit) used"),
                 footnote: activity.map { "R \(shortRate($0.read)) · W \(shortRate($0.written))" } ?? " ",
                 barFraction: (disk?.percent ?? 0) / 100,
+                meterColor: .softTeal,
                 isWarning: isWarn
             )
         } details: {
@@ -135,6 +139,7 @@ struct OverviewTiles: View {
                 unit: fan == nil ? Temperature.unit : String(localized: "RPM"),
                 footnote: fan == 0 ? String(localized: "Fan is resting") : String(localized: "Managed by macOS"),
                 barFraction: fan.map { $0 <= 0 ? 0 : min(max($0 / 6000.0, 0.08), 1.0) } ?? ((heat ?? 0) / 105.0),
+                meterColor: .softGreen,
                 isWarning: isWarn,
                 series: fan == nil ? live.history[.heat] : nil
             )
@@ -152,6 +157,7 @@ private struct LedgerCell: View {
     let unit: String
     let footnote: String
     let barFraction: Double
+    var meterColor: Color = .brand
     var isWarning: Bool = false
     var coreLoads: [Double]? = nil
     var series: [Double]? = nil
@@ -163,9 +169,14 @@ private struct LedgerCell: View {
         let rule = Surface.edge(scheme)
         let warn = Surface.warn(scheme)
         let warnFg = Surface.warnText(scheme)
+        let activeMeter = isWarning ? warn : meterColor
+        let badgeShape = RoundedRectangle(cornerRadius: Radius.badge, style: .continuous)
 
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6) {
+                Circle()
+                    .fill(activeMeter)
+                    .frame(width: 6, height: 6)
                 Text(label.uppercased())
                     .font(.system(size: 10.5, weight: .bold, design: .monospaced))
                     .tracking(0.8)
@@ -177,9 +188,9 @@ private struct LedgerCell: View {
                             .font(.system(size: 9.5, weight: .heavy, design: .monospaced))
                             .tracking(0.4)
                             .foregroundStyle(warnFg)
-                            .padding(.horizontal, 5)
+                            .padding(.horizontal, 5.5)
                             .padding(.vertical, 2)
-                            .background(warn)
+                            .background(warn, in: badgeShape)
                     } else {
                         Text(tag)
                             .font(.system(size: 10.5, weight: .medium, design: .monospaced))
@@ -205,8 +216,8 @@ private struct LedgerCell: View {
 
             Spacer(minLength: 6)
 
-            // Crisp monochrome/terracotta flat editorial meter (zero blur or glow).
-            meterView(ink: ink, rule: rule, warn: warn)
+            // Crisp color-coded tactile analog instrument meter (zero blur or glow).
+            meterView(color: activeMeter, rule: rule)
                 .frame(height: 13, alignment: .bottom)
 
             Text(footnote)
@@ -224,13 +235,14 @@ private struct LedgerCell: View {
     }
 
     @ViewBuilder
-    private func meterView(ink: Color, rule: Color, warn: Color) -> some View {
+    private func meterView(color: Color, rule: Color) -> some View {
+        let barShape = RoundedRectangle(cornerRadius: 1.5, style: .continuous)
         if let coreLoads, !coreLoads.isEmpty {
             HStack(alignment: .bottom, spacing: coreLoads.count > 12 ? 2 : 3) {
                 ForEach(Array(coreLoads.enumerated()), id: \.offset) { _, load in
                     let pct = max(0.16, min(1.0, load / 100.0))
-                    Rectangle()
-                        .fill(load >= 15 ? (isWarning ? warn : ink) : rule)
+                    barShape
+                        .fill(load >= 15 ? color : rule)
                         .frame(height: 13 * pct)
                         .frame(maxWidth: .infinity)
                 }
@@ -241,8 +253,8 @@ private struct LedgerCell: View {
             HStack(alignment: .bottom, spacing: 3) {
                 ForEach(Array(slice.enumerated()), id: \.offset) { _, v in
                     let pct = max(0.16, min(1.0, v / top))
-                    Rectangle()
-                        .fill(isWarning ? warn : ink)
+                    barShape
+                        .fill(color)
                         .frame(height: 13 * pct)
                         .frame(maxWidth: .infinity)
                 }
@@ -252,8 +264,8 @@ private struct LedgerCell: View {
             let lit = max(0, min(total, Int((barFraction * Double(total)).rounded())))
             HStack(spacing: 3) {
                 ForEach(0..<total, id: \.self) { idx in
-                    Rectangle()
-                        .fill(idx < lit ? (isWarning ? warn : ink) : rule)
+                    barShape
+                        .fill(idx < lit ? color : rule)
                         .frame(height: 10)
                         .frame(maxWidth: .infinity)
                 }

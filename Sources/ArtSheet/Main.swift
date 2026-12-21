@@ -73,6 +73,11 @@ private struct Sheet: View {
                 StationScene(packages: [.init(id: "1", title: "Xcode", detail: "12.4 GB", weight: 1), .init(id: "2", title: "Microsoft Edge", detail: "1.6 GB", weight: 0.13), .init(id: "3", title: "Slack", detail: "540 MB", weight: 0.04), .init(id: "4", title: "OBS", detail: "820 MB", weight: 0.07, selected: 1)], isMoving: false, reserve: 300)
                 WarehouseScene(containers: [.init(id: "1", title: "Library", detail: "84 GB", weight: 1, extra: 1), .init(id: "2", title: "Developer", detail: "41 GB", weight: 0.49, extra: 1), .init(id: "3", title: "Movies", detail: "12 GB", weight: 0.14, extra: 1), .init(id: "4", title: "backup.zip", detail: "6.1 GB", weight: 0.07), .init(id: "5", title: "Music", detail: "2 GB", weight: 0.02, extra: 1)], isScanning: false, reserve: 300)
                 ControlRoomScene(machines: [.init(id: "1", title: "Claude", detail: "58% · 5.6 GB", weight: 0.58, extra: 1), .init(id: "2", title: "WindowServer", detail: "36% · 922 MB", weight: 0.36, extra: 0.16), .init(id: "3", title: "Zalo", detail: "9% · 898 MB", weight: 0.09, extra: 0.15), .init(id: "4", title: "Stats", detail: "14% · 71 MB", weight: 0.14, extra: 0.01)], reserve: 300)
+                UpdatesDockScene(items: [.init(id: "1", title: "Xcode", detail: "16.2", weight: 0.9), .init(id: "2", title: "Slack", detail: "4.42", weight: 0.5)], isChecking: false, isUpdating: false, hasChecked: true)
+                StartupClockworkScene(totalCount: 12, enabledCount: 8, newCount: 1, brokenCount: 1, activeFilter: "all")
+                MaintenanceBenchScene(runningTaskTitle: nil, completedCount: 2, findsCount: 0)
+                ToolsBenchScene(isAwakeOn: true, driveCount: 2, isTestingSpeed: false, isOnline: true)
+                HistoryArchiveScene(batches: [.init(id: "1", title: "Caches", detail: "2.4 GB", weight: 0.8), .init(id: "2", title: "Xcode", detail: "1.1 GB", weight: 0.4)], isRestoring: false)
                 HStack(spacing: 12) {
                     CornerScene(.parcel, pose: .idle)
                     CornerScene(.ledger, pose: .resting)
