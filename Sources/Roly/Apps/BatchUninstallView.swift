@@ -15,6 +15,8 @@ struct BatchUninstallView: View {
 
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
+                Departures(model: model)
+
                 VStack(alignment: .leading, spacing: 5) {
                     Text("\(model.selectedIDs.count) apps selected")
                         .font(.system(size: 20, weight: .heavy))

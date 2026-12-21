@@ -23,6 +23,8 @@ struct LeftoversView: View {
 
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
+                Departures(model: model)
+
                 // App identity header
                 HStack(spacing: 14) {
                     AppIcon(url: app.url, fallback: "app", size: 46)
@@ -123,32 +125,24 @@ struct LeftoversView: View {
 
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                // Full-bleed editorial top header strip
-                HStack(alignment: .center, spacing: 20) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack(spacing: 6) {
-                            PixelBadgeView(icon: .box)
-                                .frame(width: 15, height: 15)
-                            Text("UNINSTALL APPS")
-                                .font(.system(size: 10, weight: .bold, design: .monospaced))
-                                .tracking(0.8)
-                                .foregroundStyle(muted)
-                        }
+                Departures(model: model)
+
+                // Compact editorial intro below the living departure station
+                HStack(alignment: .center, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 4) {
                         Text("Choose an app")
-                            .font(.system(size: 26, weight: .heavy))
-                            .tracking(-0.6)
+                            .font(.system(size: 20, weight: .heavy))
+                            .tracking(-0.4)
                             .foregroundStyle(ink)
-                        Text("The app and its data appear here so you can review them before uninstalling. Hold ⌘ to choose several apps.")
-                            .font(.system(size: 12.5))
+                        Text("Click a suitcase above or an app on the left to review its data. Hold ⌘ to choose several apps.")
+                            .font(.system(size: 12))
                             .foregroundStyle(muted)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    Spacer(minLength: 12)
-                    RolyView(.idle, animates: false)
-                        .frame(width: 100, height: 76)
+                    Spacer(minLength: 0)
                 }
                 .padding(.horizontal, 24)
-                .padding(.vertical, 22)
+                .padding(.vertical, 14)
                 .overlay(alignment: .bottom) {
                     Rectangle().fill(strongRule).frame(height: 1.5)
                 }

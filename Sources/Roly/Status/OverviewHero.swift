@@ -29,15 +29,28 @@ struct OverviewHero: View {
 
         ZStack(alignment: .topLeading) {
             OfficeScene(
-                cpu: ((metrics?.cpuPercent ?? 0) / 10).rounded() * 10,
+                cpu: ((metrics?.cpuPercent ?? 0) / 5).rounded() * 5,
                 memory: ((metrics?.memory?.percent ?? 0) / 5).rounded() * 5,
                 disk: (metrics?.disk?.percent ?? 0).rounded(),
                 labels: labels(metrics),
                 health: health(advice),
                 strain: strain(advice),
-                reserve: 420,
+                reserve: 460,
                 paperOverride: paper
-            )
+            ) { part in
+                switch part {
+                case .cpu, .memory:
+                    open(.processes)
+                case .disk:
+                    open(.disk)
+                case .roly:
+                    if let first = advice.first, let page = first.page, page != .status {
+                        open(page)
+                    } else {
+                        open(.clean)
+                    }
+                }
+            }
 
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) {
@@ -56,7 +69,7 @@ struct OverviewHero: View {
                     .lineSpacing(-3)
                     .foregroundStyle(ink)
                     .lineLimit(2)
-                    .frame(maxWidth: 330, alignment: .leading)
+                    .frame(maxWidth: 380, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 12)
 
@@ -132,7 +145,7 @@ struct OverviewHero: View {
                     .frame(height: 1)
                 }
             }
-            .frame(width: 400, alignment: .leading)
+            .frame(width: 440, alignment: .leading)
             .padding(.leading, 30)
             .padding(.top, 26)
             .padding(.bottom, 22)

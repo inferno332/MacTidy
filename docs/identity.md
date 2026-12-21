@@ -152,10 +152,14 @@ Mood transitions cross-fade (`0.35 s` ease-in-out; instant with Reduce Motion).
 - **Reduce Motion** (or `animates: false`): every pose and mood renders as a still frame with no hop,
   no loop and no cross-fade.
 
-## 9. Pixel module stages
+## 9. Layered 16-bit interactive dioramas (`PixelDiorama` / `DioramaScenes`)
 
-All four data-driven room scenes now render via `Sources/RolyArt/PixelScenes.swift` (brick walls,
-wood floors, Bayer-dithered lamp cones, smart ellipsis labels, and real pixel Roly sprites) with the
-legacy procedural `Canvas` renderer retained as fallback: `WorkshopScene` (Clean Up),
-`StationScene` (Uninstall Apps), `WarehouseScene` (Disk Usage) and `ControlRoomScene` (Processes).
-The 9 transparent floating module icons live in `Sources/RolyArt/Pixel/icon-*.png`.
+All five data-driven scenes render as **full-bleed, zero-card layered 16-bit pixel dioramas** (`Sources/RolyArt/PixelDiorama.swift` + `DioramaScenes.swift`) combining empty `N=3` room backdrops (`room-{office,workshop,station,warehouse,control}-{light,dark}.png`) with real `N=3` 21-colour cast & prop sprites (`cast-*`, `critter-*`, `prop-*`, including `#59627E` dark-rimmed variants):
+
+- **Overview (`InteractiveOfficeScene`):** empty torn-paper workshop floor populated live with the Mac machine (CPU steam puffs), `1–5` stacked leaning RAM crates, closed/overflowing Disk filing cabinet, and Roly dynamically stationed at the strained component. Hover reveals live telemetry; click jumps directly to `Processes` or `Disk Usage`.
+- **Clean Up (`InteractiveWorkshopScene`):** sunlit/night-lit workshop with red trash bin, Roly, and 3 clutter critters (`fuzz`, `scrap`, `crumb`) crowning real byte-scaled category heaps; clicking any pile toggles selecting that whole category and plants a terracotta flag.
+- **Uninstall Apps (`InteractiveStationScene`):** vintage departure station with **Hal** the heron porter at the raised departure platform and Roly inspecting real byte-scaled suitcases; click selects an app, `⌘`-click toggles batch uninstall and moves suitcases onto the platform while Hal waves his departure flag.
+- **Disk Usage (`InteractiveWarehouseScene`):** archive warehouse with **Ottilie** the archivist snail and Roly tending wooden crates (folders) and glass canisters (files) sized by real bytes; clicking a crate drills into that folder, clicking a canister selects it for Trash.
+- **Processes (`InteractiveControlRoomScene`):** steam boiler control room with **Volt** the frog engineer and Roly watching the 4 busiest live apps as riveted copper/slate boilers with live CPU pressure needles, memory firebox bars, and stepped pixel steam puffs; clicking any boiler filters the process list below.
+
+Idle states cost `0 fps`; stepped work loops run strictly at `3.5–5 fps` only during active scans, moves, or high CPU load, and halt completely under Reduce Motion. The 9 transparent floating module icons live in `Sources/RolyArt/Pixel/icon-*.png`.

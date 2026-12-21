@@ -37,8 +37,10 @@ struct ProcessesView: View {
                 }
             }
 
-            if !model.groups.isEmpty && search.isEmpty {
-                ControlRoom(model: model)
+            if !model.groups.isEmpty {
+                ControlRoom(model: model, activeName: search) { name in
+                    search = search.caseInsensitiveCompare(name) == .orderedSame ? "" : name
+                }
             }
             AppUsageList(model: model, search: search, startup: startup, isGrouped: isGrouped)
         }

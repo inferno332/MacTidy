@@ -18,9 +18,15 @@ struct DiskStart: View {
 
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                // 1. Full-bleed Hero Spread with overflowing filing cabinet (`.stuffed`)
+                // 1. Full-bleed Living 16-bit Archive Warehouse Diorama (Ottilie + Roly + real disk fullness)
                 ZStack(alignment: .topLeading) {
-                    OfficeBackdrop(mood: .stuffed, reserve: 460, paperOverride: paper)
+                    WarehouseScene(
+                        containers: [],
+                        diskPercent: live.metrics?.disk?.percent ?? 0,
+                        isScanning: false,
+                        reserve: 500,
+                        paperOverride: paper
+                    )
 
                     VStack(alignment: .leading, spacing: 0) {
                         HStack(spacing: 8) {
@@ -50,7 +56,7 @@ struct DiskStart: View {
 
                         Spacer(minLength: 14)
 
-                        HStack(spacing: 8) {
+                        HStack(spacing: 6) {
                             Button { model.start(at: .homeDirectory) } label: {
                                 HStack(spacing: 5) {
                                     Text("Scan Home Folder")
@@ -77,7 +83,7 @@ struct DiskStart: View {
                                 .keyboardShortcut("o")
                         }
                     }
-                    .frame(width: 470, alignment: .leading)
+                    .frame(width: 444, alignment: .leading)
                     .padding(.leading, 28)
                     .padding(.top, 24)
                     .padding(.bottom, 22)

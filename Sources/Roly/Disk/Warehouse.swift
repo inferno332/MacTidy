@@ -3,10 +3,12 @@ import SwiftUI
 import RolyArt
 import RolyCore
 
-/// The folder on screen as a warehouse: its six largest items as containers sized by their real share.
-/// Clicking a crate opens that folder; clicking a drum (a file) picks it. Nothing moves from here.
+/// Full-bleed 16-bit warehouse diorama for the scanned folder: its six largest items stand as
+/// wooden crates (folders) and glass canisters (files) sized by real bytes, watched by Ottilie
+/// and Roly. Clicking a crate opens that folder; clicking a canister toggles selecting it.
 struct Warehouse: View {
     @Bindable var model: DiskModel
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let shown = Array(model.entries.sorted { $0.size > $1.size }.prefix(6))
@@ -18,8 +20,10 @@ struct Warehouse: View {
             guard !model.isMoving, let entry = shown.first(where: { $0.path == path }) else { return }
             if entry.isDir { model.open(entry) } else { model.toggle(entry) }
         }
-        .frame(height: 180)
-        .sceneSurface()
-        .padding(.horizontal, 20)
+        .frame(height: 184)
+        .frame(maxWidth: .infinity)
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(Surface.strongEdge(scheme)).frame(height: 1.5)
+        }
     }
 }
