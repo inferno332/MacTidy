@@ -62,10 +62,7 @@ struct AppUsageRow: View, Equatable {
         }
         .monospacedDigit()
         .padding(.leading, isMember ? 38 : 14).padding(.trailing, 14).frame(height: 30)
-        .background(isHovered ? Surface.ink(scheme).opacity(0.045) : Color.clear)
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(Surface.edge(scheme).opacity(0.65)).frame(height: 1)
-        }
+        .background(isHovered ? Surface.ink(scheme).opacity(0.045) : Color.clear, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
         .contentShape(.rect)
         .onHover { isHovered = $0 }
         .contextMenu { menu }

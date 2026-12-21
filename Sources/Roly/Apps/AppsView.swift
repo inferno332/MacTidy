@@ -105,7 +105,6 @@ struct AppsView: View {
 
     /// Scoped directly above the left app list so search, filter and sort sit over the rows they control.
     private var leftColumnControls: some View {
-        let rule = Surface.edge(scheme)
 
         return VStack(spacing: 8) {
             LedgerSearchField(text: $search, prompt: String(localized: "Search apps"), width: nil)
@@ -162,7 +161,7 @@ struct AppsView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .background(Surface.page(scheme))
-        .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+        .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1) }
     }
 
     private func filterCount(for item: AppFilter) -> Int {

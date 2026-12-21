@@ -605,6 +605,7 @@ final class WorkshopSKScene: BaseDioramaSKScene {
         var phase: WorkshopScene.Phase = .idle
         var reserve: CGFloat = 0
         var dark: Bool = false
+        var quiet: Bool = false
     }
 
     var state = State()
@@ -650,8 +651,8 @@ final class WorkshopSKScene: BaseDioramaSKScene {
 
         let W = size.width
         let H = size.height
-        let hasTags = !state.piles.isEmpty && state.phase != .done && state.phase != .empty
-        floorY = H * (hasTags ? 0.81 : 0.885)
+        let hasTags = !state.quiet && !state.piles.isEmpty && state.phase != .done && state.phase != .empty
+        floorY = H * (hasTags ? 0.81 : (state.quiet ? 0.84 : 0.885))
         let groundSK = skY(floorY)
         stageLeft = state.reserve > 0 ? state.reserve + 26 : 24
         let binX = (W - 46).rounded()
@@ -662,9 +663,11 @@ final class WorkshopSKScene: BaseDioramaSKScene {
         let propScale = min(1.0, max(0.68, H / 215.0))
 
         // Atmosphere
-        let atm = SKNode()
-        addChild(atm)
-        buildAtmosphere(in: CGRect(x: stageLeft, y: groundSK + 18, width: max(60, W - stageLeft - 24), height: max(40, H - groundSK - 28)), dark: dark, parent: atm)
+        if !state.quiet {
+            let atm = SKNode()
+            addChild(atm)
+            buildAtmosphere(in: CGRect(x: stageLeft, y: groundSK + 18, width: max(60, W - stageLeft - 24), height: max(40, H - groundSK - 28)), dark: dark, parent: atm)
+        }
 
         // Hover inspect chevron
         let ch = makeInspectChevron(dark: dark)
@@ -950,6 +953,7 @@ final class StationSKScene: BaseDioramaSKScene {
         var packages: [SceneItem] = []
         var isMoving: Bool = false
         var dark: Bool = false
+        var quiet: Bool = false
     }
 
     var state = State()
@@ -974,7 +978,7 @@ final class StationSKScene: BaseDioramaSKScene {
     private var lastUpdateTime: TimeInterval = 0
 
     func apply(_ newState: State, size: CGSize) {
-        let fullRebuild = !hasBuilt || newState.dark != state.dark || size != lastSize
+        let fullRebuild = !hasBuilt || newState.dark != state.dark || newState.quiet != state.quiet || size != lastSize
         state = newState
         dark = newState.dark
         if fullRebuild {
@@ -994,12 +998,16 @@ final class StationSKScene: BaseDioramaSKScene {
         let W = size.width
         let H = size.height
         let g = DioramaLayout.stationGeometry(width: W, height: H)
-        let groundSK = skY(g.floorY)
-        let platformSK = skY(g.platformY)
+        let floorY = state.quiet ? H * 0.84 : g.floorY
+        let platformY = state.quiet ? floorY : g.platformY
+        let groundSK = skY(floorY)
+        let platformSK = skY(platformY)
         let s = min(1.0, max(0.72, H / 196.0))
 
-        addChild(atmosphereLayer)
-        buildAtmosphere(in: CGRect(x: 24, y: groundSK + 24, width: max(60, W - 48), height: max(40, H - groundSK - 32)), dark: dark, parent: atmosphereLayer)
+        if !state.quiet {
+            addChild(atmosphereLayer)
+            buildAtmosphere(in: CGRect(x: 24, y: groundSK + 24, width: max(60, W - 48), height: max(40, H - groundSK - 32)), dark: dark, parent: atmosphereLayer)
+        }
 
         let ch = makeInspectChevron(dark: dark)
         addChild(ch)
@@ -1045,8 +1053,10 @@ final class StationSKScene: BaseDioramaSKScene {
         let W = size.width
         let H = size.height
         let g = DioramaLayout.stationGeometry(width: W, height: H)
-        let groundSK = skY(g.floorY)
-        let platformSK = skY(g.platformY)
+        let floorY = state.quiet ? H * 0.84 : g.floorY
+        let platformY = state.quiet ? floorY : g.platformY
+        let groundSK = skY(floorY)
+        let platformSK = skY(platformY)
         let s = min(1.0, max(0.72, H / 196.0))
 
         let leaving = Array(state.packages.filter { $0.selected > 0 }.prefix(3))
@@ -1324,6 +1334,7 @@ final class WarehouseSKScene: BaseDioramaSKScene {
         var isScanning: Bool = false
         var reserve: CGFloat = 0
         var dark: Bool = false
+        var quiet: Bool = false
     }
 
     var state = State()
@@ -1365,8 +1376,8 @@ final class WarehouseSKScene: BaseDioramaSKScene {
 
         let W = size.width
         let H = size.height
-        let hasTags = !state.containers.isEmpty
-        let floorY = H * (hasTags ? 0.81 : 0.885)
+        let hasTags = !state.quiet && !state.containers.isEmpty
+        let floorY = H * (hasTags ? 0.81 : (state.quiet ? 0.84 : 0.885))
         let groundSK = skY(floorY)
         let s = min(1.0, max(0.72, H / 210.0))
         stageLeft = state.reserve > 0 ? state.reserve + 26 : 24
@@ -1375,9 +1386,11 @@ final class WarehouseSKScene: BaseDioramaSKScene {
         let shown = state.containers.fitting(itemsRight - stageLeft, slot: 88)
         let centers = DioramaLayout.slots(count: shown.count, minX: stageLeft + 52, maxX: itemsRight)
 
-        let atm = SKNode()
-        addChild(atm)
-        buildAtmosphere(in: CGRect(x: stageLeft, y: groundSK + 18, width: max(60, W - stageLeft - 24), height: max(40, H - groundSK - 28)), dark: dark, parent: atm)
+        if !state.quiet {
+            let atm = SKNode()
+            addChild(atm)
+            buildAtmosphere(in: CGRect(x: stageLeft, y: groundSK + 18, width: max(60, W - stageLeft - 24), height: max(40, H - groundSK - 28)), dark: dark, parent: atm)
+        }
 
         let ch = makeInspectChevron(dark: dark)
         addChild(ch)
@@ -1552,6 +1565,7 @@ final class ControlRoomSKScene: BaseDioramaSKScene {
         var machines: [SceneItem] = []
         var activeID: String? = nil
         var dark: Bool = false
+        var quiet: Bool = false
     }
 
     var state = State()
@@ -1590,7 +1604,7 @@ final class ControlRoomSKScene: BaseDioramaSKScene {
         let hotFlagsChanged = newState.machines.prefix(4).enumerated().map { $0.element.weight >= 0.50 || ($0.offset == 0 && $0.element.weight >= 0.35) }
             != state.machines.prefix(4).enumerated().map { $0.element.weight >= 0.50 || ($0.offset == 0 && $0.element.weight >= 0.35) }
         let activeChanged = newState.activeID != state.activeID
-        let fullRebuild = !hasBuilt || newState.dark != state.dark || size != lastSize || machineIDsChanged || hotFlagsChanged
+        let fullRebuild = !hasBuilt || newState.dark != state.dark || newState.quiet != state.quiet || size != lastSize || machineIDsChanged || hotFlagsChanged
 
         state = newState
         dark = newState.dark
@@ -1635,7 +1649,7 @@ final class ControlRoomSKScene: BaseDioramaSKScene {
 
         let W = size.width
         let H = size.height
-        let floorY = H * 0.81
+        let floorY = H * (state.quiet ? 0.84 : 0.81)
         let groundSK = skY(floorY)
         let s = min(1.0, max(0.72, H / 194.0))
         voltHomeX = 54

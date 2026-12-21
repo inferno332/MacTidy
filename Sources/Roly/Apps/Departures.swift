@@ -23,10 +23,11 @@ struct Departures: View {
                 model.selectedIDs = [id]
             }
         }
-        .frame(height: 206)
+        .dioramaQuietStage()
+        .frame(height: 112)
         .frame(maxWidth: .infinity)
         .overlay(alignment: .bottom) {
-            Rectangle().fill(Surface.strongEdge(scheme)).frame(height: 1.5)
+            Rectangle().fill(Surface.hairline(scheme)).frame(height: 1)
         }
     }
 

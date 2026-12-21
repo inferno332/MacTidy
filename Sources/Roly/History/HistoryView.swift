@@ -45,10 +45,11 @@ struct HistoryView: View {
                 ) { batchTitle in
                     query = query.caseInsensitiveCompare(batchTitle) == .orderedSame ? "" : batchTitle
                 }
-                .frame(height: 142)
+                .dioramaQuietStage()
+                .frame(height: 108)
                 .frame(maxWidth: .infinity)
                 .overlay(alignment: .bottom) {
-                    Rectangle().fill(Surface.strongEdge(scheme)).frame(height: 1.5)
+                    Rectangle().fill(Surface.hairline(scheme)).frame(height: 1)
                 }
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
@@ -81,7 +82,7 @@ struct HistoryView: View {
                 .padding(.horizontal, 24)
                 .padding(.vertical, 10)
                 .overlay(alignment: .top) {
-                    Rectangle().fill(Surface.edge(scheme)).frame(height: 1)
+                    Rectangle().fill(Surface.hairline(scheme)).frame(height: 1)
                 }
             }
         }
@@ -108,7 +109,6 @@ struct HistoryView: View {
         let paper = Surface.page(scheme)
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
-        let strongRule = Surface.strongEdge(scheme)
 
         return VStack(alignment: .leading, spacing: 0) {
             ZStack(alignment: .topLeading) {
@@ -146,9 +146,6 @@ struct HistoryView: View {
                 .padding(.bottom, 22)
             }
             .frame(height: 212)
-            .overlay(alignment: .bottom) {
-                Rectangle().fill(strongRule).frame(height: 1.5)
-            }
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

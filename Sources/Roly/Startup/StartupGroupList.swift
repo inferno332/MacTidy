@@ -52,7 +52,6 @@ private struct StartupGroupHeaderRow: View {
     var body: some View {
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
-        let rule = Surface.edge(scheme)
 
         Button(action: toggle) {
             HStack(spacing: 12) {
@@ -76,7 +75,7 @@ private struct StartupGroupHeaderRow: View {
             .padding(.horizontal, 24)
             .padding(.vertical, 10)
             .background(isHovered ? ink.opacity(0.035) : Color.clear)
-            .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+            .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.horizontal, 24) }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

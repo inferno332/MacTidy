@@ -35,8 +35,12 @@ final class CleanModel {
     /// With sessions turned off the results stay, since the menu to turn them on is there.
     var hasResults: Bool { !items.isEmpty || !managed.isEmpty || (hasScanned && sessionDays == nil) }
 
+    static let hasScannedOnceKey = "cleanHasScannedOnce"
+    static let lastFoundBytesKey = "cleanLastFoundBytes"
+
     func scan() {
         cancel()
+        UserDefaults.standard.set(true, forKey: Self.hasScannedOnceKey)
         managed = []
         sessionDays = SessionAge.saved
         items = [:]
@@ -53,6 +57,10 @@ final class CleanModel {
             guard !Task.isCancelled else { return }
             isScanning = false
             hasScanned = true
+            UserDefaults.standard.set(Int(totalSize), forKey: Self.lastFoundBytesKey)
+            if selection.isEmpty {
+                select(CleanCategory.allCases.filter(\.isRebuildable), matching: CleanFilter())
+            }
             Notifier.shared.finished(String(localized: "The scan is done"), body: String(localized: "\(bytes(totalSize)) can be cleaned up."), on: .clean)
         }
     }
@@ -263,5 +271,6 @@ final class CleanModel {
             list.compactMap { $0.keeping { FileManager.default.fileExists(atPath: $0.path) } }
         }.filter { !$0.value.isEmpty }
         selection.subtract(ids)
+        UserDefaults.standard.set(Int(totalSize), forKey: Self.lastFoundBytesKey)
     }
 }

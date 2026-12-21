@@ -13,7 +13,6 @@ struct CoverageSections: View {
     var body: some View {
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
-        let rule = Surface.edge(scheme)
 
         if !upToDate.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
@@ -33,7 +32,7 @@ struct CoverageSections: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+                .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.horizontal, 24) }
 
                 if showUpToDate {
                     rows(upToDate)
@@ -59,7 +58,7 @@ struct CoverageSections: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+                .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.horizontal, 24) }
 
                 if showWithoutSource {
                     rows(withoutSource)
@@ -71,7 +70,7 @@ struct CoverageSections: View {
                     .padding(.horizontal, 24)
                     .padding(.vertical, 10)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+                    .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.horizontal, 24) }
             }
         }
     }
@@ -79,7 +78,6 @@ struct CoverageSections: View {
     private func rows(_ apps: [InstalledApp]) -> some View {
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
-        let rule = Surface.edge(scheme)
 
         return ForEach(apps) { app in
             HStack(spacing: 12) {
@@ -96,7 +94,7 @@ struct CoverageSections: View {
             .padding(.leading, 42)
             .padding(.trailing, 24)
             .padding(.vertical, 8)
-            .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+            .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.leading, 42).padding(.trailing, 24) }
         }
     }
 }

@@ -248,21 +248,32 @@ enum DioramaPalette {
     }
 }
 
+// MARK: - Quiet Studio Stage Environment Key
+
+extension EnvironmentValues {
+    /// When true, room backdrops render as a calm archival paper plinth without brick wallpaper
+    /// or permanent floor nameplates (tooltip plaque appears cleanly on hover only).
+    @Entry public var dioramaQuietStage: Bool = false
+}
+
+public extension View {
+    func dioramaQuietStage(_ quiet: Bool = true) -> some View {
+        environment(\.dioramaQuietStage, quiet)
+    }
+}
+
 // MARK: - Full-Bleed Room Backdrop & Hand-Torn Paper Curtain
 
 /// Renders a 16-bit `DioramaRoom` full-bleed with `.interpolation(.none)` anchored to keep the
 /// wooden plank floor aligned cleanly. When `reserve > 0` on non-office rooms (such as `Clean Up`
 /// and `Disk Usage` start spreads), paints a crisp pixelated hand-torn paper curtain across the
 /// left `reserve` strip so Editorial typography sits on flat archival paper with zero card border.
-struct DioramaBackdropView: View, Equatable {
+struct DioramaBackdropView: View {
     let room: DioramaRoom
     var reserve: CGFloat = 0
     var paperOverride: Color? = nil
     @Environment(\.colorScheme) private var scheme
-
-    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.room == rhs.room && lhs.reserve == rhs.reserve && lhs.paperOverride == rhs.paperOverride
-    }
+    @Environment(\.dioramaQuietStage) private var quietStage
 
     var body: some View {
         let dark = scheme == .dark
@@ -273,16 +284,20 @@ struct DioramaBackdropView: View, Equatable {
             let H = geo.size.height
 
             ZStack(alignment: .topLeading) {
-                paper.frame(width: W, height: H)
+                if quietStage {
+                    quietPlinthLayer(W: W, H: H, dark: dark, paper: paper)
+                } else {
+                    paper.frame(width: W, height: H)
 
-                if room == .office, let spec = PixelArt.officeRoomSpec(dark: dark) {
-                    officeRoomLayer(spec: spec, W: W, H: H)
-                } else if room == .station, let img = PixelArt.room(.station, dark: dark) {
-                    stationRoomLayer(img: img, W: W, H: H, dark: dark)
-                } else if room == .workshop, let img = PixelArt.room(.workshop, dark: dark) {
-                    workshopRoomLayer(img: img, W: W, H: H, dark: dark, paper: paper)
-                } else if let img = PixelArt.room(room, dark: dark) {
-                    mirrorTiledRoomLayer(img: img, W: W, H: H, dark: dark, paper: paper)
+                    if room == .office, let spec = PixelArt.officeRoomSpec(dark: dark) {
+                        officeRoomLayer(spec: spec, W: W, H: H)
+                    } else if room == .station, let img = PixelArt.room(.station, dark: dark) {
+                        stationRoomLayer(img: img, W: W, H: H, dark: dark)
+                    } else if room == .workshop, let img = PixelArt.room(.workshop, dark: dark) {
+                        workshopRoomLayer(img: img, W: W, H: H, dark: dark, paper: paper)
+                    } else if let img = PixelArt.room(room, dark: dark) {
+                        mirrorTiledRoomLayer(img: img, W: W, H: H, dark: dark, paper: paper)
+                    }
                 }
             }
             .frame(width: W, height: H, alignment: .topLeading)
@@ -290,6 +305,25 @@ struct DioramaBackdropView: View, Equatable {
             .drawingGroup(opaque: true)
         }
         .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private func quietPlinthLayer(W: CGFloat, H: CGFloat, dark: Bool, paper: Color) -> some View {
+        let backdrop = dark ? Color(red: 0.116, green: 0.110, blue: 0.100) : Color(red: 0.896, green: 0.868, blue: 0.812)
+        let horizon = DioramaPalette.ink(dark).opacity(0.08)
+        let floorY = H * 0.84
+
+        ZStack(alignment: .topLeading) {
+            backdrop.frame(width: W, height: H)
+            Rectangle()
+                .fill(paper)
+                .frame(width: W, height: max(0, H - floorY))
+                .offset(y: floorY)
+            Rectangle()
+                .fill(horizon)
+                .frame(width: W, height: 1)
+                .offset(y: floorY)
+        }
     }
 
     @ViewBuilder

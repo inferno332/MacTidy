@@ -103,7 +103,7 @@ struct LedgerGhostButtonStyle: ButtonStyle {
     }
 }
 
-/// Edge-to-edge 40 pt utility strip sitting directly below WorkshopTopNav with a 1 pt bottom ink rule.
+/// Edge-to-edge 44 pt utility strip sitting directly below WorkshopTopNav with calm open spacing.
 struct LedgerPageStrip<Leading: View, Trailing: View>: View {
     @ViewBuilder let leading: Leading
     @ViewBuilder let trailing: Trailing
@@ -115,13 +115,10 @@ struct LedgerPageStrip<Leading: View, Trailing: View>: View {
             Spacer(minLength: 10)
             trailing
         }
-        .padding(.horizontal, 20)
-        .frame(height: 40)
+        .padding(.horizontal, 24)
+        .frame(height: 44)
         .frame(maxWidth: .infinity)
         .background(Surface.page(scheme))
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(Surface.edge(scheme)).frame(height: 1)
-        }
     }
 }
 
@@ -500,7 +497,7 @@ struct LedgerCheckbox: View {
     }
 }
 
-/// Warm studio section header with a leading page-accent bar and rounded count pill.
+/// Calm section header with a leading page-accent bar and subtle borderless count pill.
 struct LedgerSectionHeader: View {
     let title: String
     var detail: String? = nil
@@ -515,29 +512,40 @@ struct LedgerSectionHeader: View {
             RoundedRectangle(cornerRadius: 1.5, style: .continuous)
                 .fill(pageTint)
                 .frame(width: 3, height: 12)
-            Text(title.uppercased())
-                .font(.system(size: 10.5, weight: .heavy, design: .monospaced))
-                .tracking(0.8)
-                .foregroundStyle(Surface.ink(scheme))
+            Text(title)
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(Surface.muted(scheme))
             Spacer(minLength: 8)
             if let detail {
                 Text(detail)
-                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                    .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
                     .monospacedDigit()
                     .foregroundStyle(Surface.muted(scheme))
-                    .padding(.horizontal, 6)
+                    .padding(.horizontal, 6.5)
                     .padding(.vertical, 2)
                     .background(Surface.card(scheme), in: badgeShape)
-                    .overlay { badgeShape.strokeBorder(Surface.edge(scheme), lineWidth: 1) }
             }
         }
         .padding(.horizontal, horizontalPadding)
-        .padding(.top, 14)
-        .padding(.bottom, 8)
+        .padding(.top, 16)
+        .padding(.bottom, 6)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(Surface.edge(scheme)).frame(height: 1)
-        }
+    }
+}
+
+/// Inline switcher shared across the 3 grouped System sub-pages (`Startup Items`, `Maintenance`, `Tools`).
+struct SystemSubPicker: View {
+    @Binding var page: Page
+
+    var body: some View {
+        LedgerSegmentedControl(
+            selection: $page,
+            options: [
+                (Page.startup, Page.startup.title),
+                (Page.maintenance, Page.maintenance.title),
+                (Page.tools, Page.tools.title),
+            ]
+        )
     }
 }
 

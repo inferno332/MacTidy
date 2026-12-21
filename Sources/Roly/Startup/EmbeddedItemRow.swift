@@ -14,7 +14,6 @@ struct EmbeddedItemRow: View {
     var body: some View {
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
-        let rule = Surface.edge(scheme)
 
         HStack(spacing: 12) {
             AppIcon(url: item.app, fallback: "gearshape.2", size: 24)
@@ -39,7 +38,7 @@ struct EmbeddedItemRow: View {
         .padding(.horizontal, 24)
         .padding(.vertical, 10)
         .background(isHovered ? ink.opacity(0.035) : Color.clear)
-        .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+        .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.horizontal, 24) }
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }
         .help(item.file.path)

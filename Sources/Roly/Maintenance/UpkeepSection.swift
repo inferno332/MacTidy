@@ -90,7 +90,6 @@ struct UpkeepSection: View {
                      @ViewBuilder actions: () -> some View) -> some View {
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
-        let rule = Surface.edge(scheme)
 
         return HStack(spacing: 12) {
             RowSymbol(name: symbol, color: .softTeal)
@@ -110,7 +109,7 @@ struct UpkeepSection: View {
         }
         .padding(.horizontal, 24)
         .padding(.vertical, 12)
-        .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+        .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.horizontal, 24) }
     }
 
     private func statusStamp(_ text: String) -> some View {

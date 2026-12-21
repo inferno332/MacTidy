@@ -13,7 +13,30 @@ struct CleanSection<Accessory: View>: View {
     let protect: (CleanItem) -> Void
     let preview: (URL) -> Void
     @ViewBuilder let accessory: Accessory
-    @State private var isExpanded = false
+    @State private var isExpanded: Bool
+
+    init(
+        category: CleanCategory,
+        items: [CleanItem],
+        selection: Binding<Set<CleanItem.ID>>,
+        isSearching: Bool,
+        openApps: OpenApps,
+        quit: @escaping (OpenApp) -> Void,
+        protect: @escaping (CleanItem) -> Void,
+        preview: @escaping (URL) -> Void,
+        @ViewBuilder accessory: () -> Accessory
+    ) {
+        self.category = category
+        self.items = items
+        self._selection = selection
+        self.isSearching = isSearching
+        self.openApps = openApps
+        self.quit = quit
+        self.protect = protect
+        self.preview = preview
+        self.accessory = accessory()
+        self._isExpanded = State(initialValue: category.isRebuildable)
+    }
 
     @ViewBuilder var body: some View {
         let isOpen = isExpanded || isSearching

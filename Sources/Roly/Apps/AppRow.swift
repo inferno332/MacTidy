@@ -62,9 +62,9 @@ struct AppRow: View {
     @ViewBuilder private var lastSeen: some View {
         if isRunning {
             HStack(spacing: 5) {
-                Rectangle()
+                Circle()
                     .fill(Surface.ok(scheme))
-                    .frame(width: 5, height: 5)
+                    .frame(width: 6, height: 6)
                 Text("Open now")
                     .foregroundStyle(Surface.ok(scheme))
             }

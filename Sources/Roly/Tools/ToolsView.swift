@@ -4,17 +4,16 @@ import RolyArt
 import RolyCore
 
 struct ToolsView: View {
+    @Binding var page: Page
     @Environment(ToolsModel.self) private var model
     @Environment(LiveModel.self) private var live
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         VStack(spacing: 0) {
-            LedgerPageStrip(
-                icon: .toolbox,
-                title: String(localized: "Tools"),
-                subtitle: model.awake.isOn ? model.awake.status : String(localized: "Quick utilities")
-            ) {
+            LedgerPageStrip {
+                SystemSubPicker(page: $page)
+            } trailing: {
                 LedgerRefreshButton(title: String(localized: "Refresh drives and addresses"), isEnabled: true, action: model.refresh)
             }
             ToolsBenchScene(
@@ -29,10 +28,11 @@ struct ToolsView: View {
                     model.awake.start(minutes: nil)
                 }
             }
-            .frame(height: 120)
+            .dioramaQuietStage()
+            .frame(height: 104)
             .frame(maxWidth: .infinity)
             .overlay(alignment: .bottom) {
-                Rectangle().fill(Surface.strongEdge(scheme)).frame(height: 1.5)
+                Rectangle().fill(Surface.hairline(scheme)).frame(height: 1)
             }
             columns
         }
@@ -43,36 +43,33 @@ struct ToolsView: View {
     }
 
     private var columns: some View {
-        let rule = Surface.edge(scheme)
-
-        return GeometryReader { proxy in
+        GeometryReader { proxy in
             let isWide = proxy.size.width >= Self.twoColumnWidth
             ScrollView {
                 Group {
                     if isWide {
-                        HStack(alignment: .top, spacing: 0) {
-                            VStack(alignment: .leading, spacing: 0) {
+                        HStack(alignment: .top, spacing: 16) {
+                            VStack(alignment: .leading, spacing: 12) {
                                 local
                                 Spacer(minLength: 0)
                             }
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 
-                            Rectangle()
-                                .fill(rule)
-                                .frame(width: 1)
-
-                            VStack(alignment: .leading, spacing: 0) {
+                            VStack(alignment: .leading, spacing: 12) {
                                 network
                                 Spacer(minLength: 0)
                             }
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                         }
-                        .frame(minHeight: proxy.size.height, alignment: .top)
+                        .padding(.horizontal, 24)
+                        .padding(.bottom, 24)
                     } else {
-                        VStack(alignment: .leading, spacing: 0) {
+                        VStack(alignment: .leading, spacing: 12) {
                             local
                             network
                         }
+                        .padding(.horizontal, 24)
+                        .padding(.bottom, 24)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -84,40 +81,39 @@ struct ToolsView: View {
     private static let twoColumnWidth: CGFloat = 920
 
     @ViewBuilder private var local: some View {
-        let rule = Surface.edge(scheme)
+        let cardShape = RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
         if let error = model.error ?? model.awake.error {
             ErrorBanner(message: error)
-                .padding(.horizontal, 24)
                 .padding(.top, 14)
         }
-        LedgerSectionHeader(title: String(localized: "Local utilities"), horizontalPadding: 24)
+        LedgerSectionHeader(title: String(localized: "Local utilities"))
 
         ToolCard(title: String(localized: "Keep Mac Awake"), note: awakeNote, symbol: "cup.and.saucer", color: .softRose) {
             AwakeMenu(awake: model.awake)
         }
-        .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+        .background(Surface.card(scheme), in: cardShape)
 
         CleanScreenCard()
-            .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+            .background(Surface.card(scheme), in: cardShape)
 
         DesktopIconsCard(model: model)
-            .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+            .background(Surface.card(scheme), in: cardShape)
 
         if !model.drives.isEmpty {
             volumes
-                .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+                .background(Surface.card(scheme), in: cardShape)
         }
     }
 
     @ViewBuilder private var network: some View {
-        let rule = Surface.edge(scheme)
-        LedgerSectionHeader(title: String(localized: "Network"), horizontalPadding: 24)
+        let cardShape = RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+        LedgerSectionHeader(title: String(localized: "Network"))
         SpeedTestCard(model: model)
-            .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+            .background(Surface.card(scheme), in: cardShape)
         NetworkUsageCard()
-            .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+            .background(Surface.card(scheme), in: cardShape)
         liveConnection
-            .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+            .background(Surface.card(scheme), in: cardShape)
     }
 
     private var liveConnection: some View {
@@ -186,7 +182,6 @@ struct ToolsView: View {
     }
 
     private var volumes: some View {
-        let rule = Surface.edge(scheme)
         let muted = Surface.muted(scheme)
 
         return ToolCard(title: String(localized: "External Drives"), note: String(localized: "Eject before you unplug."),
@@ -216,7 +211,7 @@ struct ToolsView: View {
                             .help("Eject \(drive.name)")
                     }
                     .padding(.vertical, 8)
-                    .overlay(alignment: .top) { Rectangle().fill(rule).frame(height: 1) }
+                    .overlay(alignment: .top) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1) }
                 }
             }
         }

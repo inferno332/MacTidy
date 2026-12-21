@@ -831,34 +831,6 @@
         }
       }
     },
-    "%lld items on": {
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld item on"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld items on"
-                }
-              }
-            }
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld mục đang bật"
-          }
-        }
-      }
-    },
     "%lld items selected, %@": {
       "localizations": {
         "en": {
@@ -913,34 +885,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld phút"
-          }
-        }
-      }
-    },
-    "%lld moves": {
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld move"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld moves"
-                }
-              }
-            }
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld lần chuyển"
           }
         }
       }
@@ -2040,16 +1984,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "DỌN DẸP · ĐANG QUÉT"
-          }
-        }
-      }
-    },
-    "CLEAN UP · TRASH-ONLY PREVIEW": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "DỌN DẸP · CHỈ CHUYỂN VÀO THÙNG RÁC"
           }
         }
       }
@@ -4275,16 +4209,6 @@
         }
       }
     },
-    "Idle": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sẵn sàng"
-          }
-        }
-      }
-    },
     "Ignore Updates for This App": {
       "localizations": {
         "vi": {
@@ -4631,16 +4555,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hoạt động gần nhất %@"
-          }
-        }
-      }
-    },
-    "Last cleaned": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lần dọn gần nhất"
           }
         }
       }
@@ -5185,26 +5099,6 @@
         }
       }
     },
-    "More": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Thêm"
-          }
-        }
-      }
-    },
-    "More large apps": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ứng dụng lớn khác"
-          }
-        }
-      }
-    },
     "Most Mac laptop batteries are rated for 1,000 charge cycles. It may hold less from here on.": {
       "localizations": {
         "vi": {
@@ -5629,16 +5523,6 @@
         }
       }
     },
-    "No runs yet": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chưa chạy lần nào"
-          }
-        }
-      }
-    },
     "No update source (%lld)": {
       "localizations": {
         "vi": {
@@ -5839,16 +5723,6 @@
         }
       }
     },
-    "Not yet": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chưa dọn"
-          }
-        }
-      }
-    },
     "Nothing cleaned up yet": {
       "localizations": {
         "vi": {
@@ -5885,16 +5759,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chưa có gì. Thả file hoặc thư mục vào đây, hoặc thêm ở bên dưới."
-          }
-        }
-      }
-    },
-    "Nothing moved yet": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chưa chuyển mục nào"
           }
         }
       }
@@ -6737,16 +6601,6 @@
         }
       }
     },
-    "QUICK-SCAN LOCATIONS": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "VỊ TRÍ QUÉT NHANH"
-          }
-        }
-      }
-    },
     "Quick Look": {
       "localizations": {
         "vi": {
@@ -6979,16 +6833,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tự tạo lại"
-          }
-        }
-      }
-    },
-    "Reclaimed total": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tổng đã dọn"
           }
         }
       }
@@ -7331,16 +7175,6 @@
         }
       }
     },
-    "Reversible in History": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Khôi phục được trong Lịch sử"
-          }
-        }
-      }
-    },
     "Review %lld items": {
       "localizations": {
         "en": {
@@ -7552,16 +7386,6 @@
         }
       }
     },
-    "Run scan": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quét ngay"
-          }
-        }
-      }
-    },
     "Running": {
       "localizations": {
         "vi": {
@@ -7678,16 +7502,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "SSD"
-          }
-        }
-      }
-    },
-    "Safety policy": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chính sách an toàn"
           }
         }
       }
@@ -9282,16 +9096,6 @@
         }
       }
     },
-    "Trash only": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chỉ vào Thùng rác"
-          }
-        }
-      }
-    },
     "Try Again": {
       "localizations": {
         "vi": {
@@ -9564,16 +9368,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tăng %@ kể từ lần quét trước"
-          }
-        }
-      }
-    },
-    "Up to date": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Đã mới nhất"
           }
         }
       }
@@ -9934,16 +9728,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "ẤM"
-          }
-        }
-      }
-    },
-    "WORKSHOP LEDGER": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SỔ XƯỞNG"
           }
         }
       }
@@ -10724,6 +10508,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "“%@” sẽ luôn được bỏ qua"
+          }
+        }
+      }
+    },
+    "Quick-scan locations": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vị trí quét nhanh"
           }
         }
       }

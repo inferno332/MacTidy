@@ -27,7 +27,7 @@ struct MovedSoFar: View {
 
     var body: some View {
         if let last = history.batches.first {
-            VStack(spacing: 2) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text("Last moved to the Trash: \(bytes(last.size)), \(last.date, format: .dateTime.day().month().year())")
                 Text("In total: \(bytes(history.total.bytes))")
             }

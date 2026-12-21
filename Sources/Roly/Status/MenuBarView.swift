@@ -23,8 +23,8 @@ struct MenuBarView: View {
         let warn = Surface.warn(scheme)
         let warnFg = Surface.warnText(scheme)
         let ok = Surface.ok(scheme)
-        let rule = Surface.edge(scheme)
-        let strongRule = Surface.strongEdge(scheme)
+        let rule = Surface.hairline(scheme)
+        let strongRule = Surface.hairline(scheme)
 
         VStack(alignment: .leading, spacing: 0) {
             // 1. Living companion workshop vignette header

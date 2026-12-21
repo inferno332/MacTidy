@@ -7,6 +7,7 @@ struct StartupView: View {
     @Environment(HistoryStore.self) private var history
     @Environment(\.colorScheme) private var scheme
     let model: StartupModel
+    @Binding var page: Page
     @State private var pending: StartupItem?
     @State private var query = ""
     @State private var filter = Filter.all
@@ -30,11 +31,9 @@ struct StartupView: View {
         let rule = Surface.edge(scheme)
 
         VStack(spacing: 0) {
-            LedgerPageStrip(
-                icon: .alarmClock,
-                title: String(localized: "Startup Items"),
-                subtitle: String(localized: "\(model.items.count { $0.isEnabled }) items on")
-            ) {
+            LedgerPageStrip {
+                SystemSubPicker(page: $page)
+            } trailing: {
                 HStack(spacing: 8) {
                     LedgerSearchField(text: $query, prompt: String(localized: "Search startup items"), width: 200)
                     LedgerSegmentedControl(
@@ -67,10 +66,11 @@ struct StartupView: View {
                 default: filter = .all
                 }
             }
-            .frame(height: 142)
+            .dioramaQuietStage()
+            .frame(height: 104)
             .frame(maxWidth: .infinity)
             .overlay(alignment: .bottom) {
-                Rectangle().fill(Surface.strongEdge(scheme)).frame(height: 1.5)
+                Rectangle().fill(Surface.hairline(scheme)).frame(height: 1)
             }
 
             ScrollView {
@@ -95,7 +95,7 @@ struct StartupView: View {
                         .padding(.horizontal, 24)
                         .padding(.vertical, 10)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+                        .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.horizontal, 24) }
 
                     if !embedded.isEmpty {
                         LedgerSectionHeader(
@@ -132,7 +132,7 @@ struct StartupView: View {
                     }
                     .padding(.horizontal, 24)
                     .padding(.vertical, 14)
-                    .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+                    .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.horizontal, 24) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }

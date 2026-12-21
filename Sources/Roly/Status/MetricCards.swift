@@ -30,7 +30,7 @@ struct MetricCards: View {
 
     var body: some View {
         let cells = availableCells
-        let rule = Surface.edge(scheme)
+        let rule = Surface.hairline(scheme)
 
         if !cells.isEmpty {
             let rows = stride(from: 0, to: cells.count, by: 2).map { index in

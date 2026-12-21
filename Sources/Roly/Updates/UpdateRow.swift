@@ -16,7 +16,6 @@ struct UpdateRow: View {
     var body: some View {
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
-        let rule = Surface.edge(scheme)
 
         HStack(spacing: 12) {
             AppIcon(url: update.app, fallback: fallback, size: 26)
@@ -46,7 +45,7 @@ struct UpdateRow: View {
         .padding(.horizontal, 24)
         .padding(.vertical, 10)
         .background(isHovered ? ink.opacity(0.035) : Color.clear)
-        .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+        .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.leading, 62).padding(.trailing, 24) }
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }
         .contextMenu {

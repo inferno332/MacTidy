@@ -69,7 +69,7 @@ struct DiskSummary: View {
         .padding(.horizontal, 24)
         .padding(.vertical, 14)
         .overlay(alignment: .bottom) {
-            Rectangle().fill(Surface.edge(scheme)).frame(height: 1)
+            Rectangle().fill(Surface.hairline(scheme)).frame(height: 1)
         }
     }
 }
