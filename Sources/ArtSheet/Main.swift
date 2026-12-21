@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import AppKit
 import SwiftUI
-import TidyArt
+import RolyArt
 
 /// Renders the illustration library to one PNG for review: `swift run ArtSheet <file.png> [dark] [offices]`.
 @main

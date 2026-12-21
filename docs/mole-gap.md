@@ -1,11 +1,11 @@
-# MacTidy compared with Mole 1.25.0
+# Roly compared with Mole 1.25.0
 
 Updated 2026-12-16. All 127 items have been worked on. Some are only partly done:
 
 - CL-15: old sessions of Claude Code, Codex and Cursor. Other tools are left out until their files can be checked on a real Mac.
 - NT-3: app names only for the microphone, from macOS 14.2. macOS has no public way to tell which app uses the camera.
 - UN-13: apps in the home folder only, found with Spotlight. They are never reported as removed, because there is no reliable way to tell a deleted app from one on an unplugged drive.
-- UN-14: Homebrew tools only, view only. MacTidy offers the command to copy.
+- UN-14: Homebrew tools only, view only. Roly offers the command to copy.
 - ST-9: view only. Only System Settings or the app itself can turn these items off.
 - PR-8: power in watts, for the user's own processes. macOS gives no number for the others.
 

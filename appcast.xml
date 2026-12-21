@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
   <channel>
-    <title>MacTidy</title>
+    <title>Roly</title>
     <item>
       <title>MacTidy 0.2.0</title>
       <pubDate>Sun, 20 Dec 2026 16:45:56 +0000</pubDate>
       <sparkle:version>4</sparkle:version>
       <sparkle:shortVersionString>0.2.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/inferno332/MacTidy/releases</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/inferno332/Roly/releases</sparkle:fullReleaseNotesLink>
       <description><![CDATA[<p><strong>MacTidy 0.2.0</strong> introduces the Editorial Ledger visual identity and bundled 16-bit pixel art across the entire app:</p>
 <ul>
   <li>New flat print palette: warm newsprint in Light Mode, matte charcoal in Dark Mode, with terracotta accents and zero SaaS glow.</li>

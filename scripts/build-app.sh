@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Builds dist/MacTidy.app, signed ad hoc for local use.
+# Builds dist/Roly.app, signed ad hoc for local use.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # Raise both for each release. Sparkle compares the build number.
@@ -10,18 +10,18 @@ strings="$PWD/.build/strings"
 mkdir -p "$strings"
 swift build -c release -Xswiftc -emit-localized-strings -Xswiftc -emit-localized-strings-path -Xswiftc "$strings"
 python3 scripts/check-strings.py "$strings"
-app="dist/MacTidy.app"
+app="dist/Roly.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 bin="$(swift build -c release --show-bin-path)"
-cp "$bin/MacTidy" "$app/Contents/MacOS/MacTidy"
-rm -rf "$app/Contents/Resources/MacTidy_TidyArt.bundle"
-ditto "$bin/MacTidy_TidyArt.bundle" "$app/Contents/Resources/MacTidy_TidyArt.bundle"
+cp "$bin/Roly" "$app/Contents/MacOS/Roly"
+rm -rf "$app/Contents/Resources/Roly_RolyArt.bundle"
+ditto "$bin/Roly_RolyArt.bundle" "$app/Contents/Resources/Roly_RolyArt.bundle"
 # Sparkle updates the app itself. The binary looks for it in Contents/Frameworks.
 mkdir -p "$app/Contents/Frameworks"
 rm -rf "$app/Contents/Frameworks/Sparkle.framework"
 ditto "$bin/Sparkle.framework" "$app/Contents/Frameworks/Sparkle.framework"
 cp .build/artifacts/sparkle/Sparkle/LICENSE "$app/Contents/Resources/Sparkle-LICENSE"
-install_name_tool -add_rpath "@executable_path/../Frameworks" "$app/Contents/MacOS/MacTidy"
+install_name_tool -add_rpath "@executable_path/../Frameworks" "$app/Contents/MacOS/Roly"
 cp LICENSE NOTICE.md Resources/AppIcon.icns "$app/Contents/Resources/"
 xcrun xcstringstool compile --output-directory "$app/Contents/Resources" Localization/Localizable.xcstrings
 cat > "$app/Contents/Info.plist" <<P
@@ -30,22 +30,22 @@ cat > "$app/Contents/Info.plist" <<P
 <plist version="1.0"><dict>
 <key>CFBundleDevelopmentRegion</key><string>en</string>
 <key>CFBundleLocalizations</key><array><string>en</string><string>vi</string></array>
-<key>CFBundleExecutable</key><string>MacTidy</string>
-<key>CFBundleIdentifier</key><string>dev.local.mactidy</string>
+<key>CFBundleExecutable</key><string>Roly</string>
+<key>CFBundleIdentifier</key><string>dev.local.roly</string>
 <key>CFBundleIconFile</key><string>AppIcon</string>
-<key>CFBundleName</key><string>MacTidy</string>
+<key>CFBundleName</key><string>Roly</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>$version</string>
 <key>CFBundleVersion</key><string>$build</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSHighResolutionCapable</key><true/>
-<key>SUFeedURL</key><string>https://raw.githubusercontent.com/inferno332/MacTidy/main/appcast.xml</string>
+<key>SUFeedURL</key><string>https://raw.githubusercontent.com/inferno332/Roly/main/appcast.xml</string>
 <key>SUPublicEDKey</key><string>ItSWHaXi9ohSrBiRJVK/mC6ADYRNI9lykON5tY9xoSg=</string>
 </dict></plist>
 P
 # macOS ties folder permissions to the signature. An ad-hoc signature changes with every build,
 # so macOS asks again each time. A fixed local certificate keeps the permissions.
-identity="${SIGN_IDENTITY:-MacTidy Dev}"
+identity="${SIGN_IDENTITY:-Roly Dev}"
 if ! security find-identity -p codesigning | grep -qF "\"$identity\""; then
   echo "No certificate \"$identity\": signing ad hoc, macOS will ask for permissions again."
   identity="-"

@@ -2,19 +2,19 @@
 import PackageDescription
 
 let package = Package(
-    name: "MacTidy",
+    name: "Roly",
     platforms: [.macOS(.v14)],
-    products: [.library(name: "TidyCore", targets: ["TidyCore"])],
-    // Sparkle updates MacTidy itself from the appcast on GitHub.
+    products: [.library(name: "RolyCore", targets: ["RolyCore"])],
+    // Sparkle updates Roly itself from the appcast on GitHub.
     dependencies: [.package(url: "https://github.com/sparkle-project/Sparkle", from: "2.11.0")],
     targets: [
-        .target(name: "TidyCore"),
+        .target(name: "RolyCore"),
         // The illustration library: Roly and the module objects. No app logic.
-        .target(name: "TidyArt", resources: [.copy("Pixel")]),
-        .executableTarget(name: "MacTidy", dependencies: ["TidyCore", "TidyArt", .product(name: "Sparkle", package: "Sparkle")]),
+        .target(name: "RolyArt", resources: [.copy("Pixel")]),
+        .executableTarget(name: "Roly", dependencies: ["RolyCore", "RolyArt", .product(name: "Sparkle", package: "Sparkle")]),
         // Renders the whole illustration library to PNG for review; not part of the app bundle.
-        .executableTarget(name: "ArtSheet", dependencies: ["TidyArt"]),
-        .testTarget(name: "TidyCoreTests", dependencies: ["TidyCore"]),
-        .testTarget(name: "TidyArtTests", dependencies: ["TidyArt"]),
+        .executableTarget(name: "ArtSheet", dependencies: ["RolyArt"]),
+        .testTarget(name: "RolyCoreTests", dependencies: ["RolyCore"]),
+        .testTarget(name: "RolyArtTests", dependencies: ["RolyArt"]),
     ]
 )
