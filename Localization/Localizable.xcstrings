@@ -40,6 +40,16 @@
         }
       }
     },
+    "%@ available": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Còn trống %@"
+          }
+        }
+      }
+    },
     "%@ can be cleaned up.": {
       "localizations": {
         "vi": {
@@ -302,12 +312,6 @@
     },
     "%@ · %lld items · %@": {
       "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · %lld mục · %@"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -334,6 +338,12 @@
                 }
               }
             }
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %lld mục · %@"
           }
         }
       }
@@ -418,12 +428,6 @@
     },
     "%lld apps": {
       "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld ứng dụng"
-          }
-        },
         "en": {
           "variations": {
             "plural": {
@@ -441,6 +445,12 @@
               }
             }
           }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ứng dụng"
+          }
         }
       }
     },
@@ -456,12 +466,6 @@
     },
     "%lld apps could not be checked: %@.": {
       "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Không kiểm tra được %lld ứng dụng: %@."
-          }
-        },
         "en": {
           "variations": {
             "plural": {
@@ -479,17 +483,17 @@
               }
             }
           }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không kiểm tra được %lld ứng dụng: %@."
+          }
         }
       }
     },
     "%lld apps selected": {
       "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Đã chọn %lld ứng dụng"
-          }
-        },
         "en": {
           "variations": {
             "plural": {
@@ -507,17 +511,17 @@
               }
             }
           }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã chọn %lld ứng dụng"
+          }
         }
       }
     },
     "%lld apps, %@": {
       "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld ứng dụng, %@"
-          }
-        },
         "en": {
           "variations": {
             "plural": {
@@ -535,17 +539,17 @@
               }
             }
           }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ứng dụng, %@"
+          }
         }
       }
     },
     "%lld broken startup items": {
       "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld mục khởi động bị hỏng"
-          }
-        },
         "en": {
           "variations": {
             "plural": {
@@ -562,6 +566,12 @@
                 }
               }
             }
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld mục khởi động bị hỏng"
           }
         }
       }
@@ -588,12 +598,6 @@
     },
     "%lld cycles": {
       "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld lần sạc"
-          }
-        },
         "en": {
           "variations": {
             "plural": {
@@ -611,17 +615,17 @@
               }
             }
           }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld lần sạc"
+          }
         }
       }
     },
     "%lld days": {
       "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld ngày"
-          }
-        },
         "en": {
           "variations": {
             "plural": {
@@ -638,6 +642,12 @@
                 }
               }
             }
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ngày"
           }
         }
       }
@@ -664,12 +674,6 @@
     },
     "%lld items": {
       "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld mục"
-          }
-        },
         "en": {
           "variations": {
             "plural": {
@@ -687,17 +691,17 @@
               }
             }
           }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld mục"
+          }
         }
       }
     },
     "%lld items are in iCloud and will also be removed from your other devices.": {
       "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld mục nằm trong iCloud và cũng sẽ bị xóa khỏi các thiết bị khác của bạn."
-          }
-        },
         "en": {
           "variations": {
             "plural": {
@@ -715,17 +719,17 @@
               }
             }
           }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld mục nằm trong iCloud và cũng sẽ bị xóa khỏi các thiết bị khác của bạn."
+          }
         }
       }
     },
     "%lld items could not be moved": {
       "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld mục không chuyển được"
-          }
-        },
         "en": {
           "variations": {
             "plural": {
@@ -743,17 +747,17 @@
               }
             }
           }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld mục không chuyển được"
+          }
         }
       }
     },
     "%lld items could not be restored": {
       "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Không khôi phục được %lld mục"
-          }
-        },
         "en": {
           "variations": {
             "plural": {
@@ -771,17 +775,17 @@
               }
             }
           }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không khôi phục được %lld mục"
+          }
         }
       }
     },
     "%lld items from Maintenance": {
       "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld mục từ Bảo trì"
-          }
-        },
         "en": {
           "variations": {
             "plural": {
@@ -799,6 +803,12 @@
               }
             }
           }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld mục từ Bảo trì"
+          }
         }
       }
     },
@@ -814,12 +824,6 @@
     },
     "%lld items on": {
       "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld mục đang bật"
-          }
-        },
         "en": {
           "variations": {
             "plural": {
@@ -837,17 +841,17 @@
               }
             }
           }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld mục đang bật"
+          }
         }
       }
     },
     "%lld items selected, %@": {
       "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Đã chọn %lld mục, %@"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -875,6 +879,12 @@
               }
             }
           }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã chọn %lld mục, %@"
+          }
         }
       }
     },
@@ -898,14 +908,66 @@
         }
       }
     },
-    "%lld moves · %@": {
+    "Live Connection": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld lần chuyển · %@"
+            "value": "Kết nối trực tiếp"
+          }
+        }
+      }
+    },
+    "Current connection and real-time throughput.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kết nối hiện tại và lưu lượng theo thời gian thực."
+          }
+        }
+      }
+    },
+    "System files and open apps are protected by default.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp hệ thống và ứng dụng đang mở luôn được bảo vệ mặc định."
+          }
+        }
+      }
+    },
+    "%lld moves": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld move"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld moves"
+                }
+              }
+            }
           }
         },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld lần chuyển"
+          }
+        }
+      }
+    },
+    "%lld moves · %@": {
+      "localizations": {
         "en": {
           "variations": {
             "plural": {
@@ -923,17 +985,17 @@
               }
             }
           }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld lần chuyển · %@"
+          }
         }
       }
     },
     "%lld new startup items": {
       "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld mục khởi động mới"
-          }
-        },
         "en": {
           "variations": {
             "plural": {
@@ -950,6 +1012,12 @@
                 }
               }
             }
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld mục khởi động mới"
           }
         }
       }
@@ -986,12 +1054,6 @@
     },
     "%lld processes": {
       "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld tiến trình"
-          }
-        },
         "en": {
           "variations": {
             "plural": {
@@ -1009,17 +1071,17 @@
               }
             }
           }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld tiến trình"
+          }
         }
       }
     },
     "%lld selected items are hidden by the search.": {
       "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld mục đã chọn đang bị ẩn do tìm kiếm."
-          }
-        },
         "en": {
           "variations": {
             "plural": {
@@ -1036,6 +1098,12 @@
                 }
               }
             }
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld mục đã chọn đang bị ẩn do tìm kiếm."
           }
         }
       }
@@ -1072,12 +1140,6 @@
     },
     "%lld threads": {
       "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld luồng"
-          }
-        },
         "en": {
           "variations": {
             "plural": {
@@ -1095,17 +1157,17 @@
               }
             }
           }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld luồng"
+          }
         }
       }
     },
     "%lld updates · Checked %@": {
       "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld bản cập nhật · Đã kiểm tra %@"
-          }
-        },
         "en": {
           "variations": {
             "plural": {
@@ -1122,6 +1184,12 @@
                 }
               }
             }
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld bản cập nhật · Đã kiểm tra %@"
           }
         }
       }
@@ -1145,6 +1213,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Còn %lld%%."
+          }
+        }
+      }
+    },
+    "%lld%% used": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã dùng %lld%%"
           }
         }
       }
@@ -1771,12 +1849,6 @@
     },
     "Battery charged %lld times": {
       "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pin đã sạc %lld chu kỳ"
-          }
-        },
         "en": {
           "variations": {
             "plural": {
@@ -1793,6 +1865,12 @@
                 }
               }
             }
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pin đã sạc %lld chu kỳ"
           }
         }
       }
@@ -1887,12 +1965,32 @@
         }
       }
     },
+    "Browser, Xcode and app caches that rebuild safely on next launch.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bộ nhớ đệm của trình duyệt, Xcode và ứng dụng sẽ tự tạo lại an toàn khi mở lại."
+          }
+        }
+      }
+    },
     "Browsers": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Trình duyệt"
+          }
+        }
+      }
+    },
+    "Build & Dev Folders": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thư mục build & phát triển"
           }
         }
       }
@@ -1913,6 +2011,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "KIỂM TRA"
+          }
+        }
+      }
+    },
+    "CLEAN UP · TRASH-ONLY PREVIEW": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DỌN DẸP · CHỈ CHUYỂN VÀO THÙNG RÁC"
+          }
+        }
+      }
+    },
+    "CLI": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CLI"
           }
         }
       }
@@ -2309,12 +2427,6 @@
     },
     "Clean up %lld items": {
       "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dọn dẹp %lld mục"
-          }
-        },
         "en": {
           "variations": {
             "plural": {
@@ -2331,6 +2443,12 @@
                 }
               }
             }
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dọn dẹp %lld mục"
           }
         }
       }
@@ -2371,6 +2489,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Xoá…"
+          }
+        }
+      }
+    },
+    "Click any folder below to inspect space immediately": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bấm vào bất kỳ thư mục nào bên dưới để xem dung lượng ngay"
           }
         }
       }
@@ -2765,6 +2893,26 @@
         }
       }
     },
+    "DISK USAGE": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DUNG LƯỢNG Ổ ĐĨA"
+          }
+        }
+      }
+    },
+    "DISK USAGE · %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DUNG LƯỢNG Ổ ĐĨA · %@"
+          }
+        }
+      }
+    },
     "Damaged preference files": {
       "localizations": {
         "vi": {
@@ -2851,6 +2999,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Xóa máy giả lập trong Xcode, ở Window > Devices and Simulators."
+          }
+        }
+      }
+    },
+    "DerivedData, SwiftPM caches and stale project build artifacts.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DerivedData, bộ nhớ đệm SwiftPM và sản phẩm build cũ của dự án."
           }
         }
       }
@@ -3127,12 +3285,6 @@
     },
     "Eject %lld disk images?": {
       "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Đẩy %lld ảnh đĩa?"
-          }
-        },
         "en": {
           "variations": {
             "plural": {
@@ -3149,6 +3301,12 @@
                 }
               }
             }
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đẩy %lld ảnh đĩa?"
           }
         }
       }
@@ -3249,6 +3407,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tất cả đã mới nhất · Đã kiểm tra %@"
+          }
+        }
+      }
+    },
+    "Everything looks clear right now. Scan again anytime to check caches and build folders.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mọi thứ lúc này đã gọn gàng. Bạn có thể quét lại bất cứ lúc nào để kiểm tra bộ nhớ đệm và thư mục build."
           }
         }
       }
@@ -3946,6 +4114,16 @@
         }
       }
     },
+    "Home Folder": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thư mục nhà"
+          }
+        }
+      }
+    },
     "Homebrew": {
       "localizations": {
         "vi": {
@@ -4156,6 +4334,16 @@
         }
       }
     },
+    "Installers & Old Sessions": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bộ cài & phiên cũ"
+          }
+        }
+      }
+    },
     "Into the battery": {
       "localizations": {
         "vi": {
@@ -4296,6 +4484,16 @@
         }
       }
     },
+    "LARGEST APPS": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ỨNG DỤNG LỚN NHẤT"
+          }
+        }
+      }
+    },
     "Large Files": {
       "localizations": {
         "vi": {
@@ -4332,6 +4530,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dùng gần nhất"
+          }
+        }
+      }
+    },
+    "Last cleaned": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lần dọn gần nhất"
           }
         }
       }
@@ -5011,12 +5219,6 @@
     },
     "Move %lld Items to Trash": {
       "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chuyển %lld mục vào Thùng rác"
-          }
-        },
         "en": {
           "variations": {
             "plural": {
@@ -5034,17 +5236,17 @@
               }
             }
           }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chuyển %lld mục vào Thùng rác"
+          }
         }
       }
     },
     "Move %lld items to the Trash?": {
       "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chuyển %lld mục vào Thùng rác?"
-          }
-        },
         "en": {
           "variations": {
             "plural": {
@@ -5061,6 +5263,12 @@
                 }
               }
             }
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chuyển %lld mục vào Thùng rác?"
           }
         }
       }
@@ -5147,12 +5355,6 @@
     },
     "Moved %lld items (%@) to the Trash": {
       "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Đã chuyển %lld mục (%@) vào Thùng rác"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -5179,6 +5381,12 @@
                 }
               }
             }
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã chuyển %lld mục (%@) vào Thùng rác"
           }
         }
       }
@@ -5413,6 +5621,16 @@
         }
       }
     },
+    "No runs yet": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa chạy lần nào"
+          }
+        }
+      }
+    },
     "No update source (%lld)": {
       "localizations": {
         "vi": {
@@ -5603,6 +5821,16 @@
         }
       }
     },
+    "Not yet": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa dọn"
+          }
+        }
+      }
+    },
     "Nothing cleaned up yet": {
       "localizations": {
         "vi": {
@@ -5639,6 +5867,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chưa có gì. Thả file hoặc thư mục vào đây, hoặc thêm ở bên dưới."
+          }
+        }
+      }
+    },
+    "Nothing moved yet": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa chuyển mục nào"
           }
         }
       }
@@ -5763,6 +6001,16 @@
         }
       }
     },
+    "Old disk images, package installers and aged AI coding sessions.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp ảnh đĩa cũ, gói cài đặt và các phiên lập trình AI đã lâu."
+          }
+        }
+      }
+    },
     "Older than %lld days": {
       "localizations": {
         "vi": {
@@ -5795,12 +6043,6 @@
     },
     "On for %lld days straight": {
       "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Máy đã chạy %lld ngày liền"
-          }
-        },
         "en": {
           "variations": {
             "plural": {
@@ -5817,6 +6059,12 @@
                 }
               }
             }
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy đã chạy %lld ngày liền"
           }
         }
       }
@@ -6381,6 +6629,16 @@
         }
       }
     },
+    "Preview before moving": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem trước khi chuyển"
+          }
+        }
+      }
+    },
     "Previous Page": {
       "localizations": {
         "vi": {
@@ -6447,6 +6705,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đưa các tệp lâu không dùng lên đầu"
+          }
+        }
+      }
+    },
+    "QUICK-SCAN LOCATIONS": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VỊ TRÍ QUÉT NHANH"
           }
         }
       }
@@ -6533,12 +6801,6 @@
     },
     "Quit %lld tools?": {
       "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Thoát %lld công cụ?"
-          }
-        },
         "en": {
           "variations": {
             "plural": {
@@ -6555,6 +6817,12 @@
                 }
               }
             }
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thoát %lld công cụ?"
           }
         }
       }
@@ -6581,12 +6849,6 @@
     },
     "Quit and Move %lld Items to Trash": {
       "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Thoát và chuyển %lld mục vào Thùng rác"
-          }
-        },
         "en": {
           "variations": {
             "plural": {
@@ -6603,6 +6865,12 @@
                 }
               }
             }
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thoát và chuyển %lld mục vào Thùng rác"
           }
         }
       }
@@ -6647,6 +6915,16 @@
         }
       }
     },
+    "Reading disk capacity…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang đọc dung lượng ổ đĩa…"
+          }
+        }
+      }
+    },
     "Reading storage, memory, heat and battery.": {
       "localizations": {
         "vi": {
@@ -6673,6 +6951,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tự tạo lại"
+          }
+        }
+      }
+    },
+    "Reclaimed total": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tổng đã dọn"
           }
         }
       }
@@ -6773,6 +7061,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Xóa dữ liệu của %@?"
+          }
+        }
+      }
+    },
+    "Removed App Leftovers": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dữ liệu thừa của ứng dụng đã gỡ"
           }
         }
       }
@@ -6949,12 +7247,6 @@
     },
     "Restored %lld items": {
       "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Đã khôi phục %lld mục"
-          }
-        },
         "en": {
           "variations": {
             "plural": {
@@ -6971,6 +7263,12 @@
                 }
               }
             }
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã khôi phục %lld mục"
           }
         }
       }
@@ -6995,14 +7293,18 @@
         }
       }
     },
-    "Review %lld items": {
+    "Reversible in History": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Xem lại %lld mục"
+            "value": "Khôi phục được trong Lịch sử"
           }
-        },
+        }
+      }
+    },
+    "Review %lld items": {
+      "localizations": {
         "en": {
           "variations": {
             "plural": {
@@ -7019,6 +7321,12 @@
                 }
               }
             }
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem lại %lld mục"
           }
         }
       }
@@ -7223,12 +7531,32 @@
         }
       }
     },
+    "SCAN SCOPE · 4 CATEGORIES": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PHẠM VI QUÉT · 4 NHÓM"
+          }
+        }
+      }
+    },
     "SSD": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "SSD"
+          }
+        }
+      }
+    },
+    "Safety policy": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chính sách an toàn"
           }
         }
       }
@@ -7313,6 +7641,16 @@
         }
       }
     },
+    "Scan →": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quét →"
+          }
+        }
+      }
+    },
     "Scanning %@…": {
       "localizations": {
         "vi": {
@@ -7329,6 +7667,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quét chỉ để xem. Tệp chỉ được chuyển vào Thùng rác sau khi bạn chọn, và Lịch sử có thể khôi phục chúng."
+          }
+        }
+      }
+    },
+    "Scanning only looks. Nothing moves to the Trash until you choose it.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quét chỉ để xem trước. Không có gì được chuyển vào Thùng rác cho đến khi bạn chọn."
           }
         }
       }
@@ -8053,6 +8401,16 @@
         }
       }
     },
+    "Support folders and preferences left behind by deleted apps.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thư mục hỗ trợ và tùy chọn còn sót lại từ các ứng dụng đã xóa."
+          }
+        }
+      }
+    },
     "Swap in use: %@.": {
       "localizations": {
         "vi": {
@@ -8089,6 +8447,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hệ thống"
+          }
+        }
+      }
+    },
+    "System & App Caches": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bộ nhớ đệm hệ thống & ứng dụng"
           }
         }
       }
@@ -8793,6 +9161,16 @@
         }
       }
     },
+    "Trash only": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ vào Thùng rác"
+          }
+        }
+      }
+    },
     "Try Again": {
       "localizations": {
         "vi": {
@@ -8853,6 +9231,16 @@
         }
       }
     },
+    "UNINSTALL APPS": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GỠ ỨNG DỤNG"
+          }
+        }
+      }
+    },
     "Undo": {
       "localizations": {
         "vi": {
@@ -8885,12 +9273,6 @@
     },
     "Uninstall %lld apps": {
       "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gỡ %lld app"
-          }
-        },
         "en": {
           "variations": {
             "plural": {
@@ -8908,17 +9290,17 @@
               }
             }
           }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gỡ %lld app"
+          }
         }
       }
     },
     "Uninstall %lld apps?": {
       "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gỡ %lld ứng dụng?"
-          }
-        },
         "en": {
           "variations": {
             "plural": {
@@ -8935,6 +9317,12 @@
                 }
               }
             }
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gỡ %lld ứng dụng?"
           }
         }
       }
@@ -10175,6 +10563,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "bật %lld giờ"
+          }
+        }
+      }
+    },
+    "used of %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "đã dùng trên %@"
           }
         }
       }

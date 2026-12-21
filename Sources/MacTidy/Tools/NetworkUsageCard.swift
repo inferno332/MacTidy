@@ -36,14 +36,21 @@ struct NetworkUsageCard: View {
     @State private var model = NetworkUsageModel()
     @State private var isLive = false
     @State private var request: StopRequest?
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
+        let muted = Surface.muted(scheme)
+
         ToolCard(title: String(localized: "Apps Using the Network"), note: note, symbol: "network", color: .softBlue) {
             if model.isMeasuring { ProgressView().controlSize(.small) }
-            // A form would stretch the toggle to push its own label to the left.
-            Text("Live").accessibilityHidden(true)
-            Toggle("Live", isOn: $isLive).labelsHidden().toggleStyle(.switch).controlSize(.small)
-                .help("Measures again every 10 seconds while this page is open")
+            HStack(spacing: 6) {
+                Text("Live")
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(muted)
+                    .accessibilityHidden(true)
+                LedgerToggle(label: String(localized: "Live"), isOn: $isLive)
+            }
+            .help("Measures again every 10 seconds while this page is open")
             Button(model.hasMeasured ? "Measure Again" : "Measure") { Task { await model.measure() } }
                 .ledgerButton()
                 .disabled(model.isMeasuring || isLive)
@@ -51,7 +58,9 @@ struct NetworkUsageCard: View {
             if let error = model.error { ErrorBanner(message: error) }
             StopResultBanner(model: model.processes, request: $request, padding: 0)
             if model.hasMeasured, model.apps.isEmpty {
-                Text("No app is using the network").foregroundStyle(.secondary)
+                Text("No app is using the network")
+                    .font(.system(size: 12, design: .monospaced))
+                    .foregroundStyle(muted)
             }
             VStack(spacing: 0) {
                 ForEach(model.apps.prefix(8)) { app in
@@ -74,17 +83,37 @@ private struct NetworkUsageRow: View {
     /// True means force.
     let stop: (Bool) -> Void
     @State private var showsReason = false
+    @State private var isHovered = false
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
+        let ink = Surface.ink(scheme)
+        let muted = Surface.muted(scheme)
+        let rule = Surface.edge(scheme)
+
         HStack(spacing: 10) {
-            AppIcon(url: app.group.appURL, fallback: "gearshape", size: 22)
-            Text(app.group.name).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-            Label(shortRate(Double(app.received)), systemImage: "arrow.down").frame(width: 110, alignment: .trailing)
-            Label(shortRate(Double(app.sent)), systemImage: "arrow.up").frame(width: 110, alignment: .trailing)
+            AppIcon(url: app.group.appURL, fallback: "gearshape", size: 20)
+            Text(app.group.name)
+                .font(.system(size: 12.5, weight: .medium))
+                .foregroundStyle(ink)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Label(shortRate(Double(app.received)), systemImage: "arrow.down")
+                .font(.system(size: 11.5, design: .monospaced))
+                .foregroundStyle(muted)
+                .frame(width: 100, alignment: .trailing)
+            Label(shortRate(Double(app.sent)), systemImage: "arrow.up")
+                .font(.system(size: 11.5, design: .monospaced))
+                .foregroundStyle(muted)
+                .frame(width: 100, alignment: .trailing)
         }
         .monospacedDigit()
-        .padding(.vertical, 4)
+        .padding(.vertical, 7)
+        .padding(.horizontal, 4)
+        .background(isHovered ? ink.opacity(0.035) : Color.clear)
+        .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
         .contentShape(.rect)
+        .onHover { isHovered = $0 }
         .contextMenu { ProcessMenu(group: app.group, showReason: { showsReason = true }, stop: stop) }
         .popover(isPresented: $showsReason) { ProcessReason(group: app.group, startup: []) }
         .accessibilityElement(children: .combine)

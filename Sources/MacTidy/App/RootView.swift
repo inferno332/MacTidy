@@ -29,46 +29,45 @@ struct RootView: View {
 
     var body: some View {
         let surface = Surface.page(scheme)
-        ZStack {
-            Group {
-                switch page {
-                case .status: StatusView(model: status, startup: startup, processes: processes, clean: clean, updates: updates) { page = $0 }
-                case .clean: CleanView(model: clean)
-                case .apps: AppsView(model: apps)
-                case .disk: DiskView(model: disk)
-                case .history: HistoryView()
-                case .processes: ProcessesView(model: processes, startup: startup.items)
-                case .startup: StartupView(model: startup)
-                case .updates: UpdatesView(model: updates)
-                case .maintenance: MaintenanceView(model: maintenance)
-                case .tools: ToolsView()
+        VStack(spacing: 0) {
+            WorkshopTopNav(
+                selection: $page,
+                cleanSize: clean.totalSize,
+                updatesCount: updates.pendingCount,
+                newStartupCount: startup.newLabels.count
+            )
+            WaitingNotice()
+            ZStack {
+                Group {
+                    switch page {
+                    case .status: StatusView(model: status, startup: startup, processes: processes, clean: clean, updates: updates) { page = $0 }
+                    case .clean: CleanView(model: clean)
+                    case .apps: AppsView(model: apps)
+                    case .disk: DiskView(model: disk)
+                    case .history: HistoryView()
+                    case .processes: ProcessesView(model: processes, startup: startup.items)
+                    case .startup: StartupView(model: startup)
+                    case .updates: UpdatesView(model: updates)
+                    case .maintenance: MaintenanceView(model: maintenance)
+                    case .tools: ToolsView()
+                    }
                 }
+                // A new page is laid on the table: it rises into place while the old one fades.
+                .id(page)
+                .transition(.pageArrival)
             }
-            // A new page is laid on the table: it rises into place while the old one fades.
-            .id(page)
-            .transition(.pageArrival)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .motion(Motion.page, value: page)
         }
+        .ignoresSafeArea(.container, edges: .top)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .motion(Motion.page, value: page)
         .environment(\.paper, surface)
         .environment(\.pageTint, page.tileColor)
-        .safeAreaInset(edge: .top, spacing: 0) {
-            VStack(spacing: 0) {
-                WorkshopTopNav(
-                    selection: $page,
-                    cleanSize: clean.totalSize,
-                    updatesCount: updates.pendingCount,
-                    newStartupCount: startup.newLabels.count
-                )
-                WaitingNotice()
-            }
-        }
-        .navigationTitle(page.title)
         // Lists sit on the page itself, so a page is one even archival surface.
         .scrollContentBackground(.hidden)
-        // Unified Field-Notes dot-grid stationery across every page.
+        // Unified Editorial Broadsheet matte paper surface across every page.
         .background { DotGridBackdrop() }
-        .toolbarBackground(Surface.tabRail(scheme), for: .windowToolbar)
+        .background { WindowChromeConfigurator() }
         .sheet(isPresented: $isWelcoming) { WelcomeView() }
         .sheet(isPresented: $isAskingAccess) { AccessRequestSheet() }
         .sheet(item: Bindable(removedApps).reviewing) { RemovedAppSheet(model: removedApps, removed: $0) }
@@ -119,64 +118,85 @@ private struct WorkshopTopNav: View {
         let alert = isUnderStrain
 
         GeometryReader { geo in
-            let showAll = geo.size.width >= 990
+            let showAll = geo.size.width >= 1020
             let showStamp = geo.size.width >= 880
 
-            HStack(spacing: 0) {
-                // 1. Brand block
-                Button { selection = .status } label: {
-                    HStack(spacing: 7) {
-                        PixelBadgeView(roly: live.advice().first != nil ? .worried : .idle)
-                            .frame(width: 24, height: 18)
-                        Text(verbatim: "MacTidy")
-                            .font(.system(size: 13, weight: .heavy))
-                            .tracking(-0.2)
-                            .foregroundStyle(ink)
-                    }
-                    .padding(.horizontal, 16)
-                    .frame(maxHeight: .infinity)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .overlay(alignment: .trailing) { Rectangle().fill(rule).frame(width: 1) }
+            ZStack(alignment: .leading) {
+                // Non-interactive rail backing allows dragging the window naturally from the top bar.
+                WindowDragHandle()
 
-                // 2. Folder-tab strip
                 HStack(spacing: 0) {
-                    let tabs = showAll ? Self.allOrdered : Self.primaryPages
-                    ForEach(tabs) { tab in
-                        FolderTab(
-                            label: Self.shortTitle(tab),
-                            isSelected: selection == tab,
-                            badgeText: badgeText(for: tab),
-                            badgeIsAlert: tab == .updates || tab == .startup,
-                            pageBg: pageBg,
-                            rule: rule
-                        ) {
-                            selection = tab
-                        }
-                    }
-                    if !showAll {
-                        moreMenu(pageBg: pageBg, rule: rule)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    // 0. Leading traffic-light zone (window drag pass-through behind native traffic lights)
+                    WindowDragHandle()
+                        .frame(width: 68)
+                        .frame(maxHeight: .infinity)
 
-                // 3. Inverted ink corner stamp (live RAM & free storage)
-                if showStamp {
-                    Button { selection = .processes } label: {
-                        Text(stampText)
-                            .font(.system(size: 10.5, weight: .bold, design: .monospaced))
-                            .monospacedDigit()
-                            .tracking(0.3)
-                            .foregroundStyle(alert ? Surface.warnText(scheme) : pageBg)
-                            .padding(.horizontal, 15)
-                            .frame(maxHeight: .infinity)
-                            .background(alert ? Surface.warn(scheme) : ink)
-                            .contentShape(Rectangle())
+                    // 1. Brand block
+                    Button { selection = .status } label: {
+                        HStack(spacing: 6) {
+                            PixelBadgeView(roly: live.advice().first != nil ? .worried : .idle)
+                                .frame(width: 22, height: 17)
+                            Text(verbatim: "MacTidy")
+                                .font(.system(size: 12.5, weight: .heavy))
+                                .tracking(-0.2)
+                                .foregroundStyle(ink)
+                        }
+                        .fixedSize(horizontal: true, vertical: false)
+                        .padding(.leading, 4)
+                        .padding(.trailing, 11)
+                        .frame(maxHeight: .infinity)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .help("Open Processes")
+                    .overlay(alignment: .trailing) { Rectangle().fill(rule).frame(width: 1) }
+
+                    // 2. Folder-tab strip
+                    HStack(spacing: 0) {
+                        let tabs = showAll ? Self.allOrdered : Self.primaryPages
+                        ForEach(tabs) { tab in
+                            FolderTab(
+                                label: Self.shortTitle(tab),
+                                isSelected: selection == tab,
+                                badgeText: badgeText(for: tab),
+                                badgeIsAlert: tab == .updates || tab == .startup,
+                                pageBg: pageBg,
+                                rule: rule
+                            ) {
+                                selection = tab
+                            }
+                        }
+                        if !showAll {
+                            moreMenu(pageBg: pageBg, rule: rule)
+                        }
+                        WindowDragHandle()
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                    // 3. Inverted ink corner stamp (live RAM & free storage)
+                    if showStamp {
+                        Button { selection = .processes } label: {
+                            HStack(spacing: 6) {
+                                if alert {
+                                    Rectangle()
+                                        .fill(Surface.warn(scheme))
+                                        .frame(width: 6, height: 6)
+                                }
+                                Text(stampText)
+                                    .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                                    .monospacedDigit()
+                                    .tracking(0.25)
+                                    .foregroundStyle(pageBg)
+                            }
+                            .fixedSize(horizontal: true, vertical: false)
+                            .padding(.horizontal, 12)
+                            .frame(maxHeight: .infinity)
+                            .background(ink)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .help("Open Processes")
+                    }
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height)
@@ -239,7 +259,8 @@ private struct WorkshopTopNav: View {
             parts.append("CPU \(Int(cpu.rounded()))%")
         }
         if let disk = live.metrics?.disk {
-            parts.append("\(bytes(disk.free).uppercased()) FREE")
+            let free = shortBytes(Double(disk.free))
+            parts.append("\(free.number) \(free.unit.uppercased()) FREE")
         }
         return parts.isEmpty ? "LIVE" : parts.joined(separator: " · ")
     }
@@ -287,21 +308,25 @@ private struct FolderTab: View {
         let warnFg = Surface.warnText(scheme)
 
         Button(action: action) {
-            HStack(spacing: 5.5) {
+            HStack(spacing: 5) {
                 Text(label)
-                    .font(.system(size: 12, weight: isSelected ? .bold : .medium))
+                    .font(.system(size: 11.5, weight: isSelected ? .bold : .medium))
                     .foregroundStyle(isSelected ? ink : (isHovered ? ink : muted))
                     .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
                 if let badgeText {
                     Text(badgeText)
                         .font(.system(size: 9.5, weight: .bold, design: .monospaced))
                         .foregroundStyle(badgeIsAlert ? warnFg : muted)
+                        .lineLimit(1)
                         .padding(.horizontal, 4)
-                        .padding(.vertical, 1)
-                        .background(badgeIsAlert ? warn : ink.opacity(0.08))
+                        .padding(.vertical, 1.5)
+                        .background(badgeIsAlert ? warn : ink.opacity(0.08), ignoresSafeAreaEdges: [])
+                        .fixedSize()
                 }
             }
-            .padding(.horizontal, 12)
+            .fixedSize(horizontal: true, vertical: false)
+            .padding(.horizontal, 9)
             .frame(maxHeight: .infinity)
             .background {
                 if isSelected {
@@ -319,4 +344,46 @@ private struct FolderTab: View {
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
     }
+}
+
+/// Configures the main `NSWindow` for a single unified full-bleed Editorial Broadsheet header
+/// with zero stacked macOS toolbar strip.
+private struct WindowChromeConfigurator: NSViewRepresentable {
+    final class ChromeView: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            configure(window)
+        }
+
+        func configure(_ window: NSWindow?) {
+            guard let window else { return }
+            if !window.titlebarAppearsTransparent { window.titlebarAppearsTransparent = true }
+            if window.titleVisibility != .hidden { window.titleVisibility = .hidden }
+            if !window.styleMask.contains(.fullSizeContentView) { window.styleMask.insert(.fullSizeContentView) }
+            if window.toolbar != nil { window.toolbar = nil }
+            if window.isMovableByWindowBackground { window.isMovableByWindowBackground = false }
+        }
+    }
+
+    func makeNSView(context: Context) -> ChromeView { ChromeView() }
+    func updateNSView(_ view: ChromeView, context: Context) { view.configure(view.window) }
+}
+
+/// Allows dragging the window from non-interactive areas of the unified top rail,
+/// and supports double-clicking to zoom just like a native macOS title bar.
+private struct WindowDragHandle: NSViewRepresentable {
+    final class DragView: NSView {
+        override var mouseDownCanMoveWindow: Bool { true }
+
+        override func mouseDown(with event: NSEvent) {
+            if event.clickCount == 2 {
+                window?.performZoom(nil)
+            } else {
+                window?.performDrag(with: event)
+            }
+        }
+    }
+
+    func makeNSView(context: Context) -> DragView { DragView() }
+    func updateNSView(_ view: DragView, context: Context) {}
 }

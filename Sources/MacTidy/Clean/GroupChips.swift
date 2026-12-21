@@ -3,7 +3,7 @@ import SwiftUI
 import TidyCore
 
 /// One toggle per group of results: click to select the whole group, again to clear it.
-/// It shows how much of the group is selected and how large it is.
+/// Flat sharp 0 pt Editorial Broadsheet chips matching the zero-card grid.
 struct GroupChips: View {
     struct Group: Identifiable, Equatable {
         let id: String
@@ -19,27 +19,63 @@ struct GroupChips: View {
         // Wraps onto more lines when the window is narrow.
         ChipFlow(spacing: 6) {
             ForEach(groups) { group in
-                Button { toggle(group.id) } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: symbol(group.state))
-                            .foregroundStyle(group.state == .none ? Color.secondary : Color.brand)
-                        Text(group.title)
-                        Text(bytes(group.size)).foregroundStyle(.secondary).monospacedDigit()
-                    }
-                    .font(.callout)
-                }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
-                .accessibilityValue(group.state == .all ? Text("Selected") : group.state == .some ? Text("Partly selected") : Text("Not selected"))
+                GroupChipButton(group: group) { toggle(group.id) }
             }
         }
+    }
+}
+
+private struct GroupChipButton: View {
+    let group: GroupChips.Group
+    let action: () -> Void
+    @State private var isHovered = false
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let ink = Surface.ink(scheme)
+        let paper = Surface.page(scheme)
+        let muted = Surface.muted(scheme)
+        let isOn = group.state == .all
+        let isPartial = group.state == .some
+        let border = (isOn || isPartial) ? ink : Surface.strongEdge(scheme).opacity(isHovered ? 0.72 : 0.42)
+
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: symbol(group.state))
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(isOn ? paper : (isPartial ? Surface.warn(scheme) : muted))
+                Text(group.title)
+                    .font(.system(size: 11.5, weight: isOn ? .bold : .semibold))
+                    .foregroundStyle(isOn ? paper : ink)
+                Text(bytes(group.size))
+                    .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+                    .monospacedDigit()
+                    .foregroundStyle(isOn ? paper.opacity(0.8) : muted)
+            }
+            .padding(.horizontal, 9)
+            .padding(.vertical, 5)
+            .background {
+                if isOn {
+                    ink
+                } else if isHovered {
+                    ink.opacity(0.06)
+                } else {
+                    Surface.card(scheme)
+                }
+            }
+            .overlay { Rectangle().strokeBorder(border, lineWidth: 1) }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .accessibilityValue(group.state == .all ? Text("Selected") : group.state == .some ? Text("Partly selected") : Text("Not selected"))
     }
 
     private func symbol(_ state: GroupSelection) -> String {
         switch state {
-        case .none: "circle"
-        case .some: "minus.circle.fill"
-        case .all: "checkmark.circle.fill"
+        case .none: "square"
+        case .some: "minus.square.fill"
+        case .all: "checkmark.square.fill"
         }
     }
 }

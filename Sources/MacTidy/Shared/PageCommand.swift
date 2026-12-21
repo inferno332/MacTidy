@@ -15,15 +15,8 @@ extension FocusedValues {
 }
 
 extension View {
-    /// One refresh action in both places: the toolbar and the menu bar.
+    /// Registers the page's refresh command for the menu bar and ⌘R without adding a native macOS toolbar.
     func refreshCommand(_ title: String, isEnabled: Bool, run: @escaping @MainActor () -> Void) -> some View {
-        toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button(title, systemImage: "arrow.clockwise", action: run)
-                    .help("\(title) (⌘R)")
-                    .disabled(!isEnabled)
-            }
-        }
-        .focusedSceneValue(\.refresh, PageCommand(title: title, isEnabled: isEnabled, run: run))
+        focusedSceneValue(\.refresh, PageCommand(title: title, isEnabled: isEnabled, run: run))
     }
 }

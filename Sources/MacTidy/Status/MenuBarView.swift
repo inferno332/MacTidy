@@ -24,12 +24,13 @@ struct MenuBarView: View {
         let warnFg = Surface.warnText(scheme)
         let ok = Surface.ok(scheme)
         let rule = Surface.edge(scheme)
+        let strongRule = Surface.strongEdge(scheme)
 
-        VStack(alignment: .leading, spacing: 10) {
-            // Editorial Ledger HUD header with live Roly & flat stamp badge
+        VStack(alignment: .leading, spacing: 0) {
+            // 1. Full-bleed HUD header with live Roly & flat stamp badge
             HStack(spacing: 10) {
                 RolyView(rolyPose(advice: firstAdvice), animates: false)
-                    .frame(width: 56, height: 42)
+                    .frame(width: 54, height: 40)
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
                         Text(verbatim: "MacTidy")
@@ -66,27 +67,39 @@ struct MenuBarView: View {
                 .buttonStyle(.plain)
                 .help("Open Clean Up")
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 8)
-            .paperSheet(radius: 0, accent: isAlert ? warn : nil)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .overlay(alignment: .top) {
+                if isAlert { Rectangle().fill(warn).frame(height: 2) }
+            }
+            .overlay(alignment: .bottom) { Rectangle().fill(strongRule).frame(height: 1.5) }
 
             if let advice = firstAdvice {
                 AdviceRow(item: advice, open: open)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .paperSheet(radius: 0)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
             }
+
             if let summary = capture.summary {
                 Label(summary, systemImage: "record.circle")
-                    .font(.callout)
+                    .font(.system(size: 11.5))
                     .foregroundStyle(warn)
                     .lineLimit(2)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
             }
+
+            // 2. Full-bleed 2-column ruled metrics grid
             MetricCards(open: open)
+
+            // 3. Full-bleed top processes band
             TopProcessesCard(model: processes)
 
-            // Quick utility strip
-            VStack(spacing: 8) {
+            // 4. Full-bleed quick utilities band
+            VStack(spacing: 0) {
                 HStack {
                     Label(tools.awake.isOn ? tools.awake.status : String(localized: "Keep Mac Awake"), systemImage: "cup.and.saucer")
                         .font(.system(size: 12))
@@ -94,56 +107,57 @@ struct MenuBarView: View {
                     Spacer()
                     AwakeMenu(awake: tools.awake)
                 }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 9)
+                .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+
                 ForEach(tools.drives) { drive in
                     HStack {
-                        Label(drive.name, systemImage: "externaldrive").font(.system(size: 12)).lineLimit(1)
+                        Label(drive.name, systemImage: "externaldrive")
+                            .font(.system(size: 12))
+                            .foregroundStyle(ink)
+                            .lineLimit(1)
                         Spacer()
                         Button("Eject") { eject(drive) }.ledgerButton().disabled(tools.ejecting != nil)
                     }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
                 }
-                Rectangle().fill(rule).frame(height: 1)
+
                 LastCleanUpRow { open(.clean) }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 9)
+                    .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
             }
-            .padding(10)
-            .paperSheet(radius: 0)
 
-            if let message = ejectError ?? tools.awake.error { ErrorBanner(message: message) }
+            if let message = ejectError ?? tools.awake.error {
+                ErrorBanner(message: message, showsFrame: false)
+                    .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+            }
 
-            // Footer action strip
+            // 5. Full-bleed footer action strip
             HStack(spacing: 8) {
-                Button { open(nil) } label: {
-                    Text("Open MacTidy")
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(paper)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(ink)
-                }
-                .buttonStyle(.plain)
-                Button { close(); CleanScreen.shared.start() } label: {
-                    Text("Clean Screen")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(ink)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .overlay { Rectangle().strokeBorder(Surface.strongEdge(scheme).opacity(0.7), lineWidth: 1) }
-                }
-                .buttonStyle(.plain)
+                Button("Open MacTidy") { open(nil) }
+                    .ledgerPrimaryButton(compact: true)
+                Button("Clean Screen") { close(); CleanScreen.shared.start() }
+                    .ledgerButton()
                 Spacer()
                 Button("Settings", systemImage: "gearshape") { close(); PageRequest.shared.showSettings() }
-                    .labelStyle(.iconOnly).buttonStyle(.borderless).foregroundStyle(muted).help("Settings")
+                    .labelStyle(.iconOnly)
+                    .ledgerGhostButton(compact: true)
+                    .help("Settings")
                 Button("Quit") { NSApp.terminate(nil) }
-                    .font(.system(size: 12, weight: .medium))
-                    .buttonStyle(.borderless)
-                    .foregroundStyle(muted)
+                    .ledgerGhostButton(compact: true)
             }
-            .padding(.top, 2)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .background(Surface.tabRail(scheme))
         }
-        .padding(14)
         .frame(width: 388)
         .fixedSize(horizontal: false, vertical: true)
         .background(paper)
-        .overlay { Rectangle().strokeBorder(Surface.strongEdge(scheme), lineWidth: 1) }
+        .overlay { Rectangle().strokeBorder(strongRule, lineWidth: 1) }
         .task { tools.refresh() }
         .task {
             processes.onRead = live.track
@@ -175,6 +189,7 @@ struct MenuBarView: View {
 /// The last thing MacTidy moved to the Trash, and the way to more.
 private struct LastCleanUpRow: View {
     @Environment(HistoryStore.self) private var history
+    @Environment(\.colorScheme) private var scheme
     let open: () -> Void
 
     var body: some View {
@@ -187,7 +202,7 @@ private struct LastCleanUpRow: View {
                 }
             } icon: { Image(systemName: "trash") }
             .font(.system(size: 11.5))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Surface.muted(scheme))
             .lineLimit(1)
             Spacer()
             Button("Clean Up", action: open).ledgerButton()

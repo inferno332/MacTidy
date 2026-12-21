@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
+import TidyArt
 import TidyCore
 
 /// The overview's list, with room to show every process on its own.
@@ -11,23 +12,37 @@ struct ProcessesView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            LedgerPageStrip(
+                icon: .windUpKey,
+                title: String(localized: "Processes"),
+                subtitle: String(localized: "\(model.processes.count) processes")
+            ) {
+                HStack(spacing: 8) {
+                    LedgerSearchField(
+                        text: $search,
+                        prompt: String(localized: "Search by name or PID, or :3000 for a port"),
+                        width: 286
+                    )
+                    LedgerSegmentedControl(
+                        selection: $isGrouped,
+                        options: [
+                            (true, String(localized: "Grouped")),
+                            (false, String(localized: "All")),
+                        ]
+                    )
+                    .help("Group helpers with their app, or list every process")
+                    LedgerRefreshButton(title: String(localized: "Refresh"), isEnabled: true) {
+                        Task { await model.refresh() }
+                    }
+                }
+            }
+
             if !model.groups.isEmpty && search.isEmpty {
-                ControlRoom(model: model).padding([.horizontal, .top], 20).padding(.bottom, 8)
+                ControlRoom(model: model)
             }
             AppUsageList(model: model, search: search, startup: startup, isGrouped: isGrouped)
-                .padding(.horizontal, 16)
         }
-            .searchable(text: $search, prompt: "Search by name or PID, or :3000 for a port")
-            .toolbar {
-                Picker("Show", selection: $isGrouped) {
-                    Text("Grouped").tag(true)
-                    Text("All").tag(false)
-                }
-                .pickerStyle(.segmented)
-                .help("Group helpers with their app, or list every process")
-            }
-            .navigationSubtitle("\(model.processes.count) processes")
-            .refreshCommand(String(localized: "Refresh"), isEnabled: true) { Task { await model.refresh() } }
-            .task { await model.watch() }
+        .refreshCommand(String(localized: "Refresh"), isEnabled: true) { Task { await model.refresh() } }
+        .task { await model.watch() }
     }
 }

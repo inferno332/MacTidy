@@ -1,42 +1,64 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
+import TidyArt
 import TidyCore
 
 struct MaintenanceView: View {
     @Environment(HistoryStore.self) private var history
+    @Environment(\.colorScheme) private var scheme
     let model: MaintenanceModel
 
     var body: some View {
+        let muted = Surface.muted(scheme)
+        let rule = Surface.edge(scheme)
+
         VStack(spacing: 0) {
+            LedgerPageStrip(
+                icon: .oilCan,
+                title: String(localized: "Maintenance"),
+                subtitle: String(localized: "Run only when you have the problem")
+            )
+
             if let result = model.finds.result {
-                RemovalSummary(result: result, dismiss: model.finds.dismissResult).padding([.horizontal, .top], 20)
+                RemovalSummary(result: result, dismiss: model.finds.dismissResult)
+                    .padding(.horizontal, 24)
+                    .padding(.top, 14)
             }
-            List {
-                Section {
+
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    LedgerSectionHeader(
+                        title: String(localized: "Quick repairs"),
+                        detail: String(localized: "No password needed"),
+                        horizontalPadding: 24
+                    )
                     ForEach(MaintenanceTask.allCases.filter { !$0.isRestart }) { task in
-                        MaintenanceRow(task: task, outcome: model.outcomes[task], lastRun: model.lastRun[task]) { Task { await model.run(task) } }
+                        MaintenanceRow(task: task, outcome: model.outcomes[task], lastRun: model.lastRun[task]) {
+                            Task { await model.run(task) }
+                        }
                     }
                     RestartRow(model: model)
-                } header: {
-                    LedgerSectionHeader(title: String(localized: "Quick repairs"), detail: String(localized: "No password needed"))
-                        .padding(.top, 14).padding(.bottom, 4)
-                } footer: {
-                    Text("None of these tasks delete your files or need a password.").font(.callout).foregroundStyle(.secondary)
-                        .padding(.top, 4)
-                }
-                Section {
+                    Text("None of these tasks delete your files or need a password.")
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(muted)
+                        .padding(.horizontal, 24)
+                        .padding(.vertical, 10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+
+                    LedgerSectionHeader(
+                        title: String(localized: "Finder defaults"),
+                        horizontalPadding: 24
+                    )
+                    .padding(.top, 8)
                     DSStoreRow()
-                } header: {
-                    LedgerSectionHeader(title: String(localized: "Finder defaults"))
-                        .padding(.top, 18).padding(.bottom, 4)
+
+                    UpkeepSection()
+                    MaintenanceFindsSection(model: model.finds)
                 }
-                UpkeepSection()
-                MaintenanceFindsSection(model: model.finds)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
-            .frame(maxWidth: 980)
-            .frame(maxWidth: .infinity)
+
             if !model.finds.chosen.isEmpty {
                 TrashBar(count: model.finds.chosen.count, size: model.finds.chosenSize, isWorking: model.finds.isWorking,
                          question: String(localized: "Move \(model.finds.chosen.count) items to the Trash?")) {
@@ -44,6 +66,5 @@ struct MaintenanceView: View {
                 }
             }
         }
-        .navigationSubtitle("Run only when you have the problem")
     }
 }

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
+import TidyArt
 import TidyCore
 
 struct HistoryView: View {
@@ -11,38 +12,59 @@ struct HistoryView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if let error = history.error { ErrorBanner(message: error).padding(20) }
-            if !history.restored.isEmpty || !history.failures.isEmpty {
-                RestoreSummary(restored: history.restored, failures: history.failures, dismiss: history.dismissRestore).padding(20)
+            LedgerPageStrip(
+                icon: .ledger,
+                title: String(localized: "History"),
+                subtitle: history.batches.isEmpty ? nil : String(localized: "\(history.batches.count) moves · \(bytes(history.batches.reduce(0) { $0 + $1.size }))")
+            ) {
+                HStack(spacing: 8) {
+                    if !history.batches.isEmpty {
+                        LedgerSearchField(text: $query, prompt: String(localized: "Search by path"), width: 220)
+                    }
+                    if !history.emptied.isEmpty {
+                        Button("Remove Emptied", systemImage: "text.badge.minus", action: history.forgetEmptied)
+                            .ledgerButton()
+                            .help("Remove entries whose files are no longer in the Trash")
+                    }
+                }
             }
+
+            if let error = history.error { ErrorBanner(message: error).padding([.horizontal, .top], 20) }
+            if !history.restored.isEmpty || !history.failures.isEmpty {
+                RestoreSummary(restored: history.restored, failures: history.failures, dismiss: history.dismissRestore)
+                    .padding([.horizontal, .top], 20)
+            }
+
             if history.batches.isEmpty {
                 PageStart(page: .history, title: String(localized: "Nothing here yet"),
                           message: String(localized: "Anything MacTidy moves to the Trash appears here so you can restore it.")) { EmptyView() }
             } else {
-                List {
-                    ForEach(days) { day in
-                        Section(day.day.formatted(.dateTime.weekday(.wide).day().month().year())) {
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        ForEach(days) { day in
+                            LedgerSectionHeader(
+                                title: day.day.formatted(.dateTime.weekday(.wide).day().month().year()),
+                                detail: "\(day.batches.count)",
+                                horizontalPadding: 24
+                            )
                             ForEach(day.batches) { batch in
-                                HistoryRow(batch: batch, isRestoring: restoring == batch.id, isEmptied: history.emptied.contains(batch.id)) { restore(batch, only: $0) }
+                                HistoryRow(
+                                    batch: batch,
+                                    isRestoring: restoring == batch.id,
+                                    isEmptied: history.emptied.contains(batch.id)
+                                ) { restore(batch, only: $0) }
                             }
                         }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .disabled(restoring != nil)
                 .overlay { if days.isEmpty { ContentUnavailableView.search(text: query) } }
-                .searchable(text: $query, prompt: "Search by path")
-            }
-        }
-        .toolbar {
-            if !history.emptied.isEmpty {
-                Button("Remove Emptied", systemImage: "text.badge.minus", action: history.forgetEmptied)
-                    .help("Remove entries whose files are no longer in the Trash")
             }
         }
         .onAppear(perform: history.checkTrash)
         .onDisappear(perform: history.dismissRestore)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in history.checkTrash() }
-        .navigationSubtitle(history.batches.isEmpty ? "" : "\(history.batches.count) moves · \(bytes(history.batches.reduce(0) { $0 + $1.size }))")
     }
 
     private func restore(_ batch: HistoryBatch, only item: TrashedItem?) {

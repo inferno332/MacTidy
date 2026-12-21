@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QuickLook
 import SwiftUI
+import TidyArt
 import TidyCore
 
 enum DiskLayout: String { case map, list, files }
 
 struct DiskView: View {
     @Environment(HistoryStore.self) private var history
+    @Environment(\.colorScheme) private var scheme
     let model: DiskModel
     @AppStorage("diskLayout") private var layout = DiskLayout.map
     @State private var pending: DiskReport.Entry?
@@ -18,7 +20,10 @@ struct DiskView: View {
     @AppStorage("largeFilesByAge") private var groupsByAge = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 0) {
+            if model.isScanning || model.report != nil {
+                topStrip
+            }
             if let error = model.error { ErrorBanner(message: error).padding([.horizontal, .top], 20) }
             if model.isMoleMissing && model.report == nil { MissingMoleNotice(forDisk: true).padding([.horizontal, .top], 20) }
             if let result = model.result { RemovalSummary(result: result, dismiss: model.dismissResult).padding([.horizontal, .top], 20) }
@@ -26,7 +31,6 @@ struct DiskView: View {
                 PageProgress(message: scanning, cancel: model.cancel)
             } else if let report = model.report {
                 DiskSummary(report: report, trail: model.trail, growth: model.growth, open: model.go)
-                if !model.entries.isEmpty { Warehouse(model: model) }
                 content(report)
                 let moving = model.selection.toMove
                 if !moving.isEmpty {
@@ -45,29 +49,6 @@ struct DiskView: View {
         .onAppear(perform: model.checkMole)
         .quickLookPreview($previewed)
         .sheet(isPresented: $isReviewing) { DiskReview(model: model) }
-        .toolbar {
-            ToolbarItemGroup(placement: .navigation) {
-                Button("Back", systemImage: "chevron.backward", action: model.back)
-                    .help("Go to the previous folder (⌘[)").keyboardShortcut("[").disabled(!model.canGoBack)
-                Button("Forward", systemImage: "chevron.forward", action: model.forward)
-                    .help("Go to the next folder (⌘])").keyboardShortcut("]").disabled(!model.canGoForward)
-                Button("Up", systemImage: "chevron.up", action: model.up)
-                    .help("Go to the folder that holds this one (⌘↑)").keyboardShortcut(.upArrow).disabled(!model.canGoBack)
-            }
-            ToolbarItemGroup {
-                Picker("View as", selection: $layout) {
-                    Image(systemName: "square.grid.2x2").accessibilityLabel("Map").tag(DiskLayout.map)
-                    Image(systemName: "list.bullet").accessibilityLabel("List").tag(DiskLayout.list)
-                    Image(systemName: "doc.text.magnifyingglass").accessibilityLabel("Large Files").tag(DiskLayout.files)
-                }
-                .pickerStyle(.segmented)
-                .help("View as a map, a list or the largest files")
-                Button("Choose Folder…", systemImage: "folder", action: model.chooseFolder)
-                    .help("Choose another folder to scan (⌘O)")
-                    .keyboardShortcut("o")
-            }
-        }
-        .navigationSubtitle(subtitle)
         .refreshCommand(String(localized: "Scan Again"), isEnabled: !model.trail.isEmpty && !model.isScanning, run: model.rescan)
         .confirmationDialog(
             question, isPresented: $pending.isPresent, presenting: pending
@@ -79,12 +60,68 @@ struct DiskView: View {
         }
     }
 
+    private var topStrip: some View {
+        LedgerPageStrip {
+            HStack(spacing: 8) {
+                HStack(spacing: 0) {
+                    navButton("Back", symbol: "chevron.backward", action: model.back)
+                        .help("Go to the previous folder (⌘[)").keyboardShortcut("[").disabled(!model.canGoBack)
+                    Rectangle().fill(Surface.edge(scheme)).frame(width: 1, height: 16)
+                    navButton("Forward", symbol: "chevron.forward", action: model.forward)
+                        .help("Go to the next folder (⌘])").keyboardShortcut("]").disabled(!model.canGoForward)
+                    Rectangle().fill(Surface.edge(scheme)).frame(width: 1, height: 16)
+                    navButton("Up", symbol: "chevron.up", action: model.up)
+                        .help("Go to the folder that holds this one (⌘↑)").keyboardShortcut(.upArrow).disabled(!model.canGoBack)
+                }
+                .background(Surface.card(scheme))
+                .overlay { Rectangle().strokeBorder(Surface.strongEdge(scheme).opacity(0.65), lineWidth: 1) }
+
+                LedgerPageStripTitle(icon: .drawer, title: String(localized: "Disk Usage"), subtitle: subtitle)
+            }
+        } trailing: {
+            HStack(spacing: 8) {
+                LedgerSegmentedControl(
+                    selection: $layout,
+                    options: [
+                        .init(value: .map, label: String(localized: "Map"), symbol: "square.grid.2x2"),
+                        .init(value: .list, label: String(localized: "List"), symbol: "list.bullet"),
+                        .init(value: .files, label: String(localized: "Large Files"), symbol: "doc.text.magnifyingglass"),
+                    ]
+                )
+                .accessibilityLabel("View as")
+                .help("View as a map, a list or the largest files")
+
+                Button("Choose Folder…", systemImage: "folder", action: model.chooseFolder)
+                    .ledgerButton()
+                    .help("Choose another folder to scan (⌘O)")
+                    .keyboardShortcut("o")
+
+                LedgerRefreshButton(
+                    title: String(localized: "Scan Again"),
+                    isEnabled: !model.trail.isEmpty && !model.isScanning,
+                    action: model.rescan
+                )
+            }
+        }
+    }
+
+    private func navButton(_ label: LocalizedStringKey, symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 11, weight: .bold))
+                .frame(width: 26, height: 24)
+        }
+        .ledgerGhostButton(compact: true)
+        .accessibilityLabel(label)
+    }
+
     @ViewBuilder private func content(_ report: DiskReport) -> some View {
         switch layout {
         case .map:
             TreemapView(entries: model.entries, total: report.totalSize, growth: model.growth?.changes ?? [:], selected: model.selection.paths, open: model.open, trash: { pending = $0 },
                         preview: { previewed = URL(filePath: $0.path) }, toggle: model.toggle, showList: { layout = .list })
-                .padding([.horizontal, .bottom], 20)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 14)
         case .list:
             DiskEntryList(model: model, entries: model.entries, scrollTarget: model.scrollTarget, pending: $pending, previewed: $previewed) { entry in
                 DiskRow(entry: entry, total: report.totalSize, growth: model.growth?.changes[entry.path]) { model.open(entry) }

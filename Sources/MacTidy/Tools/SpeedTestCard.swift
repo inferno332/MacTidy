@@ -27,7 +27,7 @@ struct SpeedTestCard: View {
 
     private func result(_ record: SpeedRecord) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 40) {
+            HStack(spacing: 24) {
                 figure(String(localized: "Download"), megabits(record.result.download), "Mbps")
                 figure(String(localized: "Upload"), megabits(record.result.upload), "Mbps")
                 if let latency = record.result.latency { figure(String(localized: "Latency"), Int(latency).formatted(), "ms") }
@@ -36,7 +36,9 @@ struct SpeedTestCard: View {
                         .help("How many round trips fit in a minute while the line is busy. Higher is better for calls and games.")
                 }
             }
-            Text(caption(record)).font(.callout).foregroundStyle(.secondary)
+            Text(caption(record))
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundStyle(.secondary)
         }
         .opacity(model.isTestingSpeed ? 0.5 : 1)
     }
@@ -61,11 +63,16 @@ struct SpeedTestCard: View {
     private func megabits(_ value: Double) -> String { (value / 1_000_000).formatted(.number.precision(.fractionLength(0...1))) }
 
     private func figure(_ name: String, _ value: String, _ unit: String) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(name).font(.callout).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 2) {
+            Text(name.uppercased())
+                .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                .tracking(0.5)
+                .foregroundStyle(.secondary)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(value).figure(value, size: .title2)
-                Text(unit).foregroundStyle(.secondary)
+                Text(value).figure(value, size: .system(size: 20, weight: .heavy))
+                Text(unit)
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundStyle(.secondary)
             }
         }
         .accessibilityElement(children: .combine)

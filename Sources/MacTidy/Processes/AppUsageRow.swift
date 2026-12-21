@@ -17,6 +17,7 @@ struct AppUsageRow: View {
     let stop: (Bool) -> Void
     @State private var isHovered = false
     @State private var showsReason = false
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         HStack(spacing: 12) {
@@ -50,8 +51,11 @@ struct AppUsageRow: View {
                 .popover(isPresented: $showsReason, arrowEdge: .leading) { ProcessReason(group: group, startup: startup) }
         }
         .monospacedDigit()
-        .padding(.leading, isMember ? 38 : 14).padding(.trailing, 14).frame(height: 26)
-        .background(.primary.opacity(isHovered ? 0.06 : 0), in: .rect(cornerRadius: 6))
+        .padding(.leading, isMember ? 38 : 14).padding(.trailing, 14).frame(height: 30)
+        .background(isHovered ? Surface.ink(scheme).opacity(0.045) : Color.clear)
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(Surface.edge(scheme).opacity(0.65)).frame(height: 1)
+        }
         .contentShape(.rect)
         .onHover { isHovered = $0 }
         .contextMenu { menu }

@@ -9,21 +9,38 @@ struct UpdateRow: View {
     let skipVersion: () -> Void
     let ignoreApp: () -> Void
     let apply: () -> Void
+    @State private var isHovered = false
     @Environment(\.openURL) private var openURL
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
+        let ink = Surface.ink(scheme)
+        let muted = Surface.muted(scheme)
+        let rule = Surface.edge(scheme)
+
         HStack(spacing: 12) {
-            AppIcon(url: update.app, fallback: fallback)
-            VStack(alignment: .leading) {
+            AppIcon(url: update.app, fallback: fallback, size: 26)
+            VStack(alignment: .leading, spacing: 2) {
                 Text(update.name)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(ink)
+                    .lineLimit(1)
                 Text("\(update.current) → \(update.latest) · \(sourceName)")
-                    .monospacedDigit().lineLimit(1).font(.callout).foregroundStyle(.secondary)
+                    .font(.system(size: 11, design: .monospaced))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .foregroundStyle(muted)
                 if case let .failed(failure) = progress { UpdateFailureNote(failure: failure) }
             }
-            Spacer()
+            Spacer(minLength: 12)
             status
         }
-        .padding(.vertical, 4)
+        .padding(.horizontal, 24)
+        .padding(.vertical, 10)
+        .background(isHovered ? ink.opacity(0.035) : Color.clear)
+        .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+        .contentShape(Rectangle())
+        .onHover { isHovered = $0 }
         .contextMenu {
             Button("Skip Version \(update.latest)", action: skipVersion)
             Button("Ignore Updates for This App", action: ignoreApp)
@@ -31,32 +48,64 @@ struct UpdateRow: View {
     }
 
     @ViewBuilder private var status: some View {
+        let ok = Surface.ok(scheme)
+        let muted = Surface.muted(scheme)
+
         switch progress {
         case .queued:
-            Text("Waiting").foregroundStyle(.secondary)
+            Text("Waiting")
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundStyle(muted)
         case .updating:
-            ProgressView().controlSize(.small)
-            Text("Updating…").foregroundStyle(.secondary)
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.small)
+                Text("Updating…")
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundStyle(muted)
+            }
         case .updated:
-            Label {
-                Text("Updated").foregroundStyle(.secondary)
-            } icon: {
-                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+            HStack(spacing: 5) {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(ok)
+                Text("Updated")
+                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(ok)
             }
         case .failed:
             Button("Retry", action: apply).ledgerButton().disabled(isBusy)
         case nil:
-            if let notes = update.notes {
-                Button("What's New") { openURL(notes) }
-                    .buttonStyle(.borderless)
-                    .underline()
-                    .font(.system(size: 11.5, weight: .medium))
-                    .foregroundStyle(.secondary)
-                    .help(notes.absoluteString)
-                    .accessibilityLabel("What's new in \(update.name)")
+            HStack(spacing: 8) {
+                if let notes = update.notes {
+                    Button("What's New") { openURL(notes) }
+                        .buttonStyle(.borderless)
+                        .underline()
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundStyle(muted)
+                        .help(notes.absoluteString)
+                        .accessibilityLabel("What's new in \(update.name)")
+                }
+                if isAutomatic {
+                    Button(actionName, action: apply)
+                        .ledgerButton()
+                        .disabled(isBusy)
+                } else {
+                    Button(action: apply) {
+                        HStack(spacing: 4) {
+                            Text(actionName)
+                            Text(verbatim: "↗")
+                        }
+                    }
+                    .ledgerGhostButton(compact: true)
+                    .disabled(isBusy)
+                }
             }
-            Button(actionName, action: apply).ledgerButton().disabled(isBusy)
         }
+    }
+
+    private var isAutomatic: Bool {
+        if case .homebrew = update.source { return true }
+        return false
     }
 
     private var fallback: String {
@@ -83,24 +132,26 @@ struct UpdateRow: View {
 /// Why an update failed, in one sentence, with the full text on request.
 struct UpdateFailureNote: View {
     let failure: UpdateFailure
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Label {
                 Text(failure.summary)
             } icon: {
-                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Surface.warn(scheme))
             }
-            .font(.callout)
+            .font(.system(size: 12))
             if failure.command != nil || !failure.details.isEmpty {
                 DisclosureGroup("Details") {
                     VStack(alignment: .leading, spacing: 6) {
                         if !failure.details.isEmpty { Text(failure.details).font(.caption).textSelection(.enabled) }
-                        if let command = failure.command { Button("Copy Command") { Clipboard.copy(command) }.controlSize(.small) }
+                        if let command = failure.command { Button("Copy Command") { Clipboard.copy(command) }.ledgerButton() }
                     }
                 }
-                .font(.callout)
+                .font(.system(size: 12))
             }
         }
+        .padding(.top, 4)
     }
 }

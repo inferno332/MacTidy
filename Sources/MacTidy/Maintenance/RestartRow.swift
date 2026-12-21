@@ -7,27 +7,42 @@ struct RestartRow: View {
     let model: MaintenanceModel
     @State private var last: MaintenanceTask?
     @State private var asking: MaintenanceTask?
+    @State private var isHovered = false
+    @Environment(\.colorScheme) private var scheme
 
     private let tasks = MaintenanceTask.allCases.filter(\.isRestart)
 
     var body: some View {
+        let ink = Surface.ink(scheme)
+        let muted = Surface.muted(scheme)
+        let rule = Surface.edge(scheme)
+
         HStack(spacing: 12) {
             RowSymbol(name: "arrow.clockwise", color: .softTeal)
-            VStack(alignment: .leading) {
-                Text("Restart a stuck part of macOS").font(.headline)
-                Text(status).font(.callout).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Restart a stuck part of macOS")
+                    .font(.system(size: 13.5, weight: .semibold))
+                    .foregroundStyle(ink)
+                Text(status)
+                    .font(.system(size: 12))
+                    .foregroundStyle(muted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            Spacer()
+            Spacer(minLength: 12)
             if let last, model.outcomes[last] == .running { ProgressView().controlSize(.small) }
-            Menu("Restart") {
+            LedgerMenuButton(title: String(localized: "Restart")) {
                 ForEach(tasks) { task in
                     Button(task.title) { if task.needsConfirmation { asking = task } else { run(task) } }
                         .help(task.note)
                 }
             }
-            .fixedSize()
         }
-        .padding(.vertical, 4)
+        .padding(.horizontal, 24)
+        .padding(.vertical, 12)
+        .background(isHovered ? ink.opacity(0.035) : Color.clear)
+        .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+        .contentShape(Rectangle())
+        .onHover { isHovered = $0 }
         .confirmationDialog(asking?.title ?? "", isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }),
                             presenting: asking) { task in
             Button("Run") { run(task) }

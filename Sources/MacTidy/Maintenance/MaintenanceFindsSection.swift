@@ -6,46 +6,121 @@ import TidyCore
 struct MaintenanceFindsSection: View {
     @Bindable var model: MaintenanceFindsModel
     @State private var isEjecting = false
+    @State private var showSavedStates = true
+    @State private var showPreferences = true
+    @State private var showImages = true
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        Section {
+        let ink = Surface.ink(scheme)
+        let muted = Surface.muted(scheme)
+        let rule = Surface.edge(scheme)
+
+        VStack(alignment: .leading, spacing: 0) {
+            LedgerSectionHeader(title: String(localized: "Find old leftovers"), horizontalPadding: 24)
+                .padding(.top, 8)
+
             HStack(spacing: 12) {
                 RowSymbol(name: "doc.text.magnifyingglass", color: .softTeal)
-                VStack(alignment: .leading) {
-                    Text("Find old leftovers").font(.headline)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Find old leftovers")
+                        .font(.system(size: 13.5, weight: .semibold))
+                        .foregroundStyle(ink)
                     Text("Window states not used for 30 days, damaged preference files and disk images that are still mounted.")
-                        .font(.callout).foregroundStyle(.secondary)
+                        .font(.system(size: 12))
+                        .foregroundStyle(muted)
                 }
-                Spacer()
+                Spacer(minLength: 12)
                 if model.isScanning { ProgressView().controlSize(.small) }
-                Button("Look") { Task { await model.scan() } }.ledgerButton().disabled(model.isScanning || model.isWorking)
+                Button("Look") { Task { await model.scan() } }
+                    .ledgerButton()
+                    .disabled(model.isScanning || model.isWorking)
             }
-            .padding(.vertical, 4)
-            if model.foundNothing { Text("Nothing found").foregroundStyle(.secondary) }
-            files(model.savedStates, title: String(localized: "Saved window states"))
-            files(model.preferences, title: String(localized: "Damaged preference files"))
+            .padding(.horizontal, 24)
+            .padding(.vertical, 12)
+            .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+
+            if model.foundNothing {
+                Text("Nothing found")
+                    .font(.system(size: 12, design: .monospaced))
+                    .foregroundStyle(muted)
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+            }
+
+            files(model.savedStates, title: String(localized: "Saved window states"), isExpanded: $showSavedStates)
+            files(model.preferences, title: String(localized: "Damaged preference files"), isExpanded: $showPreferences)
             images
-            ForEach(model.imageErrors, id: \.self) { ErrorBanner(message: $0) }
-        } footer: {
+            ForEach(model.imageErrors, id: \.self) {
+                ErrorBanner(message: $0)
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 8)
+            }
+
             Text("Files go to the Trash and can be restored in History. Apple's own preference files are never listed.")
-                .font(.callout).foregroundStyle(.secondary)
+                .font(.system(size: 11.5))
+                .foregroundStyle(muted)
+                .padding(.horizontal, 24)
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
         }
     }
 
-    @ViewBuilder private func files(_ finds: [MaintenanceFind]?, title: String) -> some View {
+    @ViewBuilder private func files(_ finds: [MaintenanceFind]?, title: String, isExpanded: Binding<Bool>) -> some View {
+        let ink = Surface.ink(scheme)
+        let muted = Surface.muted(scheme)
+        let rule = Surface.edge(scheme)
+
         if let finds, !finds.isEmpty {
-            DisclosureGroup("\(title) (\(finds.count))") {
+            Button { isExpanded.wrappedValue.toggle() } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(muted)
+                        .rotationEffect(.degrees(isExpanded.wrappedValue ? 90 : 0))
+                    Text("\(title) (\(finds.count))")
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundStyle(ink)
+                    Spacer()
+                }
+                .padding(.horizontal, 24)
+                .padding(.vertical, 10)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+
+            if isExpanded.wrappedValue {
                 ForEach(finds) { find in
-                    Toggle(isOn: $model.chosenFiles[contains: find.id]) {
-                        HStack {
-                            VStack(alignment: .leading) {
-                                Text(find.name).lineLimit(1).truncationMode(.middle)
-                                Text("Last used \(find.modified.formatted(date: .abbreviated, time: .omitted))")
-                                    .font(.caption).foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            Text(bytes(find.size)).monospacedDigit().foregroundStyle(.secondary)
+                    HStack(spacing: 12) {
+                        LedgerCheckbox(isChecked: $model.chosenFiles[contains: find.id])
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(find.name)
+                                .font(.system(size: 12.5, weight: .medium))
+                                .foregroundStyle(ink)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                            Text("Last used \(find.modified.formatted(date: .abbreviated, time: .omitted))")
+                                .font(.system(size: 10.5, design: .monospaced))
+                                .foregroundStyle(muted)
                         }
+                        Spacer(minLength: 10)
+                        Text(bytes(find.size))
+                            .font(.system(size: 11.5, design: .monospaced))
+                            .monospacedDigit()
+                            .foregroundStyle(muted)
+                    }
+                    .padding(.leading, 44)
+                    .padding(.trailing, 24)
+                    .padding(.vertical, 8)
+                    .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        if model.chosenFiles.contains(find.id) { model.chosenFiles.remove(find.id) }
+                        else { model.chosenFiles.insert(find.id) }
                     }
                     .help(find.path)
                 }
@@ -54,14 +129,54 @@ struct MaintenanceFindsSection: View {
     }
 
     @ViewBuilder private var images: some View {
+        let ink = Surface.ink(scheme)
+        let muted = Surface.muted(scheme)
+        let rule = Surface.edge(scheme)
+
         if let images = model.images, !images.isEmpty {
-            DisclosureGroup("Disk images nobody is using (\(images.count))") {
-                ForEach(images) { image in
-                    Toggle(image.name, isOn: $model.chosenImages[contains: image.id])
-                        .help(image.imagePath)
+            VStack(alignment: .leading, spacing: 0) {
+                Button { showImages.toggle() } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(muted)
+                            .rotationEffect(.degrees(showImages ? 90 : 0))
+                        Text("Disk images nobody is using (\(images.count))")
+                            .font(.system(size: 12.5, weight: .semibold))
+                            .foregroundStyle(ink)
+                        Spacer()
+                        Button("Eject Selected…", systemImage: "eject") { isEjecting = true }
+                            .ledgerButton()
+                            .disabled(model.chosenImages.isEmpty || model.isWorking)
+                    }
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 10)
+                    .contentShape(Rectangle())
                 }
-                Button("Eject Selected…", systemImage: "eject") { isEjecting = true }
-                    .disabled(model.chosenImages.isEmpty || model.isWorking)
+                .buttonStyle(.plain)
+                .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+
+                if showImages {
+                    ForEach(images) { image in
+                        HStack(spacing: 12) {
+                            LedgerCheckbox(isChecked: $model.chosenImages[contains: image.id])
+                            Text(image.name)
+                                .font(.system(size: 12.5, weight: .medium))
+                                .foregroundStyle(ink)
+                            Spacer()
+                        }
+                        .padding(.leading, 44)
+                        .padding(.trailing, 24)
+                        .padding(.vertical, 8)
+                        .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            if model.chosenImages.contains(image.id) { model.chosenImages.remove(image.id) }
+                            else { model.chosenImages.insert(image.id) }
+                        }
+                        .help(image.imagePath)
+                    }
+                }
             }
             .confirmationDialog("Eject \(model.chosenImages.count) disk images?", isPresented: $isEjecting) {
                 Button("Eject") { Task { await model.eject() } }
