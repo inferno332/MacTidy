@@ -89,6 +89,30 @@ public enum DioramaLayout {
         return -130.0 + clamped * 260.0
     }
 
+    /// Computes a grounded patrol position (`-1...1`), facing direction, and inspect-pause flag for
+    /// Roly's scanning walk cycle so he walks smoothly between stops and pauses to inspect instead
+    /// of oscillating mechanically like a sine-wave sticker.
+    public static func patrolStep(time: Double, cycleDuration: Double = 6.4) -> (offsetFraction: CGFloat, facingLeft: Bool, isInspecting: Bool) {
+        guard time.isFinite, cycleDuration > 0 else { return (0, false, true) }
+        let u = (time.truncatingRemainder(dividingBy: cycleDuration) + cycleDuration)
+            .truncatingRemainder(dividingBy: cycleDuration) / cycleDuration
+        // 0.00..0.34 walk right (-1 -> +1), 0.34..0.50 pause & inspect right,
+        // 0.50..0.84 walk left (+1 -> -1), 0.84..1.00 pause & inspect left.
+        if u < 0.34 {
+            let p = u / 0.34
+            let eased = p * p * (3 - 2 * p)
+            return (CGFloat(-1.0 + 2.0 * eased), false, false)
+        } else if u < 0.50 {
+            return (1.0, false, true)
+        } else if u < 0.84 {
+            let p = (u - 0.50) / 0.34
+            let eased = p * p * (3 - 2 * p)
+            return (CGFloat(1.0 - 2.0 * eased), true, false)
+        } else {
+            return (-1.0, true, true)
+        }
+    }
+
     /// Shared geometry for the Overview Office backdrop and its interactive props so props always
     /// stand strictly inside the wooden workshop floor to the right of the hand-torn paper edge.
     public struct OfficeGeometry: Equatable, Sendable {
@@ -230,11 +254,15 @@ enum DioramaPalette {
 /// wooden plank floor aligned cleanly. When `reserve > 0` on non-office rooms (such as `Clean Up`
 /// and `Disk Usage` start spreads), paints a crisp pixelated hand-torn paper curtain across the
 /// left `reserve` strip so Editorial typography sits on flat archival paper with zero card border.
-struct DioramaBackdropView: View {
+struct DioramaBackdropView: View, Equatable {
     let room: DioramaRoom
     var reserve: CGFloat = 0
     var paperOverride: Color? = nil
     @Environment(\.colorScheme) private var scheme
+
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.room == rhs.room && lhs.reserve == rhs.reserve && lhs.paperOverride == rhs.paperOverride
+    }
 
     var body: some View {
         let dark = scheme == .dark
@@ -259,6 +287,7 @@ struct DioramaBackdropView: View {
             }
             .frame(width: W, height: H, alignment: .topLeading)
             .clipped()
+            .drawingGroup(opaque: true)
         }
         .accessibilityHidden(true)
     }
@@ -445,51 +474,75 @@ private struct TornPaperCurtain: View {
     }
 }
 
-// MARK: - Grounded Interactive Sprite & Plaquette Primitives
+// MARK: - Static Snapshot Sprite Primitive (Used by Offline ArtSheet ImageRenderer)
 
-/// Renders a crisp nearest-neighbor 16-bit pixel sprite grounded on `floorY` with a flat ground
-/// shadow ellipse, optional horizontal flip, hover lift, and one-shot reaction hop.
-struct GroundedPixelSprite: View {
+/// Renders a crisp nearest-neighbor 16-bit pixel sprite grounded on `floorY` with a floor-locked
+/// contact shadow and optional static overlay content for offline `ArtSheet` snapshots.
+struct GroundedPixelSprite<Overlay: View>: View {
     let image: CGImage
     let height: CGFloat
     var facingLeft: Bool = false
-    var isHovered: Bool = false
-    var reaction: Int = 0
     var showShadow: Bool = true
+    @ViewBuilder var overlay: (CGSize) -> Overlay
+
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(
+        image: CGImage,
+        height: CGFloat,
+        facingLeft: Bool = false,
+        showShadow: Bool = true,
+        @ViewBuilder overlay: @escaping (CGSize) -> Overlay
+    ) {
+        self.image = image
+        self.height = height
+        self.facingLeft = facingLeft
+        self.showShadow = showShadow
+        self.overlay = overlay
+    }
 
     var body: some View {
         let aspect = CGFloat(image.width) / max(CGFloat(image.height), 1)
         let w = (height * aspect).rounded()
         let h = height.rounded()
-        let shadowAlpha = scheme == .dark ? 0.42 : 0.22
+        let shadowAlpha = scheme == .dark ? 0.44 : 0.24
 
         ZStack(alignment: .bottom) {
             if showShadow {
                 Ellipse()
                     .fill(Color.black.opacity(shadowAlpha))
-                    .frame(width: max(18, w * (isHovered ? 0.72 : 0.84)), height: max(5, h * 0.11))
+                    .frame(width: max(18, w * 0.84), height: max(5, h * 0.11))
                     .offset(y: 2)
             }
-            Image(decorative: image, scale: 1)
-                .resizable()
-                .interpolation(.none)
-                .scaleEffect(x: facingLeft ? -1 : 1, y: 1)
-                .frame(width: w, height: h)
-                .offset(y: isHovered && !reduceMotion ? -4 : 0)
-                .keyframeAnimator(initialValue: CGFloat(0), trigger: reduceMotion ? 0 : reaction) { content, hop in
-                    content.offset(y: -hop)
-                } keyframes: { _ in
-                    KeyframeTrack {
-                        CubicKeyframe(6.0, duration: 0.11)
-                        CubicKeyframe(-1.0, duration: 0.10)
-                        SpringKeyframe(0, duration: 0.18, spring: .snappy)
-                    }
-                }
+
+            ZStack(alignment: .topLeading) {
+                Image(decorative: image, scale: 1)
+                    .resizable()
+                    .interpolation(.none)
+                    .scaleEffect(x: facingLeft ? -1 : 1, y: 1)
+                    .frame(width: w, height: h)
+                overlay(CGSize(width: w, height: h))
+            }
+            .frame(width: w, height: h)
         }
         .frame(width: max(w, 20), height: h + 4, alignment: .bottom)
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: isHovered)
+    }
+}
+
+extension GroundedPixelSprite where Overlay == EmptyView {
+    init(
+        image: CGImage,
+        height: CGFloat,
+        facingLeft: Bool = false,
+        showShadow: Bool = true
+    ) {
+        self.init(
+            image: image,
+            height: height,
+            facingLeft: facingLeft,
+            showShadow: showShadow,
+            overlay: { _ in EmptyView() }
+        )
     }
 }
 
@@ -527,68 +580,186 @@ struct DioramaNameplate: View {
     }
 }
 
-/// Stepped 16-bit pixel-block steam puffs rising from chimneys (Mac machine & Processes boilers).
-/// Runs strictly at ~3.5 fps ONLY when `intensity > 0.25 && !reduceMotion`; 0 fps when idle!
+/// Static 16-bit sculpted pixel-cluster steam plume used for offline `ArtSheet` snapshots
+/// (live dioramas animate GPU steam clouds inside `BaseDioramaSKScene`).
 struct PixelSteamPuffs: View {
     let intensity: Double
     let dark: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var seed: Int = 0
 
     var body: some View {
-        let active = intensity > 0.25 && !reduceMotion
+        let plumeH: CGFloat = 34 + CGFloat(min(max(intensity, 0), 1)) * 14
         Group {
-            if active {
-                TimelineView(.periodic(from: .now, by: 0.28)) { ctx in
-                    let step = Int(ctx.date.timeIntervalSinceReferenceDate / 0.28) % 6
-                    steamCanvas(phase: step)
-                }
-            } else if intensity > 0.25 {
-                steamCanvas(phase: 1)
+            if intensity > 0.20 {
+                steamCanvas(time: 0.7 + Double(seed) * 0.43)
             }
         }
-        .frame(width: 28, height: 28)
+        .frame(width: 44, height: plumeH)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 
-    private func steamCanvas(phase: Int) -> some View {
-        let count = intensity > 0.75 ? 3 : intensity > 0.45 ? 2 : 1
-        let puffFill = dark ? Color(hex: 0xEDE6D8).opacity(0.76) : Color(hex: 0xFCF7EC).opacity(0.86)
-        let rim = dark ? Color(hex: 0x59627E).opacity(0.55) : Color(hex: 0x2A1E1A).opacity(0.35)
+    private func steamCanvas(time: Double) -> some View {
+        let clamped = min(max(intensity, 0), 1)
+        let puffCount = clamped > 0.65 ? 4 : clamped > 0.35 ? 3 : 2
+        let speed = 0.48 + clamped * 0.55
+        let bright = dark ? Color(hex: 0xF0EAE0) : Color(hex: 0xFDF9F0)
+        let mid = dark ? Color(hex: 0xB9C0CE) : Color(hex: 0xDFD8C8)
+        let shade = dark ? Color(hex: 0x6F7890) : Color(hex: 0xADA494)
 
         return Canvas { ctx, size in
-            let px: CGFloat = 3
-            for idx in 0..<count {
-                let p = (phase + idx * 2) % 6
-                let progress = CGFloat(p) / 5.0
-                let y = size.height - 6 - progress * (size.height - 10)
-                let drift = CGFloat(((p + idx) % 3) - 1) * px
-                let cx = size.width * 0.5 + drift
-                let w: CGFloat = (idx == 0 ? 3 : 4) * px
-                let h: CGFloat = 2 * px
-                let alpha = 1.0 - progress * 0.55
-                let rect = CGRect(x: (cx - w / 2).rounded(), y: y.rounded(), width: w, height: h)
-                ctx.fill(Path(rect), with: .color(puffFill.opacity(alpha)))
-                ctx.stroke(Path(rect), with: .color(rim.opacity(alpha)), lineWidth: 1)
+            let px: CGFloat = 2
+            let baseX = size.width * 0.42
+            let baseY = size.height - 2
+
+            func block(_ gx: CGFloat, _ gy: CGFloat, _ gw: Int, _ gh: Int, _ color: Color, _ alpha: Double) {
+                guard alpha > 0.03 else { return }
+                let x = (gx / px).rounded() * px
+                let y = (gy / px).rounded() * px
+                ctx.fill(
+                    Path(CGRect(x: x, y: y, width: CGFloat(gw) * px, height: CGFloat(gh) * px)),
+                    with: .color(color.opacity(alpha))
+                )
+            }
+
+            for idx in 0..<puffCount {
+                let offset = Double(idx) / Double(puffCount) + Double(seed) * 0.31
+                let p = (time * speed + offset).truncatingRemainder(dividingBy: 1.0)
+                // Smooth deceleration as steam cools and rises, drifting gently downwind
+                let rise = (1.0 - pow(1.0 - p, 1.35)) * Double(size.height - 8)
+                let wind = pow(p, 1.25) * (6.0 + clamped * 5.0)
+                let sway = sin(p * .pi * 2.5 + Double(seed + idx) * 1.7) * 2.2
+                let cx = baseX + CGFloat(wind + sway)
+                let cy = baseY - CGFloat(rise)
+
+                // Smooth fade-in right at chimney mouth, smooth fade-out at top
+                let fadeIn = min(1.0, p / 0.14)
+                let fadeOut = max(0.0, 1.0 - max(0.0, (p - 0.52) / 0.48))
+                let alpha = fadeIn * fadeOut * (dark ? 0.80 : 0.88)
+
+                if p < 0.22 {
+                    // Stage 0: tight compact puff leaving the chimney mouth
+                    block(cx - px, cy - px, 2, 1, bright, alpha)
+                    block(cx - 2 * px, cy, 3, 1, mid, alpha)
+                    block(cx - px, cy + px, 2, 1, shade, alpha * 0.85)
+                } else if p < 0.62 {
+                    // Stage 1: sculpted rounded 16-bit cloud cluster (bright crown + warm-gray underside)
+                    block(cx - 2 * px, cy - 2 * px, 3, 1, bright, alpha)
+                    block(cx - 3 * px, cy - px, 5, 2, bright, alpha * 0.96)
+                    block(cx + px, cy - px, 2, 2, mid, alpha * 0.90)
+                    block(cx - 2 * px, cy + px, 4, 1, mid, alpha * 0.85)
+                    block(cx - px, cy + 2 * px, 3, 1, shade, alpha * 0.72)
+                } else {
+                    // Stage 2: expanding & breaking into soft drifting pixel wisps
+                    let spread = CGFloat((p - 0.62) / 0.38) * 3.5 * px
+                    block(cx - 2 * px - spread * 0.4, cy - px, 3, 1, bright, alpha * 0.88)
+                    block(cx - px, cy, 2, 1, mid, alpha * 0.78)
+                    block(cx + 2 * px + spread * 0.6, cy - 2 * px, 2, 1, bright, alpha * 0.70)
+                    block(cx - 3 * px - spread * 0.5, cy + px, 1, 1, shade, alpha * 0.55)
+                }
             }
         }
     }
 }
 
-/// Crisp live pressure needle + firebox memory glow rendered inside `prop-boiler-cool`/`hot`.
+/// Static snapshot CRT oscilloscope, analog dial needle, and activity LED for `ArtSheet`
+/// (live animation runs on GPU inside `OfficeSKScene`).
+struct MacMachineOverlay: View {
+    let cpuFraction: Double
+    let isHot: Bool
+    let size: CGSize
+
+    var body: some View {
+        overlayCanvas(time: 0.4)
+            .frame(width: size.width, height: size.height)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+
+    private func overlayCanvas(time: Double) -> some View {
+        let cpu = min(max(cpuFraction.isFinite ? cpuFraction : 0, 0), 1)
+        let traceColor = isHot || cpu >= 0.75
+            ? Color(hex: 0xF06A52)
+            : cpu >= 0.40 ? Color(hex: 0xF5CB6E) : Color(hex: 0x62D89A)
+        let scrollSpeed = 1.4 + cpu * 3.8
+
+        return Canvas { ctx, s in
+            let px: CGFloat = max(1, (s.width / 46.0).rounded())
+
+            // 1. Clean CRT glass interior covering the static baked dots inside the bezel
+            let scrX = s.width * 0.145
+            let scrY = s.height * 0.44
+            let scrW = s.width * 0.315
+            let scrH = s.height * 0.215
+            ctx.fill(Path(CGRect(x: scrX, y: scrY, width: scrW, height: scrH)), with: .color(Color(hex: 0x192638)))
+
+            // Subtle stepped pixel oscilloscope waveform driven by live CPU %
+            let cols = max(6, Int(scrW / px))
+            let midY = scrY + scrH * 0.52
+            let amp = (scrH * 0.12) + (scrH * 0.30) * CGFloat(cpu)
+            for c in 0..<cols {
+                let u = Double(c) / Double(max(1, cols - 1))
+                let phase = u * (2.6 + cpu * 2.4) * .pi * 2.0 - time * scrollSpeed
+                let wave = sin(phase) * (0.65 + 0.35 * cos(phase * 0.47 + 0.8))
+                let x = scrX + CGFloat(c) * px
+                let y = (midY - CGFloat(wave) * amp).rounded()
+                let clampedY = min(max(y, scrY + px), scrY + scrH - 2 * px)
+                ctx.fill(Path(CGRect(x: x, y: clampedY, width: px, height: px)), with: .color(traceColor))
+                // Soft phosphor trail pixel directly below bright peak
+                ctx.fill(Path(CGRect(x: x, y: clampedY + px, width: px, height: px)), with: .color(traceColor.opacity(0.28)))
+            }
+
+            // 2. Live CPU analog dial needle inside the right circular white gauge (cx=0.659, cy=0.500)
+            let dialC = CGPoint(x: s.width * 0.659, y: s.height * 0.500)
+            let dialR = s.width * 0.068
+            ctx.fill(Path(ellipseIn: CGRect(x: dialC.x - dialR, y: dialC.y - dialR, width: dialR * 2, height: dialR * 2)),
+                     with: .color(Color(hex: 0xF3EDE0)))
+            let tremor = (isHot || cpu >= 0.65) ? sin(time * 24.0) * 3.0 : 0.0
+            let deg = DioramaLayout.boilerNeedleDegrees(cpuFraction: cpu) + tremor
+            let rad = (deg - 90.0) * .pi / 180.0
+            var needle = Path()
+            needle.move(to: dialC)
+            needle.addLine(to: CGPoint(x: dialC.x + cos(rad) * (dialR * 0.88), y: dialC.y + sin(rad) * (dialR * 0.88)))
+            ctx.stroke(needle, with: .color(cpu >= 0.7 ? Color(hex: 0xC83E2B) : Color(hex: 0x2A1E1A)), style: StrokeStyle(lineWidth: 1.5, lineCap: .square))
+            ctx.fill(Path(CGRect(x: dialC.x - 1, y: dialC.y - 1, width: 2, height: 2)), with: .color(Color(hex: 0x2A1E1A)))
+
+            // 3. Subtle blinking amber activity LED (cx=0.715, cy=0.655)
+            let blink = Int(time * (1.5 + cpu * 3.5)).isMultiple(of: 2)
+            if blink {
+                let lx = (s.width * 0.708).rounded()
+                let ly = (s.height * 0.642).rounded()
+                ctx.fill(Path(CGRect(x: lx, y: ly, width: px * 1.4, height: px * 1.4)), with: .color(Color(hex: 0xFFF2B2).opacity(0.85)))
+            }
+        }
+    }
+}
+
+/// Static snapshot boiler gauge needle + 5-slot firebox embers for `ArtSheet`
+/// (live animation runs on GPU inside `ControlRoomSKScene`).
 struct BoilerLiveOverlay: View {
     let cpuFraction: Double
     let memoryFraction: Double
     let isHot: Bool
-    let width: CGFloat
-    let height: CGFloat
+    let size: CGSize
+    var seed: Int = 0
 
     var body: some View {
-        Canvas { ctx, size in
-            // 1. Live CPU needle centered inside the boiler's blank circular white dial (~45% down)
-            let dialCenter = CGPoint(x: size.width * 0.50, y: size.height * 0.455)
-            let needleLen = min(size.width, size.height) * 0.105
-            let deg = DioramaLayout.boilerNeedleDegrees(cpuFraction: cpuFraction)
+        boilerCanvas(time: Double(seed) * 0.7)
+            .frame(width: size.width, height: size.height)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+
+    private func boilerCanvas(time: Double) -> some View {
+        let cpu = min(max(cpuFraction.isFinite ? cpuFraction : 0, 0), 1)
+        let mem = min(max(memoryFraction.isFinite ? memoryFraction : 0, 0), 1)
+
+        return Canvas { ctx, s in
+            // 1. Live CPU needle centered inside the boiler's white dial (cx=0.495, cy=0.460)
+            let dialCenter = CGPoint(x: s.width * 0.495, y: s.height * 0.460)
+            let needleLen = min(s.width, s.height) * 0.115
+            let quiver = cpu >= 0.55 ? sin(time * 22.0 + Double(seed) * 2.1) * (2.5 + cpu * 3.0) : 0.0
+            let deg = DioramaLayout.boilerNeedleDegrees(cpuFraction: cpu) + quiver
             let rad = (deg - 90.0) * .pi / 180.0
             var needle = Path()
             needle.move(to: dialCenter)
@@ -596,66 +767,35 @@ struct BoilerLiveOverlay: View {
                 x: dialCenter.x + cos(rad) * needleLen,
                 y: dialCenter.y + sin(rad) * needleLen
             ))
-            let needleColor = cpuFraction >= 0.65 ? Color(hex: 0xC83E2B) : Color(hex: 0x2A1E1A)
-            ctx.stroke(needle, with: .color(needleColor), style: StrokeStyle(lineWidth: 2, lineCap: .square))
+            let needleColor = cpu >= 0.65 ? Color(hex: 0xC83E2B) : Color(hex: 0x2A1E1A)
+            ctx.stroke(needle, with: .color(needleColor), style: StrokeStyle(lineWidth: 1.75, lineCap: .square))
             ctx.fill(
                 Path(CGRect(x: dialCenter.x - 1.5, y: dialCenter.y - 1.5, width: 3, height: 3)),
                 with: .color(Color(hex: 0x2A1E1A))
             )
 
-            // 2. Subtle memory firebox bar along the bottom grate (~72% down)
-            let barW = size.width * 0.42
-            let barH: CGFloat = 3
-            let barX = (size.width - barW) * 0.5
-            let barY = size.height * 0.78
-            let fillW = max(3, barW * CGFloat(min(max(memoryFraction, 0), 1)))
-            let fillColor = isHot ? Color(hex: 0xF5CB6E) : Color(hex: 0x6F8DCC)
-            ctx.fill(Path(CGRect(x: barX, y: barY, width: fillW, height: barH)), with: .color(fillColor.opacity(0.9)))
+            // 2. Live 5-slot furnace firebox embers strictly inside the vertical grate openings (y = 0.64...0.76)
+            let slotXs: [CGFloat] = [0.305, 0.400, 0.495, 0.590, 0.685]
+            let slotW = max(2, (s.width * 0.055).rounded())
+            let grateTop = s.height * 0.640
+            let grateBottom = s.height * 0.762
+            let grateH = grateBottom - grateTop
+            let baseFill = 0.25 + mem * 0.72
+
+            for (idx, fx) in slotXs.enumerated() {
+                let flicker = isHot
+                    ? 0.80 + 0.20 * sin(time * 11.0 + Double(idx * 2 + seed) * 1.4)
+                    : 0.90 + 0.10 * sin(time * 4.5 + Double(idx + seed) * 1.1)
+                let h = max(2, (grateH * CGFloat(baseFill * flicker)).rounded())
+                let x = (s.width * fx - slotW * 0.5).rounded()
+                let y = (grateBottom - h).rounded()
+
+                let tipColor = isHot ? Color(hex: 0xE87A35) : Color(hex: 0x5E82C4)
+                let coreColor = isHot ? Color(hex: 0xFBE08C) : Color(hex: 0x9AC0EE)
+                ctx.fill(Path(CGRect(x: x, y: y, width: slotW, height: h)), with: .color(tipColor.opacity(isHot ? 0.82 : 0.55)))
+                let coreH = max(1, (h * 0.50).rounded())
+                ctx.fill(Path(CGRect(x: x, y: grateBottom - coreH, width: slotW, height: coreH)), with: .color(coreColor.opacity(isHot ? 0.90 : 0.65)))
+            }
         }
-        .frame(width: width, height: height)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}
-
-/// Interactive wrapper that gives any floor prop or cast member clean pointing-hand cursor,
-/// hover state tracking, click (and optional Command-click) handling, and full VoiceOver metadata.
-struct InteractiveDioramaHotspot<Content: View>: View {
-    let label: String
-    var hint: String = ""
-    let isHovered: Bool
-    let setHovered: (Bool) -> Void
-    let onTap: (_ commandPressed: Bool) -> Void
-    @ViewBuilder let content: Content
-    @State private var pushedCursor = false
-
-    var body: some View {
-        content
-            .contentShape(Rectangle())
-            .onHover { hovering in
-                setHovered(hovering)
-                if hovering && !pushedCursor {
-                    NSCursor.pointingHand.push()
-                    pushedCursor = true
-                } else if !hovering && pushedCursor {
-                    NSCursor.pop()
-                    pushedCursor = false
-                }
-            }
-            .onDisappear {
-                if pushedCursor {
-                    NSCursor.pop()
-                    pushedCursor = false
-                }
-            }
-            .onTapGesture {
-                let cmd = NSEvent.modifierFlags.contains(.command)
-                onTap(cmd)
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: label))
-            .accessibilityHint(Text(verbatim: hint))
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction { onTap(false) }
     }
 }

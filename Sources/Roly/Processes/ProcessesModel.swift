@@ -2,6 +2,27 @@
 import AppKit
 import RolyCore
 
+/// Runs CPU diffing, ancestor-chain grouping, top-CPU selection and idle-helper analysis
+/// completely off `@MainActor` so 3-second refreshes never hitch scrolling or animation.
+private actor ProcessAnalyzer {
+    struct Snapshot: Sendable {
+        let processes: [RunningProcess]
+        let groups: [ProcessGroup]
+        let topCPU: [ProcessGroup]
+        let idleHelpers: [IdleHelper]
+    }
+
+    private var cpu = ProcessCPU()
+
+    func analyze(_ list: [RunningProcess], includeIdleHelpers: Bool) -> Snapshot {
+        let measured = cpu.apply(to: list)
+        let groups = ProcessGroup.build(measured)
+        let topCPU = Array(groups.sorted { $0.cpu > $1.cpu }.prefix(4))
+        let idle = includeIdleHelpers ? IdleHelpers.find(in: measured, pressure: IdleHelpers.pressure()) : []
+        return Snapshot(processes: measured, groups: groups, topCPU: topCPU, idleHelpers: idle)
+    }
+}
+
 /// Shared by the overview, the process page and the menu bar panel.
 @MainActor @Observable
 final class ProcessesModel {
@@ -21,6 +42,8 @@ final class ProcessesModel {
 
     private(set) var processes: [RunningProcess] = []
     private(set) var groups: [ProcessGroup] = []
+    /// Top 4 groups by CPU, precomputed off the main thread for the Control Room diorama.
+    private(set) var topCPU: [ProcessGroup] = []
     private(set) var stopResult: StopResult?
     /// A failed quit stays visible; a failed reading clears with the next good one.
     var error: String? {
@@ -34,15 +57,15 @@ final class ProcessesModel {
     /// Gets every reading, so long-lasting load can be noticed elsewhere.
     @ObservationIgnored var onRead: ([RunningProcess]) -> Void = { _ in }
     @ObservationIgnored private var systemMemory: (values: [Int32: Int64], time: ContinuousClock.Instant)?
-    @ObservationIgnored private var cpu = ProcessCPU()
+    @ObservationIgnored private let analyzer = ProcessAnalyzer()
 
     init(scope: Scope = .page) { self.scope = scope }
 
     /// Runs while a page shows it; leaving the page cancels it.
-    func watch() async {
+    func watch(interval: Duration = .seconds(3)) async {
         await refresh()
         while !Task.isCancelled {
-            try? await Task.sleep(for: .seconds(3))
+            try? await Task.sleep(for: interval)
             if !Task.isCancelled, scope == .panel || NSApplication.shared.windows.contains(where: { $0.canBecomeMain && $0.occlusionState.contains(.visible) }) {
                 await refresh()
             }
@@ -52,24 +75,28 @@ final class ProcessesModel {
     func refresh() async {
         do {
             // Show the list at once; the slow reading follows.
-            if processes.isEmpty { show(try await ProcessList.current()) }
+            if processes.isEmpty { await show(try await ProcessList.current()) }
             if scope == .page, systemMemory.map({ $0.time.duration(to: .now) > .seconds(60) }) ?? true {
                 systemMemory = (try await ProcessList.systemMemory(), .now)
             }
-            show(try await ProcessList.current(systemMemory: systemMemory?.values ?? [:]))
+            await show(try await ProcessList.current(systemMemory: systemMemory?.values ?? [:]))
             readError = nil
         } catch { if !Task.isCancelled { readError = error.localizedDescription } }
     }
 
-    private func show(_ list: [RunningProcess]) {
-        processes = cpu.apply(to: list)
+    private func show(_ list: [RunningProcess]) async {
+        let snapshot = await analyzer.analyze(list, includeIdleHelpers: scope == .page)
+        guard !Task.isCancelled else { return }
+        processes = snapshot.processes
         // The app quit later, after the user answered its question.
         if case let .stillOpen(process) = stopResult, !list.contains(where: { $0.pid == process.pid && $0.name == process.name }) {
             stopResult = .quit(process.name)
         }
-        groups = ProcessGroup.build(processes)
-        onRead(processes)
-        if scope == .page { idleHelpers = IdleHelpers.find(in: processes, pressure: IdleHelpers.pressure()) }
+        groups = snapshot.groups
+        if topCPU != snapshot.topCPU { topCPU = snapshot.topCPU }
+        AppIconStore.shared.prewarm(snapshot.groups.prefix(30).compactMap { $0.appURL?.path })
+        onRead(snapshot.processes)
+        if scope == .page, idleHelpers != snapshot.idleHelpers { idleHelpers = snapshot.idleHelpers }
     }
 
     func dismissResult() { stopResult = nil }

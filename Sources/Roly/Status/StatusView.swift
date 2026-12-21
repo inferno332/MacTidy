@@ -19,7 +19,6 @@ struct StatusView: View {
         let rule = Surface.edge(scheme)
         let strongRule = Surface.strongEdge(scheme)
         let ink = Surface.ink(scheme)
-        let muted = Surface.muted(scheme)
         let broken = startup.items.count(where: \.isProgramMissing)
         let newCount = startup.newLabels.count
 
@@ -48,17 +47,7 @@ struct StatusView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     AppUsageList(model: processes, search: "", startup: startup.items, top: .init(count: 5) { open(.processes) })
                     Spacer(minLength: 8)
-                    HStack {
-                        Text(networkLabel)
-                        Spacer()
-                        Text(networkSpeed)
-                    }
-                    .font(.system(size: 10.5, weight: .medium, design: .monospaced))
-                    .monospacedDigit()
-                    .foregroundStyle(muted)
-                    .padding(.horizontal, 24)
-                    .padding(.bottom, 14)
-                    .padding(.top, 8)
+                    StatusNetworkFooter()
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .overlay(alignment: .trailing) {
@@ -111,17 +100,7 @@ struct StatusView: View {
                         stampStyle: (broken > 0 || newCount > 0) ? .warn : .ok
                     ) { open(.startup) }
 
-                    LedgerModuleRow(
-                        icon: .drawer,
-                        title: String(localized: "Disk Usage"),
-                        detail: live.metrics?.disk.map {
-                            let free = shortBytes(Double($0.free))
-                            let total = shortBytes(Double($0.total))
-                            return "\(free.number) / \(total.number) \(total.unit)"
-                        } ?? "–",
-                        stamp: nil,
-                        stampStyle: .neutral
-                    ) { open(.disk) }
+                    StatusDiskLedgerRow { open(.disk) }
 
                     LedgerModuleRow(
                         icon: .oilCan,
@@ -132,16 +111,7 @@ struct StatusView: View {
                     ) { open(.maintenance) }
 
                     Spacer(minLength: 8)
-                    HStack {
-                        Text(batteryLabel)
-                        Spacer()
-                        Text(batteryHealth)
-                    }
-                    .font(.system(size: 10.5, weight: .medium, design: .monospaced))
-                    .monospacedDigit()
-                    .foregroundStyle(muted)
-                    .padding(.bottom, 14)
-                    .padding(.top, 8)
+                    StatusBatteryFooter(healthCapacity: model.status?.batteries?.first?.capacity)
                 }
                 .padding(.horizontal, 24)
                 .frame(width: 390, alignment: .topLeading)
@@ -153,30 +123,80 @@ struct StatusView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in Task { await startup.load() } }
         .onAppear { live.showsDetails = true }
         .onDisappear { live.showsDetails = false }
-        .task { await processes.watch() }
+        .task { await processes.watch(interval: .seconds(5)) }
         .task {
             await startup.load()
             if model.status == nil { await model.refresh() }
         }
     }
+}
 
-    private var networkLabel: String {
-        "NETWORK · \((live.connection ?? "OFFLINE").uppercased())"
+private struct StatusNetworkFooter: View {
+    @Environment(LiveModel.self) private var live
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        HStack {
+            Text(verbatim: "NETWORK · \((live.connection ?? "OFFLINE").uppercased())")
+            Spacer()
+            Text(verbatim: networkSpeed)
+        }
+        .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+        .monospacedDigit()
+        .foregroundStyle(Surface.muted(scheme))
+        .padding(.horizontal, 24)
+        .padding(.bottom, 14)
+        .padding(.top, 8)
     }
 
     private var networkSpeed: String {
         guard let net = live.metrics?.network else { return "–" }
         return "↓ \(shortRate(net.bytesIn)) · ↑ \(shortRate(net.bytesOut))"
     }
+}
+
+private struct StatusDiskLedgerRow: View {
+    let action: () -> Void
+    @Environment(LiveModel.self) private var live
+
+    var body: some View {
+        LedgerModuleRow(
+            icon: .drawer,
+            title: String(localized: "Disk Usage"),
+            detail: live.metrics?.disk.map {
+                let free = shortBytes(Double($0.free))
+                let total = shortBytes(Double($0.total))
+                return "\(free.number) / \(total.number) \(total.unit)"
+            } ?? "–",
+            stamp: nil,
+            stampStyle: .neutral,
+            action: action
+        )
+    }
+}
+
+private struct StatusBatteryFooter: View {
+    let healthCapacity: Int?
+    @Environment(LiveModel.self) private var live
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        HStack {
+            Text(verbatim: batteryLabel)
+            Spacer()
+            Text(verbatim: healthCapacity.map { "\($0)% HEALTH" } ?? "")
+        }
+        .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+        .monospacedDigit()
+        .foregroundStyle(Surface.muted(scheme))
+        .padding(.bottom, 14)
+        .padding(.top, 8)
+    }
 
     private var batteryLabel: String {
         guard let bat = live.metrics?.battery else { return "POWER · AC" }
         let cycles = live.details?.battery?.cycles
         return cycles.map { "BATTERY \(bat.percent)% · \($0) CYC" } ?? "BATTERY \(bat.percent)%"
-    }
-
-    private var batteryHealth: String {
-        model.status?.batteries?.first?.capacity.map { "\($0)% HEALTH" } ?? ""
     }
 }
 

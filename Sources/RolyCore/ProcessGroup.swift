@@ -15,38 +15,68 @@ public struct ProcessGroup: Identifiable, Equatable, Sendable {
     public let launcher: String?
     public let members: [RunningProcess]
     /// Watts of all members that macOS gives a number for. Nil when there is none.
-    public var power: Double? {
-        let known = members.compactMap(\.power)
-        return known.isEmpty ? nil : known.reduce(0, +)
+    public let power: Double?
+
+    public init(
+        id: String, name: String, appURL: URL?, cpu: Double, memory: Int64, count: Int,
+        main: RunningProcess, launcher: String?, members: [RunningProcess]
+    ) {
+        self.id = id
+        self.name = name
+        self.appURL = appURL
+        self.cpu = cpu
+        self.memory = memory
+        self.count = count
+        self.main = main
+        self.launcher = launcher
+        self.members = members
+        var totalPower = 0.0
+        var hasPower = false
+        for member in members {
+            if let watts = member.power {
+                totalPower += watts
+                hasPower = true
+            }
+        }
+        self.power = hasPower ? totalPower : nil
     }
 
     public static func build(_ processes: [RunningProcess]) -> [ProcessGroup] {
-        let byID = Dictionary(processes.map { ($0.pid, $0) }) { first, _ in first }
+        var byID: [Int32: (process: RunningProcess, appURL: URL?)] = [:]
+        byID.reserveCapacity(processes.count)
+        for process in processes where byID[process.pid] == nil {
+            byID[process.pid] = (process, process.appURL)
+        }
         /// The topmost app among the process and its ancestors. A tool started
         /// from an app counts as that app's use.
-        func app(of process: RunningProcess) -> URL? {
-            var found = process.appURL, current = process
+        func app(of process: RunningProcess, ownURL: URL?) -> URL? {
+            var found = ownURL, current = process
             for _ in 0..<64 {
                 guard current.parent > 1, let parent = byID[current.parent] else { break }
-                found = parent.appURL ?? found
-                current = parent
+                if let parentURL = parent.appURL { found = parentURL }
+                current = parent.process
             }
             return found
         }
-        let groups = Dictionary(grouping: processes.map { ($0, app(of: $0)) }) { $0.1?.path ?? $0.0.path }
+        let tagged = processes.map { process -> (RunningProcess, URL?, URL?) in
+            let ownURL = byID[process.pid]?.appURL
+            return (process, ownURL, app(of: process, ownURL: ownURL))
+        }
+        let groups = Dictionary(grouping: tagged) { $0.2?.path ?? $0.0.path }
         return groups.compactMap { id, members in
-            let url = members[0].1
-            let own = members.map(\.0).filter { url == nil || $0.appURL == url }
+            let url = members[0].2
+            let own = members.compactMap { url == nil || $0.1 == url ? $0.0 : nil }
             let program = url.map { $0.path + "/Contents/MacOS/" }
             guard let main = own.min(by: {
                 let first = program.map($0.path.hasPrefix) ?? true, second = program.map($1.path.hasPrefix) ?? true
                 return first != second ? first : $0.pid < $1.pid
             }) else { return nil }
+            let rawMembers = members.map(\.0)
             return ProcessGroup(
                 id: id, name: url?.deletingPathExtension().lastPathComponent ?? main.name, appURL: url,
-                cpu: members.reduce(0) { $0 + $1.0.cpu }, memory: members.reduce(0) { $0 + $1.0.memory },
-                count: members.count, main: main,
-                launcher: main.parent > 1 ? byID[main.parent]?.name : nil, members: members.map(\.0))
+                cpu: rawMembers.reduce(0) { $0 + $1.cpu }, memory: rawMembers.reduce(0) { $0 + $1.memory },
+                count: rawMembers.count, main: main,
+                launcher: main.parent > 1 ? byID[main.parent]?.process.name : nil, members: rawMembers)
         }
     }
 

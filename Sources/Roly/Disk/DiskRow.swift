@@ -11,10 +11,7 @@ struct DiskRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(nsImage: NSWorkspace.shared.icon(forFile: entry.path))
-                .resizable()
-                .frame(width: 20, height: 20)
-                .accessibilityHidden(true)
+            AppIcon(url: URL(filePath: entry.path), fallback: entry.isDir ? "folder" : "doc", size: 20)
             Text(entry.name).lineLimit(1).truncationMode(.middle)
             Spacer()
             if let growth {

@@ -10,7 +10,11 @@ enum ArtSheet {
         let arguments = CommandLine.arguments
         let url = URL(fileURLWithPath: arguments.count > 1 ? arguments[1] : "art-sheet.png")
         let dark = arguments.contains("dark")
-        let renderer = ImageRenderer(content: Sheet(onlyOffices: arguments.contains("offices")).environment(\.colorScheme, dark ? .dark : .light))
+        let renderer = ImageRenderer(
+            content: Sheet(onlyOffices: arguments.contains("offices"))
+                .environment(\.colorScheme, dark ? .dark : .light)
+                .environment(\.dioramaLiveStage, false)
+        )
         renderer.scale = 2
         renderer.proposedSize = ProposedViewSize(width: nil, height: nil)
         var made: CGImage?

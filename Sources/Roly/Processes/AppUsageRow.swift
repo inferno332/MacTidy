@@ -4,10 +4,12 @@ import SwiftUI
 import RolyCore
 
 /// One app or process. A group with helpers has a chevron that shows them.
-struct AppUsageRow: View {
+struct AppUsageRow: View, Equatable {
     static let memoryWidth: CGFloat = 80, cpuWidth: CGFloat = 130, powerWidth: CGFloat = 70, pidWidth: CGFloat = 60, menuWidth: CGFloat = 24
     let group: ProcessGroup
     let startup: [StartupItem]
+    let isExpandedValue: Bool
+    let isPinnedValue: Bool
     /// Nil for a process shown inside its group: it has nothing to expand.
     var isExpanded: Binding<Bool>?
     var isMember = false
@@ -18,6 +20,14 @@ struct AppUsageRow: View {
     @State private var isHovered = false
     @State private var showsReason = false
     @Environment(\.colorScheme) private var scheme
+
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.group == rhs.group
+            && lhs.isMember == rhs.isMember
+            && lhs.isExpandedValue == rhs.isExpandedValue
+            && lhs.isPinnedValue == rhs.isPinnedValue
+            && lhs.startup.count == rhs.startup.count
+    }
 
     var body: some View {
         HStack(spacing: 12) {

@@ -32,6 +32,7 @@ struct OverviewHero: View {
                 cpu: ((metrics?.cpuPercent ?? 0) / 5).rounded() * 5,
                 memory: ((metrics?.memory?.percent ?? 0) / 5).rounded() * 5,
                 disk: (metrics?.disk?.percent ?? 0).rounded(),
+                fanRpm: live.details?.fans.max() ?? 0,
                 labels: labels(metrics),
                 health: health(advice),
                 strain: strain(advice),
@@ -149,12 +150,12 @@ struct OverviewHero: View {
             .padding(.leading, 30)
             .padding(.top, 26)
             .padding(.bottom, 22)
+            .animation(Motion.settle, value: advice)
         }
         .frame(height: 274)
         .overlay(alignment: .bottom) {
             Rectangle().fill(strongRule).frame(height: 1.5)
         }
-        .animation(Motion.settle, value: advice)
     }
 
     private var osText: String {
