@@ -15,7 +15,9 @@ struct ProcessesView: View {
             LedgerPageStrip(
                 icon: .windUpKey,
                 title: String(localized: "Processes"),
-                subtitle: String(localized: "\(model.processes.count) processes")
+                subtitle: isGrouped
+                    ? String(localized: "\(model.processes.count) processes · \(model.groups.count) groups")
+                    : String(localized: "\(model.processes.count) processes")
             ) {
                 HStack(spacing: 8) {
                     LedgerSearchField(

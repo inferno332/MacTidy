@@ -89,6 +89,7 @@ struct UpdateRow: View {
                     Button(actionName, action: apply)
                         .ledgerButton()
                         .disabled(isBusy)
+                        .frame(minWidth: 124, alignment: .trailing)
                 } else {
                     Button(action: apply) {
                         HStack(spacing: 4) {
@@ -98,6 +99,7 @@ struct UpdateRow: View {
                     }
                     .ledgerGhostButton(compact: true)
                     .disabled(isBusy)
+                    .frame(minWidth: 124, alignment: .trailing)
                 }
             }
         }
@@ -146,7 +148,7 @@ struct UpdateFailureNote: View {
                 DisclosureGroup("Details") {
                     VStack(alignment: .leading, spacing: 6) {
                         if !failure.details.isEmpty { Text(failure.details).font(.caption).textSelection(.enabled) }
-                        if let command = failure.command { Button("Copy Command") { Clipboard.copy(command) }.ledgerButton() }
+                        if let command = failure.command { CopyCommandButton(command: command) }
                     }
                 }
                 .font(.system(size: 12))

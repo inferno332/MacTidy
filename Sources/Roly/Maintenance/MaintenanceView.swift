@@ -29,7 +29,7 @@ struct MaintenanceView: View {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     LedgerSectionHeader(
                         title: String(localized: "Quick repairs"),
-                        detail: String(localized: "No password needed"),
+                        detail: String(localized: "No files deleted"),
                         horizontalPadding: 24
                     )
                     ForEach(MaintenanceTask.allCases.filter { !$0.isRestart }) { task in
@@ -38,7 +38,7 @@ struct MaintenanceView: View {
                         }
                     }
                     RestartRow(model: model)
-                    Text("None of these tasks delete your files or need a password.")
+                    Text("None of these tasks delete your files. Optional Terminal commands may ask for your administrator password.")
                         .font(.system(size: 11.5))
                         .foregroundStyle(muted)
                         .padding(.horizontal, 24)

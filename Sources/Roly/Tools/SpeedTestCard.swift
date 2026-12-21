@@ -32,7 +32,7 @@ struct SpeedTestCard: View {
                 figure(String(localized: "Upload"), megabits(record.result.upload), "Mbps")
                 if let latency = record.result.latency { figure(String(localized: "Latency"), Int(latency).formatted(), "ms") }
                 if let rpm = record.result.responsiveness, let level = record.result.level {
-                    figure(String(localized: "Responsiveness"), level.name, "\(Int(rpm).formatted()) RPM")
+                    figure(String(localized: "Responsiveness"), level.name, String(localized: "\(Int(rpm).formatted()) / min"))
                         .help("How many round trips fit in a minute while the line is busy. Higher is better for calls and games.")
                 }
             }
@@ -52,12 +52,18 @@ struct SpeedTestCard: View {
         FlowLayout(spacing: 16) {
             ForEach(model.addresses) { item in
                 HStack(spacing: 6) {
-                    Text(item.isTunnel ? "VPN (\(item.interface))" : item.interface).foregroundStyle(.secondary)
+                    Text(interfaceLabel(for: item)).foregroundStyle(.secondary)
                     Text(item.address).monospacedDigit().textSelection(.enabled)
                 }
                 .font(.callout)
             }
         }
+    }
+
+    private func interfaceLabel(for item: NetworkAddress) -> String {
+        if item.isTunnel { return "VPN (\(item.interface))" }
+        if item.interface == "en0", let connection = live.connection { return "\(connection) (\(item.interface))" }
+        return item.interface
     }
 
     private func megabits(_ value: Double) -> String { (value / 1_000_000).formatted(.number.precision(.fractionLength(0...1))) }

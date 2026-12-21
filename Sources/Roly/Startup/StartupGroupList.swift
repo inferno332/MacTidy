@@ -10,9 +10,11 @@ struct StartupGroupList: View {
     @State private var expanded: Set<StartupGroup.ID> = []
 
     var body: some View {
-        ForEach(StartupGroup.group(items)) { group in
+        let grouped = StartupGroup.group(items)
+        let hasExpandable = grouped.contains { $0.items.count > 1 }
+        ForEach(grouped) { group in
             if group.items.count == 1 {
-                row(group.items[0], indented: false)
+                row(group.items[0], indented: false, reserveChevron: hasExpandable)
             } else {
                 let isOpen = expanded.contains(group.id)
                 StartupGroupHeaderRow(group: group, isOpen: isOpen) {
@@ -20,20 +22,21 @@ struct StartupGroupList: View {
                 }
                 if isOpen {
                     ForEach(group.items) { item in
-                        row(item, indented: true)
+                        row(item, indented: true, reserveChevron: false)
                     }
                 }
             }
         }
     }
 
-    private func row(_ item: StartupItem, indented: Bool) -> some View {
+    private func row(_ item: StartupItem, indented: Bool, reserveChevron: Bool) -> some View {
         StartupRow(
             item: item,
             isChanging: model.changing == item.id,
             isNew: model.newLabels.contains(item.label),
             runtime: model.runtimes[item.id],
             indented: indented,
+            reserveChevron: reserveChevron,
             remove: item.isRemovable ? { pending = item } : nil
         ) { Task { await model.toggle(item) } }
     }

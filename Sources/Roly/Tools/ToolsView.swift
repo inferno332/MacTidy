@@ -15,7 +15,7 @@ struct ToolsView: View {
                 title: String(localized: "Tools"),
                 subtitle: model.awake.isOn ? model.awake.status : String(localized: "Quick utilities")
             ) {
-                LedgerRefreshButton(title: String(localized: "Refresh"), isEnabled: true, action: model.refresh)
+                LedgerRefreshButton(title: String(localized: "Refresh drives and addresses"), isEnabled: true, action: model.refresh)
             }
             columns
         }

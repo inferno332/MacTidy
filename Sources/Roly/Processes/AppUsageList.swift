@@ -66,25 +66,24 @@ struct AppUsageList: View {
             HStack(spacing: 12) {
                 Group {
                     if top == nil {
-                        header(String(localized: "Apps and processes (\(groups.count))"), .name, help: String(localized: "Sort by name"))
+                        header(String(localized: "Apps and processes (\(groups.count))").uppercased(), .name, help: String(localized: "Sort by name"))
                     } else {
-                        Text("PROCESS")
-                            .font(.system(size: 10, weight: .bold, design: .monospaced))
-                            .tracking(0.5)
+                        Text(String(localized: "Process").uppercased())
                             .foregroundStyle(muted)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                header(top == nil ? String(localized: "Memory") : String(localized: "MEMORY"), .memory).frame(width: AppUsageRow.memoryWidth, alignment: .trailing)
+                header(String(localized: "Memory").uppercased(), .memory).frame(width: AppUsageRow.memoryWidth, alignment: .trailing)
                 header("CPU", .cpu, help: String(localized: "Sort by CPU. 100% is one fully busy core."))
                     .frame(width: AppUsageRow.cpuWidth, alignment: .trailing)
-                header(top == nil ? String(localized: "Power") : String(localized: "POWER"), .power, help: String(localized: "Sort by power. macOS gives no number for processes of other users."))
+                header(String(localized: "Power").uppercased(), .power, help: String(localized: "Sort by power. macOS gives no number for processes of other users."))
                     .frame(width: AppUsageRow.powerWidth, alignment: .trailing)
                 Group { if top == nil { header("PID", .pid) } else { Text(verbatim: "PID") } }
                     .frame(width: AppUsageRow.pidWidth, alignment: .trailing)
                 Color.clear.frame(width: AppUsageRow.menuWidth, height: 1)
             }
-            .font(top == nil ? .callout : .system(size: 10, weight: .bold, design: .monospaced))
+            .font(.system(size: 10, weight: .bold, design: .monospaced))
+            .tracking(0.5)
             .foregroundStyle(muted)
             .padding(.horizontal, top == nil ? 14 : 24)
             .frame(height: 28)
@@ -144,7 +143,7 @@ struct AppUsageList: View {
             }
         }
         .buttonStyle(.plain)
-        .foregroundStyle(sort.key == key ? .primary : .secondary)
+        .foregroundStyle(sort.key == key ? Surface.ink(scheme) : Surface.muted(scheme))
         .help(help ?? String(localized: "Sort by \(title)"))
         .accessibilityAddTraits(sort.key == key ? .isSelected : [])
     }

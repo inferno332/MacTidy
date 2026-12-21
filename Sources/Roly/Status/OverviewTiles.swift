@@ -70,7 +70,7 @@ struct OverviewTiles: View {
                 tagIsWarning: isWarn,
                 value: percent(load),
                 unit: "%",
-                footnote: Self.gpuCores.map { "\($0) cores active" } ?? String(localized: "Graphics"),
+                footnote: Self.gpuCores.map { String(localized: "\($0)-core GPU") } ?? String(localized: "Graphics"),
                 barFraction: (load ?? 0) / 100,
                 series: live.history[.gpu]
             )
@@ -102,15 +102,15 @@ struct OverviewTiles: View {
     }
 
     private func diskCell(_ disk: LiveMetrics.Usage?, _ activity: DetailMetrics.DiskActivity?) -> some View {
-        let free = shortBytes(Double(disk?.free ?? 0)), total = shortBytes(Double(disk?.total ?? 0))
+        let used = shortBytes(Double(disk?.used ?? 0)), free = shortBytes(Double(disk?.free ?? 0))
         let isWarn = (disk?.percent ?? 0) >= 90
         return TileButton(title: String(localized: "Disk")) {
             LedgerCell(
                 label: String(localized: "Disk"),
-                tag: "\(total.number) \(total.unit)",
-                tagIsWarning: false,
-                value: free.number,
-                unit: "\(free.unit) free",
+                tag: String(localized: "\(free.number) \(free.unit) free"),
+                tagIsWarning: isWarn,
+                value: used.number,
+                unit: String(localized: "\(used.unit) used"),
                 footnote: activity.map { "R \(shortRate($0.read)) · W \(shortRate($0.written))" } ?? " ",
                 barFraction: (disk?.percent ?? 0) / 100,
                 isWarning: isWarn
@@ -134,9 +134,9 @@ struct OverviewTiles: View {
                 value: (fan.map { Int($0.rounded()) } ?? heat.map { Temperature.degrees($0) })?.formatted() ?? "–",
                 unit: fan == nil ? Temperature.unit : String(localized: "RPM"),
                 footnote: fan == 0 ? String(localized: "Fan is resting") : String(localized: "Managed by macOS"),
-                barFraction: fan.map { min(max($0 / 6000.0, 0.08), 1.0) } ?? ((heat ?? 0) / 105.0),
+                barFraction: fan.map { $0 <= 0 ? 0 : min(max($0 / 6000.0, 0.08), 1.0) } ?? ((heat ?? 0) / 105.0),
                 isWarning: isWarn,
-                series: live.history[.heat]
+                series: fan == nil ? live.history[.heat] : nil
             )
         } details: {
             CoolingDetails(details: details, cpuPeak: live.cpuHeatPeak)
@@ -226,8 +226,8 @@ private struct LedgerCell: View {
     @ViewBuilder
     private func meterView(ink: Color, rule: Color, warn: Color) -> some View {
         if let coreLoads, !coreLoads.isEmpty {
-            HStack(alignment: .bottom, spacing: 3) {
-                ForEach(Array(coreLoads.prefix(10).enumerated()), id: \.offset) { _, load in
+            HStack(alignment: .bottom, spacing: coreLoads.count > 12 ? 2 : 3) {
+                ForEach(Array(coreLoads.enumerated()), id: \.offset) { _, load in
                     let pct = max(0.16, min(1.0, load / 100.0))
                     Rectangle()
                         .fill(load >= 15 ? (isWarning ? warn : ink) : rule)

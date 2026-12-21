@@ -11,18 +11,29 @@ private actor LiveSampleWorker {
         let details: DetailMetrics?
         let sensors: DetailMetrics?
         let diskForAlert: LiveMetrics.Usage?
+        let memoryPressure: DetailMetrics.Pressure
     }
 
     private var sampler = LiveSampler()
     private var detailSampler = DetailSampler()
 
-    func sample(isWatched: Bool, layout: MenuBarLayout, needsDiskAlert: Bool) -> Reading {
-        let metrics = isWatched ? sampler.sample() : sampler.sample(for: layout.metrics)
+    func sample(isWatched: Bool, isWindowVisible: Bool, layout: MenuBarLayout, needsDiskAlert: Bool) -> Reading {
+        let metrics: LiveMetrics
+        if isWatched {
+            metrics = sampler.sample()
+        } else if isWindowVisible {
+            var needed = Set(layout.metrics)
+            needed.formUnion([.memory, .disk, .network])
+            metrics = sampler.sample(for: Array(needed))
+        } else {
+            metrics = sampler.sample(for: layout.metrics)
+        }
         let details = isWatched ? detailSampler.sample() : nil
         let sensors = isWatched ? details : (layout.needsSensors
             ? detailSampler.sampleSensors(includingPower: layout.metrics.contains(.power)) : nil)
         let diskForAlert = needsDiskAlert ? (metrics.disk ?? sampler.diskUsage()) : nil
-        return Reading(metrics: metrics, details: details, sensors: sensors, diskForAlert: diskForAlert)
+        let pressure = details?.memory?.pressure ?? ((isWatched || isWindowVisible) ? IdleHelpers.pressure() : .normal)
+        return Reading(metrics: metrics, details: details, sensors: sensors, diskForAlert: diskForAlert, memoryPressure: pressure)
     }
 
     func readNow() -> (LiveMetrics, DetailMetrics) {
@@ -40,6 +51,8 @@ final class LiveModel {
     private static let toldDiskFullKey = "diskNotificationSent"
     private(set) var metrics: LiveMetrics?
     private(set) var details: DetailMetrics?
+    /// Live memory pressure updated whenever the window is visible, matching `HealthAdvice`.
+    private(set) var memoryPressure: DetailMetrics.Pressure = .normal
     private(set) var history: [Series: [Double]] = [:]
     /// Highest speeds since Roly started, in bytes per second.
     private(set) var peakReceived = 0.0
@@ -84,18 +97,23 @@ final class LiveModel {
 
     private func sample() async -> Bool {
         // Graphics, sensor and battery readings are the costly part, so skip them when
-        // neither the overview nor the menu bar panel shows them.
-        let showsPage = showsDetails && NSApplication.shared.windows.contains { $0.canBecomeMain && $0.occlusionState.contains(.visible) }
-        let isWatched = showsPage || isPanelOpen
+        // neither the overview nor the menu bar panel shows them. Lightweight RAM, disk
+        // and network readings still update while the main window is visible on any tab.
+        let isWindowVisible = NSApplication.shared.windows.contains { $0.canBecomeMain && $0.occlusionState.contains(.visible) }
+        let isWatched = (showsDetails && isWindowVisible) || isPanelOpen
         let layout = MenuBarLayout.load()
         let needsDiskAlert = UserDefaults.standard.bool(forKey: Self.tellsDiskFullKey) && diskAlert.isDue()
-        let reading = await worker.sample(isWatched: isWatched, layout: layout, needsDiskAlert: needsDiskAlert)
+        let reading = await worker.sample(isWatched: isWatched, isWindowVisible: isWindowVisible, layout: layout, needsDiskAlert: needsDiskAlert)
 
         if isWatched {
             if metrics != reading.metrics { metrics = reading.metrics }
             if details != reading.details { details = reading.details }
+            if memoryPressure != reading.memoryPressure { memoryPressure = reading.memoryPressure }
             record(reading.metrics)
             checkDriveOnce()
+        } else if isWindowVisible {
+            if metrics != reading.metrics { metrics = reading.metrics }
+            if memoryPressure != reading.memoryPressure { memoryPressure = reading.memoryPressure }
         }
         if let disk = reading.diskForAlert { checkDisk(disk) }
         let text = layout.text(live: reading.metrics, details: reading.sensors) { $0.label }
@@ -112,6 +130,9 @@ final class LiveModel {
             guard !Task.isCancelled else { return }
             if self.metrics != newMetrics { self.metrics = newMetrics }
             if self.details != newDetails { self.details = newDetails }
+            if let pressure = newDetails.memory?.pressure, self.memoryPressure != pressure {
+                self.memoryPressure = pressure
+            }
         }
     }
 
