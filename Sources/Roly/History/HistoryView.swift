@@ -45,7 +45,7 @@ struct HistoryView: View {
                 ) { batchTitle in
                     query = query.caseInsensitiveCompare(batchTitle) == .orderedSame ? "" : batchTitle
                 }
-                .frame(height: 136)
+                .frame(height: 142)
                 .frame(maxWidth: .infinity)
                 .overlay(alignment: .bottom) {
                     Rectangle().fill(Surface.strongEdge(scheme)).frame(height: 1.5)
@@ -77,11 +77,11 @@ struct HistoryView: View {
                     Spacer()
                 }
                 .font(.system(size: 11, design: .monospaced))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Surface.muted(scheme))
                 .padding(.horizontal, 24)
                 .padding(.vertical, 10)
                 .overlay(alignment: .top) {
-                    Rectangle().fill(Color.primary.opacity(0.12)).frame(height: 1)
+                    Rectangle().fill(Surface.edge(scheme)).frame(height: 1)
                 }
             }
         }

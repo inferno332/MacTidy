@@ -37,7 +37,7 @@ private struct NotificationToggle: View {
 
     var body: some View {
         Section {
-            Toggle(title, isOn: Binding(get: { isOn || isAsking }, set: { set($0) })).controlSize(.mini).disabled(isAsking)
+            Toggle(title, isOn: Binding(get: { isOn || isAsking }, set: { set($0) })).disabled(isAsking)
         } footer: {
             Text(isDenied ? String(localized: "macOS does not allow Roly to send notifications. Allow them in System Settings > Notifications, then turn this on again.") : note)
         }

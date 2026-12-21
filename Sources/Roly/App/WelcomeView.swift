@@ -77,13 +77,14 @@ private struct WelcomeRow<Actions: View>: View {
     let title: LocalizedStringKey
     let detail: LocalizedStringKey
     @ViewBuilder var actions: Actions
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
             RowSymbol(name: symbol, color: color)
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.headline)
-                Text(detail).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(title).font(.headline).foregroundStyle(Surface.ink(scheme))
+                Text(detail).foregroundStyle(Surface.muted(scheme)).fixedSize(horizontal: false, vertical: true)
                 HStack { actions }.padding(.top, 2)
             }
         }

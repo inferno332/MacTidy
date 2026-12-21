@@ -12,6 +12,7 @@ struct AwakeMenu: View {
     @Bindable var awake: KeepAwake
     @State private var isPicking = false
     @State private var time = Date.now.addingTimeInterval(3600)
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         if awake.isOn {
@@ -48,5 +49,6 @@ struct AwakeMenu: View {
             }
         }
         .padding(16)
+        .background(Surface.page(scheme))
     }
 }

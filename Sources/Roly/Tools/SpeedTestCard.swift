@@ -6,6 +6,7 @@ import RolyCore
 struct SpeedTestCard: View {
     let model: ToolsModel
     @Environment(LiveModel.self) private var live
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         ToolCard(title: String(localized: "Network Speed Test"), note: String(localized: "Uses Apple's tool and servers. Takes about 15 seconds and uses data."),
@@ -38,7 +39,7 @@ struct SpeedTestCard: View {
             }
             Text(caption(record))
                 .font(.system(size: 11, design: .monospaced))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Surface.muted(scheme))
         }
         .opacity(model.isTestingSpeed ? 0.5 : 1)
     }
@@ -52,8 +53,8 @@ struct SpeedTestCard: View {
         FlowLayout(spacing: 16) {
             ForEach(model.addresses) { item in
                 HStack(spacing: 6) {
-                    Text(interfaceLabel(for: item)).foregroundStyle(.secondary)
-                    Text(item.address).monospacedDigit().textSelection(.enabled)
+                    Text(interfaceLabel(for: item)).foregroundStyle(Surface.muted(scheme))
+                    Text(item.address).foregroundStyle(Surface.ink(scheme)).monospacedDigit().textSelection(.enabled)
                 }
                 .font(.callout)
             }
@@ -73,12 +74,12 @@ struct SpeedTestCard: View {
             Text(name.uppercased())
                 .font(.system(size: 9.5, weight: .bold, design: .monospaced))
                 .tracking(0.5)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Surface.muted(scheme))
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(value).figure(value, size: .system(size: 20, weight: .heavy))
+                Text(value).figure(value, size: .system(size: 20, weight: .heavy)).foregroundStyle(Surface.ink(scheme))
                 Text(unit)
                     .font(.system(size: 11, design: .monospaced))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Surface.muted(scheme))
             }
         }
         .accessibilityElement(children: .combine)

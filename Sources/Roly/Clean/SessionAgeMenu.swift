@@ -23,12 +23,28 @@ struct SessionAgeMenu: View {
     let change: (Int?) -> Void
 
     var body: some View {
-        Picker("Show sessions older than", selection: Binding(get: { days }, set: { change($0) })) {
-            ForEach(Self.choices, id: \.self) { Text("Older than \($0) days").tag(Int?.some($0)) }
+        LedgerMenuButton(title: title) {
+            ForEach(Self.choices, id: \.self) { choice in
+                Button {
+                    change(choice)
+                } label: {
+                    let label = String(localized: "Older than \(choice) days")
+                    if days == choice { Label(label, systemImage: "checkmark") } else { Text(label) }
+                }
+            }
             Divider()
-            Text("Off").tag(Int?.none)
+            Button {
+                change(nil)
+            } label: {
+                let label = String(localized: "Off")
+                if days == nil { Label(label, systemImage: "checkmark") } else { Text(label) }
+            }
         }
-        .labelsHidden().controlSize(.small).fixedSize()
+        .accessibilityLabel(Text("Show sessions older than"))
         .help("Choose which sessions are listed. Only this group is searched again.")
+    }
+
+    private var title: String {
+        days.map { String(localized: "Older than \($0) days") } ?? String(localized: "Off")
     }
 }

@@ -8,9 +8,9 @@ struct MenuBarSettings: View {
 
     var body: some View {
         Section {
-            Toggle("Show the icon", isOn: $layout.showsIcon).controlSize(.mini).disabled(layout.metrics.isEmpty)
-            Toggle("Name each value", isOn: $layout.showsLabels).controlSize(.mini)
-            Toggle("Show a cup while Keep Mac Awake is on", isOn: $layout.showsAwake).controlSize(.mini)
+            Toggle("Show the icon", isOn: $layout.showsIcon).disabled(layout.metrics.isEmpty)
+            Toggle("Name each value", isOn: $layout.showsLabels)
+            Toggle("Show a cup while Keep Mac Awake is on", isOn: $layout.showsAwake)
             ForEach(Array(layout.metrics.enumerated()), id: \.element) { index, metric in
                 LabeledContent {
                     HStack {

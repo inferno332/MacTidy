@@ -57,9 +57,8 @@ public struct UpdatesDockScene: View {
             let floorY = H * (hasTags ? 0.77 : 0.84)
             let s = min(1.0, max(0.60, H / 160.0))
             let stageLeft = reserve > 0 ? reserve + 26 : 24
-            let halX = max(stageLeft + 140, max(g.platformStepX + 26 * s, W - 44 * s)).rounded()
-            let signX = (halX - 48 * s).rounded()
-            let parcelsRight = max(stageLeft + 100, signX - 42 * s)
+            let halX = max(stageLeft + 150, max(g.platformStepX + 30 * s, W - 78 * s)).rounded()
+            let parcelsRight = max(stageLeft + 100, min(g.platformStepX - 24 * s, halX - 54 * s))
             let centers = DioramaLayout.slots(count: shown.count, minX: stageLeft + 52 * s, maxX: parcelsRight)
 
             ZStack(alignment: .topLeading) {
@@ -96,7 +95,7 @@ public struct UpdatesDockScene: View {
                         detail: pair.0.detail,
                         highlighted: pair.0.selected > 0 || hoveredID == pair.0.id
                     )
-                    .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 88, in: W), y: min(H - 16, floorY + 15))
+                    .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 88, in: W), y: min(H - 18.5, floorY + 15))
                 }
             }
             .frame(width: W, height: H, alignment: .topLeading)
@@ -171,10 +170,10 @@ public struct StartupClockworkScene: View {
         GeometryReader { geo in
             let W = geo.size.width
             let H = geo.size.height
-            let floorY = H * 0.76
+            let floorY = H * 0.775
             let s = min(1.0, max(0.62, H / 118.0))
-            let bankLeft: CGFloat = 134
-            let bankRight = max(bankLeft + 180, W - 136)
+            let bankLeft: CGFloat = 148
+            let bankRight = max(bankLeft + 180, W - 144)
             let centers = DioramaLayout.slots(count: banks.count, minX: bankLeft, maxX: bankRight)
 
             ZStack(alignment: .topLeading) {
@@ -213,7 +212,7 @@ public struct StartupClockworkScene: View {
                         detail: bank.detail,
                         highlighted: isActive || (bank.id == "broken" && brokenCount > 0)
                     )
-                    .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 70, in: W), y: min(H - 16, floorY + 15))
+                    .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 70, in: W), y: min(H - 18.5, floorY + 15))
                 }
             }
             .frame(width: W, height: H, alignment: .topLeading)
@@ -468,7 +467,7 @@ public struct HistoryArchiveScene: View {
             let W = geo.size.width
             let H = geo.size.height
             let hasTags = !shown.isEmpty
-            let floorY = H * (hasTags ? 0.72 : 0.85)
+            let floorY = H * (hasTags ? 0.75 : 0.85)
             let s = min(1.0, max(0.60, H / 145.0))
             let stageLeft = reserve > 0 ? reserve + 26 : 24
             let rolyX = (W - 48 * s).rounded()
@@ -507,7 +506,7 @@ public struct HistoryArchiveScene: View {
                         detail: pair.0.detail,
                         highlighted: hoveredID == pair.0.id
                     )
-                    .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 92, in: W), y: min(H - 16, floorY + 15))
+                    .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 92, in: W), y: min(H - 18.5, floorY + 15))
                 }
             }
             .frame(width: W, height: H, alignment: .topLeading)

@@ -23,6 +23,7 @@ struct MissingMoleNotice: View {
 /// The last move to the Trash, and how much Roly has moved in all.
 struct MovedSoFar: View {
     @Environment(HistoryStore.self) private var history
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         if let last = history.batches.first {
@@ -30,7 +31,7 @@ struct MovedSoFar: View {
                 Text("Last moved to the Trash: \(bytes(last.size)), \(last.date, format: .dateTime.day().month().year())")
                 Text("In total: \(bytes(history.total.bytes))")
             }
-            .font(.callout).foregroundStyle(.secondary).monospacedDigit()
+            .font(.callout).foregroundStyle(Surface.muted(scheme)).monospacedDigit()
         }
     }
 }
@@ -39,14 +40,19 @@ struct MovedSoFar: View {
 struct SkippedNotice: View {
     let title: String
     let undo: () -> Void
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         HStack {
-            Label("“\(title)” will always be skipped", systemImage: "hand.raised").lineLimit(1).truncationMode(.middle)
+            Label("“\(title)” will always be skipped", systemImage: "hand.raised")
+                .foregroundStyle(Surface.ink(scheme))
+                .lineLimit(1)
+                .truncationMode(.middle)
             Spacer()
-            Button("Undo", action: undo)
+            Button("Undo", action: undo).ledgerButton()
         }
-        .padding(16)
-        .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 10))
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .paperSheet()
     }
 }

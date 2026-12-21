@@ -29,6 +29,8 @@ struct DiskEntryList<Row: View>: View {
                     ForEach(sections) { section in Section(section.title) { rows(section.entries) } }
                 }
             }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
             .task(id: scrollTarget) { if let scrollTarget { proxy.scrollTo(scrollTarget, anchor: .center) } }
         }
         .contextMenu(forSelectionType: String.self) { paths in
