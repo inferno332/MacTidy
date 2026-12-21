@@ -59,6 +59,10 @@ struct CleanView: View {
             model.checkMole()
             model.checkOpenApps()
             model.checkFreeSpace()
+            if UserDefaults.standard.bool(forKey: CleanModel.hasScannedOnceKey),
+               !model.hasScanned, !model.isScanning, model.result == nil {
+                model.scan()
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             model.checkMole()
@@ -86,12 +90,9 @@ struct CleanView: View {
         let paper = Surface.page(scheme)
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
-        let rule = Surface.edge(scheme)
-        let strongRule = Surface.strongEdge(scheme)
 
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                // 1. Full-bleed Living 16-bit Workshop Diorama (no card, torn paper on left)
                 let startPhase: WorkshopScene.Phase = if let result = model.result, !result.moved.isEmpty { .done }
                     else if model.hasScanned { .empty } else { .idle }
                 ZStack(alignment: .topLeading) {
@@ -103,15 +104,15 @@ struct CleanView: View {
                         HStack(spacing: 6) {
                             PixelBadgeView(icon: .dustBall)
                                 .frame(width: 15, height: 15)
-                            Text("CLEAN UP · TRASH-ONLY PREVIEW")
+                            Text(String(localized: "Clean Up").uppercased())
                                 .font(.system(size: 10.5, weight: .bold, design: .monospaced))
                                 .tracking(0.8)
                                 .foregroundStyle(muted)
                         }
 
                         Text(startVerse)
-                            .font(.system(size: 32, weight: .heavy))
-                            .tracking(-0.9)
+                            .font(.system(size: 30, weight: .heavy))
+                            .tracking(-0.8)
                             .lineSpacing(-2)
                             .foregroundStyle(ink)
                             .lineLimit(2)
@@ -144,39 +145,20 @@ struct CleanView: View {
                     .padding(.top, 24)
                     .padding(.bottom, 22)
                 }
-                .frame(height: 256)
-                .overlay(alignment: .bottom) {
-                    Rectangle().fill(strongRule).frame(height: 1.5)
-                }
+                .frame(height: 248)
 
-                // 2. Full-bleed 3-column ruled stat strip
-                HStack(spacing: 0) {
-                    statColumn(
-                        label: String(localized: "Last cleaned"),
-                        value: history.batches.first.map { bytes($0.size) } ?? String(localized: "Not yet"),
-                        detail: history.batches.first.map { $0.date.formatted(.dateTime.day().month().year()) } ?? String(localized: "No runs yet")
-                    )
-                    Rectangle().fill(rule).frame(width: 1)
-                    statColumn(
-                        label: String(localized: "Reclaimed total"),
-                        value: bytes(history.total.bytes),
-                        detail: history.batches.isEmpty ? String(localized: "Nothing moved yet") : String(localized: "\(history.batches.count) moves")
-                    )
-                    Rectangle().fill(rule).frame(width: 1)
-                    statColumn(
-                        label: String(localized: "Safety policy"),
-                        value: String(localized: "Trash only"),
-                        detail: String(localized: "Reversible in History"),
-                        valueColor: Surface.ok(scheme)
-                    )
+                if !history.batches.isEmpty {
+                    HStack(spacing: 14) {
+                        MovedSoFar()
+                        Spacer(minLength: 8)
+                        Button(Page.history.title) {
+                            PageRequest.shared.page = .history
+                        }
+                        .ledgerGhostButton(compact: true)
+                    }
+                    .padding(.horizontal, 28)
+                    .padding(.vertical, 16)
                 }
-                .frame(height: 88)
-                .overlay(alignment: .bottom) {
-                    Rectangle().fill(strongRule).frame(height: 1.5)
-                }
-
-                // 3. Full-bleed 2×2 ruled scan-scope grid
-                scanScopeGrid
             }
         }
     }
@@ -307,7 +289,6 @@ struct CleanView: View {
         let paper = Surface.page(scheme)
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
-        let strongRule = Surface.strongEdge(scheme)
 
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
@@ -346,9 +327,6 @@ struct CleanView: View {
                     .padding(.bottom, 22)
                 }
                 .frame(height: 224)
-                .overlay(alignment: .bottom) {
-                    Rectangle().fill(strongRule).frame(height: 1.5)
-                }
 
                 scanScopeGrid.opacity(0.6)
             }
@@ -386,8 +364,6 @@ struct CleanView: View {
         let paper = Surface.page(scheme)
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
-        let strongRule = Surface.strongEdge(scheme)
-        let rule = Surface.edge(scheme)
         let phase: WorkshopScene.Phase = model.isMoving ? .moving : model.isScanning ? .scanning : .found
 
         return VStack(alignment: .leading, spacing: 0) {
@@ -398,14 +374,14 @@ struct CleanView: View {
                 paperOverride: paper,
                 tap: model.isMoving ? nil : { togglePile($0) }
             )
-            .frame(height: 202)
-            .overlay(alignment: .bottom) { Rectangle().fill(strongRule).frame(height: 1.5) }
+            .dioramaQuietStage()
+            .frame(height: 108)
 
             HStack(alignment: .center, spacing: 16) {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text(bytes(model.totalSize))
-                            .figure(bytes(model.totalSize), size: .system(size: 28, weight: .heavy))
+                            .figure(bytes(model.totalSize), size: .system(size: 26, weight: .heavy))
                             .foregroundStyle(ink)
                         Text("can be cleaned up. Pick whole groups here, or single items below.")
                             .font(.system(size: 12.5))
@@ -426,13 +402,7 @@ struct CleanView: View {
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 12)
-            .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
-
-            GroupChips(groups: piles, toggle: togglePile)
-                .padding(.horizontal, 24)
-                .padding(.vertical, 10)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .overlay(alignment: .bottom) { Rectangle().fill(strongRule).frame(height: 1.5) }
+            .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1) }
         }
     }
 

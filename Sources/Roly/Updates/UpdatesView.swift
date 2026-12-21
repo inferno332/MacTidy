@@ -36,10 +36,11 @@ struct UpdatesView: View {
                 ) { id in
                     search = search.caseInsensitiveCompare(id) == .orderedSame ? "" : id
                 }
-                .frame(height: 140)
+                .dioramaQuietStage()
+                .frame(height: 108)
                 .frame(maxWidth: .infinity)
                 .overlay(alignment: .bottom) {
-                    Rectangle().fill(Surface.strongEdge(scheme)).frame(height: 1.5)
+                    Rectangle().fill(Surface.hairline(scheme)).frame(height: 1)
                 }
                 list
             }
@@ -77,7 +78,6 @@ struct UpdatesView: View {
         let paper = Surface.page(scheme)
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
-        let strongRule = Surface.strongEdge(scheme)
 
         return VStack(alignment: .leading, spacing: 0) {
             ZStack(alignment: .topLeading) {
@@ -125,9 +125,6 @@ struct UpdatesView: View {
                 .padding(.bottom, 22)
             }
             .frame(height: 212)
-            .overlay(alignment: .bottom) {
-                Rectangle().fill(strongRule).frame(height: 1.5)
-            }
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -284,7 +281,7 @@ struct UpdatesView: View {
                     .padding(.leading, 42)
                     .padding(.trailing, 24)
                     .padding(.vertical, 9)
-                    .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+                    .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.leading, 42).padding(.trailing, 24) }
                 }
             }
         }

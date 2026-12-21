@@ -14,7 +14,6 @@ struct MaintenanceFindsSection: View {
     var body: some View {
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
-        let rule = Surface.edge(scheme)
 
         VStack(alignment: .leading, spacing: 0) {
             LedgerSectionHeader(title: String(localized: "Find old leftovers"), horizontalPadding: 24)
@@ -38,7 +37,7 @@ struct MaintenanceFindsSection: View {
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 12)
-            .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+            .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.horizontal, 24) }
 
             if model.foundNothing {
                 Text("Nothing found")
@@ -47,7 +46,7 @@ struct MaintenanceFindsSection: View {
                     .padding(.horizontal, 24)
                     .padding(.vertical, 10)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+                    .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.horizontal, 24) }
             }
 
             files(model.savedStates, title: String(localized: "Saved window states"), isExpanded: $showSavedStates)
@@ -65,14 +64,13 @@ struct MaintenanceFindsSection: View {
                 .padding(.horizontal, 24)
                 .padding(.vertical, 10)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+                .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.horizontal, 24) }
         }
     }
 
     @ViewBuilder private func files(_ finds: [MaintenanceFind]?, title: String, isExpanded: Binding<Bool>) -> some View {
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
-        let rule = Surface.edge(scheme)
 
         if let finds, !finds.isEmpty {
             Button { isExpanded.wrappedValue.toggle() } label: {
@@ -91,7 +89,7 @@ struct MaintenanceFindsSection: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+            .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.horizontal, 24) }
 
             if isExpanded.wrappedValue {
                 ForEach(finds) { find in
@@ -116,7 +114,7 @@ struct MaintenanceFindsSection: View {
                     .padding(.leading, 44)
                     .padding(.trailing, 24)
                     .padding(.vertical, 8)
-                    .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+                    .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.horizontal, 24) }
                     .contentShape(Rectangle())
                     .onTapGesture {
                         if model.chosenFiles.contains(find.id) { model.chosenFiles.remove(find.id) }
@@ -131,7 +129,6 @@ struct MaintenanceFindsSection: View {
     @ViewBuilder private var images: some View {
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
-        let rule = Surface.edge(scheme)
 
         if let images = model.images, !images.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
@@ -157,7 +154,7 @@ struct MaintenanceFindsSection: View {
                 }
                 .padding(.horizontal, 24)
                 .padding(.vertical, 10)
-                .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+                .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.horizontal, 24) }
 
                 if showImages {
                     ForEach(images) { image in
@@ -171,7 +168,7 @@ struct MaintenanceFindsSection: View {
                         .padding(.leading, 44)
                         .padding(.trailing, 24)
                         .padding(.vertical, 8)
-                        .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+                        .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.horizontal, 24) }
                         .contentShape(Rectangle())
                         .onTapGesture {
                             if model.chosenImages.contains(image.id) { model.chosenImages.remove(image.id) }

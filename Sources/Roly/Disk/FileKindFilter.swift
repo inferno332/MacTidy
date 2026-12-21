@@ -35,7 +35,7 @@ struct FileKindFilter: View {
             .padding(.horizontal, 24)
             .padding(.vertical, 10)
             .overlay(alignment: .bottom) {
-                Rectangle().fill(Surface.edge(scheme)).frame(height: 1)
+                Rectangle().fill(Surface.hairline(scheme)).frame(height: 1)
             }
         }
     }

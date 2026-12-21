@@ -6,6 +6,7 @@ import RolyCore
 
 struct RootView: View {
     @SceneStorage("page") private var page = Page.status
+    @SceneStorage("lastSystemPage") private var lastSystemPage = Page.maintenance
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
     @Environment(LiveModel.self) private var live
@@ -32,6 +33,7 @@ struct RootView: View {
         VStack(spacing: 0) {
             WorkshopTopNav(
                 selection: $page,
+                lastSystemPage: lastSystemPage,
                 cleanSize: clean.totalSize,
                 updatesCount: updates.pendingCount,
                 newStartupCount: startup.newLabels.count
@@ -45,10 +47,10 @@ struct RootView: View {
                 case .disk: DiskView(model: disk)
                 case .history: HistoryView()
                 case .processes: ProcessesView(model: processes, startup: startup.items)
-                case .startup: StartupView(model: startup)
+                case .startup: StartupView(model: startup, page: $page)
                 case .updates: UpdatesView(model: updates)
-                case .maintenance: MaintenanceView(model: maintenance)
-                case .tools: ToolsView()
+                case .maintenance: MaintenanceView(model: maintenance, page: $page)
+                case .tools: ToolsView(page: $page)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -80,6 +82,11 @@ struct RootView: View {
             Self.hasAskedForAccess = true
             welcomeShown = true
         }
+        .onChange(of: page) { _, next in
+            if [.startup, .maintenance, .tools].contains(next) {
+                lastSystemPage = next
+            }
+        }
         .onChange(of: PageRequest.shared.page, initial: true) {
             guard let requested = PageRequest.shared.page else { return }
             page = requested
@@ -88,29 +95,31 @@ struct RootView: View {
     }
 }
 
-/// Warm Tactile Studio Paper folder-tab rail: soft-shouldered tabs with per-page accent bars,
-/// crisp pixel icons, and a rounded live telemetry pill on the trailing edge.
+/// Distilled horizontal top bar: 7 calm primary tabs (grouping Startup, Maintenance, and Tools
+/// under System), trailing History button, and borderless live telemetry stamp.
 private struct WorkshopTopNav: View {
     @Binding var selection: Page
+    let lastSystemPage: Page
     let cleanSize: Int64
     let updatesCount: Int
     let newStartupCount: Int
     @Environment(\.colorScheme) private var scheme
     @Environment(\.appearsActive) private var appearsActive
 
-    private static let primaryPages: [Page] = Array(Page.allCases.prefix(6))
-    private static let secondaryPages: [Page] = Array(Page.allCases.dropFirst(6))
+    private static let primaryPages: [Page] = [.status, .clean, .apps, .disk, .processes, .updates]
+    private static let systemPages: Set<Page> = [.startup, .maintenance, .tools]
 
     var body: some View {
         let railBg = Surface.tabRail(scheme)
         let pageBg = Surface.page(scheme)
-        let rule = Surface.edge(scheme)
+        let rule = Surface.hairline(scheme)
         let ink = Surface.ink(scheme)
 
         GeometryReader { geo in
-            let showAll = geo.size.width >= 1020
-            let showInactiveIcons = geo.size.width >= 1140
-            let showStamp = geo.size.width >= 880
+            let compactTabs = geo.size.width < 940
+            let showStamp = geo.size.width >= 820
+            let isSystemActive = Self.systemPages.contains(selection)
+            let activeSystemPage = isSystemActive ? selection : lastSystemPage
 
             ZStack(alignment: .leading) {
                 WindowDragHandle()
@@ -132,45 +141,56 @@ private struct WorkshopTopNav: View {
                         }
                         .fixedSize(horizontal: true, vertical: false)
                         .padding(.leading, 8)
-                        .padding(.trailing, 11)
+                        .padding(.trailing, 12)
                         .frame(maxHeight: .infinity)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(FocusablePlainButtonStyle())
-                    .overlay(alignment: .trailing) {
-                        Rectangle().fill(rule).frame(width: 1).padding(.vertical, 9)
-                    }
 
-                    // 2. Folder-tab strip (ordered strictly by Page.allCases to match ⌘1–⌘0 & ⌃Tab)
-                    HStack(spacing: 2) {
-                        let tabs = showAll ? Page.allCases : Self.primaryPages
-                        ForEach(tabs) { tab in
+                    // 2. Distilled 7-tab strip (all 10 shortcuts ⌘1–⌘0 & ⌃Tab remain active)
+                    HStack(spacing: compactTabs ? 1 : 2) {
+                        ForEach(Self.primaryPages) { tab in
                             FolderTab(
                                 page: tab,
                                 label: Self.shortTitle(tab),
                                 isSelected: selection == tab,
-                                showIcon: selection == tab || showInactiveIcons,
+                                showIcon: selection == tab,
+                                compact: compactTabs,
                                 badgeText: badgeText(for: tab),
-                                badgeIsAlert: tab == .updates || tab == .startup,
-                                pageBg: pageBg,
-                                rule: rule
+                                badgeIsAlert: tab == .updates,
+                                pageBg: pageBg
                             ) {
                                 selection = tab
                             }
                         }
-                        if !showAll {
-                            moreMenu(pageBg: pageBg, rule: rule)
+
+                        FolderTab(
+                            page: activeSystemPage,
+                            label: String(localized: "System"),
+                            isSelected: isSystemActive,
+                            showIcon: isSystemActive,
+                            compact: compactTabs,
+                            badgeText: newStartupCount > 0 ? "\(newStartupCount)" : nil,
+                            badgeIsAlert: true,
+                            pageBg: pageBg
+                        ) {
+                            selection = activeSystemPage
                         }
+
                         WindowDragHandle()
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
-                    .padding(.leading, 6)
+                    .padding(.leading, 4)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                    // 3. Compact rounded telemetry pill (isolated LiveModel leaf for live RAM & free storage)
+                    // 3. Trailing History icon button (expands gently when active)
+                    historyTabButton(pageBg: pageBg, compact: compactTabs)
+                        .padding(.trailing, showStamp ? 6 : 10)
+
+                    // 4. Quiet borderless live telemetry stamp
                     if showStamp {
                         LiveCornerStamp { selection = .processes }
-                            .padding(.trailing, 10)
+                            .padding(.trailing, 12)
                     }
                 }
                 .opacity(appearsActive ? 1.0 : 0.72)
@@ -186,77 +206,70 @@ private struct WorkshopTopNav: View {
         .frame(height: 42)
     }
 
-    private func moreMenu(pageBg: Color, rule: Color) -> some View {
-        let isSecondaryActive = Self.secondaryPages.contains(selection)
+    private func historyTabButton(pageBg: Color, compact: Bool) -> some View {
+        let isSelected = selection == .history
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
-        let activeTabShape = UnevenRoundedRectangle(
+        let accent = Page.history.accent(scheme)
+        let activeShape = UnevenRoundedRectangle(
             topLeadingRadius: Radius.tab,
             bottomLeadingRadius: 0,
             bottomTrailingRadius: 0,
             topTrailingRadius: Radius.tab,
             style: .continuous
         )
-        let accent = selection.accent(scheme)
+        let hoverShape = RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
 
-        return Menu {
-            ForEach(Self.secondaryPages) { tab in
-                Button {
-                    selection = tab
-                } label: {
-                    Label(tab.title, systemImage: tab.symbol)
-                }
-            }
+        return Button {
+            selection = .history
         } label: {
             HStack(spacing: 5) {
-                if isSecondaryActive {
-                    PixelBadgeView(icon: selection.artObject)
+                if isSelected {
+                    PixelBadgeView(icon: .ledger)
                         .frame(width: 14, height: 14)
+                        .accessibilityHidden(true)
+                    Text(Page.history.title)
+                        .font(.system(size: 11.5, weight: .bold))
+                        .foregroundStyle(ink)
+                        .lineLimit(1)
+                } else {
+                    Image(systemName: Page.history.symbol)
+                        .font(.system(size: 12.5, weight: .medium))
+                        .foregroundStyle(muted)
+                        .frame(width: 26, height: 26)
+                        .background(Color.clear, in: hoverShape)
                 }
-                Text(isSecondaryActive ? Self.shortTitle(selection) : String(localized: "More"))
-                    .font(.system(size: 11.5, weight: isSecondaryActive ? .bold : .medium))
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 8.5, weight: .bold))
             }
-            .foregroundStyle(isSecondaryActive ? ink : muted)
-            .padding(.horizontal, 11)
-            .padding(.top, isSecondaryActive ? 2 : 0)
+            .padding(.horizontal, isSelected ? (compact ? 9 : 11) : 2)
+            .padding(.top, isSelected ? 2 : 0)
             .frame(maxHeight: .infinity)
             .background {
-                if isSecondaryActive {
-                    activeTabShape
+                if isSelected {
+                    activeShape
                         .fill(pageBg)
                         .padding(.top, 5)
                         .padding(.bottom, -1.5)
-                        .overlay {
-                            activeTabShape
-                                .strokeBorder(rule.opacity(0.95), lineWidth: 1)
-                                .padding(.top, 5)
-                                .padding(.bottom, -2)
-                        }
                         .overlay(alignment: .bottom) {
                             Rectangle()
                                 .fill(pageBg)
                                 .frame(height: 3)
-                                .padding(.horizontal, 1)
                                 .offset(y: 1.5)
                         }
                         .overlay(alignment: .top) {
                             Rectangle()
                                 .fill(accent)
                                 .frame(height: 2.5)
-                                .clipShape(activeTabShape)
+                                .clipShape(activeShape)
                                 .padding(.top, 5)
-                                .padding(.horizontal, 1)
                         }
                 }
             }
             .contentShape(Rectangle())
         }
-        .menuStyle(.button)
         .buttonStyle(FocusablePlainButtonStyle())
-        .menuIndicator(.hidden)
-        .fixedSize()
+        .help(Page.history.title)
+        .accessibilityLabel(Page.history.title)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private static func shortTitle(_ page: Page) -> String {
@@ -322,10 +335,12 @@ private struct LiveCornerStamp: View {
             .padding(.horizontal, 10)
             .frame(height: 26)
             .background {
-                pillShape.fill(alert ? warn : (isHovered ? ink.opacity(0.08) : Surface.card(scheme).opacity(0.85)))
+                pillShape.fill(alert ? warn : (isHovered ? ink.opacity(0.08) : Surface.card(scheme).opacity(0.65)))
             }
             .overlay {
-                pillShape.strokeBorder(alert ? warn : Surface.edge(scheme), lineWidth: 1)
+                if alert {
+                    pillShape.strokeBorder(warn, lineWidth: 1)
+                }
             }
             .contentShape(pillShape)
         }
@@ -361,10 +376,10 @@ private struct FolderTab: View {
     let label: String
     let isSelected: Bool
     let showIcon: Bool
+    var compact: Bool = false
     let badgeText: String?
     let badgeIsAlert: Bool
     let pageBg: Color
-    let rule: Color
     let action: () -> Void
     @State private var isHovered = false
     @Environment(\.colorScheme) private var scheme
@@ -400,7 +415,7 @@ private struct FolderTab: View {
                     .accessibilityHidden(true)
                 }
                 Text(label)
-                    .font(.system(size: 11.5, weight: isSelected ? .bold : .medium))
+                    .font(.system(size: 12, weight: isSelected ? .bold : .medium))
                     .foregroundStyle(isSelected ? ink : (isHovered ? ink : muted))
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
@@ -416,27 +431,20 @@ private struct FolderTab: View {
                 }
             }
             .fixedSize(horizontal: true, vertical: false)
-            .padding(.horizontal, isSelected ? 11 : 8.5)
+            .padding(.horizontal, isSelected ? (compact ? 10 : 12) : (compact ? 8 : 10))
             .padding(.top, isSelected ? 2 : 0)
             .frame(maxHeight: .infinity)
             .background {
                 if isSelected {
-                    // Tactile rounded folder tab that overlaps the rail bottom rule into the page paper.
+                    // Seamless rounded folder tab that melts straight into the page paper with zero box stroke.
                     activeShape
                         .fill(pageBg)
                         .padding(.top, 5)
                         .padding(.bottom, -1.5)
-                        .overlay {
-                            activeShape
-                                .strokeBorder(rule.opacity(0.95), lineWidth: 1)
-                                .padding(.top, 5)
-                                .padding(.bottom, -2)
-                        }
                         .overlay(alignment: .bottom) {
                             Rectangle()
                                 .fill(pageBg)
                                 .frame(height: 3)
-                                .padding(.horizontal, 1)
                                 .offset(y: 1.5)
                         }
                         .overlay(alignment: .top) {
@@ -445,7 +453,6 @@ private struct FolderTab: View {
                                 .frame(height: 2.5)
                                 .clipShape(activeShape)
                                 .padding(.top, 5)
-                                .padding(.horizontal, 1)
                         }
                 } else if isHovered {
                     hoverShape

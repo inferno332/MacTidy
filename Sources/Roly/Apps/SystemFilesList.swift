@@ -11,7 +11,6 @@ struct SystemFilesList: View {
     var body: some View {
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
-        let rule = Surface.edge(scheme)
 
         if !paths.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
@@ -26,7 +25,6 @@ struct SystemFilesList: View {
                     .padding(.horizontal, 24)
                     .padding(.vertical, 8)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
 
                 ForEach(paths, id: \.self) { path in
                     HStack(spacing: 12) {
@@ -48,7 +46,7 @@ struct SystemFilesList: View {
                     }
                     .padding(.horizontal, 24)
                     .padding(.vertical, 10)
-                    .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+                    .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.horizontal, 24) }
                     .help(path)
                 }
             }

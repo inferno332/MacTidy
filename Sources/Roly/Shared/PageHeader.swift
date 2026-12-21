@@ -41,7 +41,6 @@ struct PageStart<Actions: View>: View {
     var body: some View {
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
-        let strongRule = Surface.strongEdge(scheme)
 
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .center, spacing: 32) {
@@ -80,9 +79,6 @@ struct PageStart<Actions: View>: View {
             }
             .padding(.horizontal, 28)
             .padding(.vertical, 32)
-            .overlay(alignment: .bottom) {
-                Rectangle().fill(strongRule).frame(height: 1.5)
-            }
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

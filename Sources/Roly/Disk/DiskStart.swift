@@ -13,8 +13,6 @@ struct DiskStart: View {
         let paper = Surface.page(scheme)
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
-        let rule = Surface.edge(scheme)
-        let strongRule = Surface.strongEdge(scheme)
 
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
@@ -78,31 +76,27 @@ struct DiskStart: View {
                     .padding(.bottom, 22)
                 }
                 .frame(height: 252)
-                .overlay(alignment: .bottom) {
-                    Rectangle().fill(strongRule).frame(height: 1.5)
-                }
 
-                // 2. Full-bleed live disk usage bar
+                // 2. Clean floating live disk usage card
                 liveDiskStrip
-                    .overlay(alignment: .bottom) {
-                        Rectangle().fill(strongRule).frame(height: 1.5)
-                    }
+                    .background(Surface.card(scheme), in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+                    .padding(.horizontal, 24)
+                    .padding(.top, 8)
 
-                // 3. Full-bleed ruled Quick-Scan Locations list
+                // 3. Clean floating Quick-Scan Locations card
                 VStack(alignment: .leading, spacing: 0) {
                     HStack {
-                        Text("QUICK-SCAN LOCATIONS")
-                            .font(.system(size: 10.5, weight: .heavy, design: .monospaced))
-                            .tracking(0.8)
-                            .foregroundStyle(ink)
+                        Text(String(localized: "Quick-scan locations"))
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(muted)
                         Spacer()
                         Text("\(quickTargets.count)")
-                            .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+                            .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
                             .foregroundStyle(muted)
                     }
-                    .padding(.horizontal, 28)
-                    .padding(.vertical, 11)
-                    .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+                    .padding(.horizontal, 20)
+                    .padding(.top, 14)
+                    .padding(.bottom, 6)
 
                     ForEach(quickTargets) { target in
                         DiskLocationRow(title: target.title, subtitle: target.subtitle) {
@@ -110,6 +104,11 @@ struct DiskStart: View {
                         }
                     }
                 }
+                .padding(.bottom, 6)
+                .background(Surface.card(scheme), in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+                .padding(.horizontal, 24)
+                .padding(.top, 14)
+                .padding(.bottom, 24)
             }
         }
         .task {

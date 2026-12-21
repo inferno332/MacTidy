@@ -8,7 +8,6 @@ import SwiftUI
 struct OfficeInteriorStripBackdrop: View {
     var body: some View {
         DioramaBackdropView(room: .workshop)
-            .equatable()
     }
 }
 
@@ -26,6 +25,7 @@ public struct UpdatesDockScene: View {
     @State private var hoveredID: String?
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dioramaLiveStage) private var liveStage
+    @Environment(\.dioramaQuietStage) private var quietStage
 
     public init(
         items: [SceneItem],
@@ -53,8 +53,8 @@ public struct UpdatesDockScene: View {
             let W = geo.size.width
             let H = geo.size.height
             let g = DioramaLayout.stationGeometry(width: W, height: H)
-            let hasTags = !shown.isEmpty
-            let floorY = H * (hasTags ? 0.77 : 0.84)
+            let hasTags = !quietStage && !shown.isEmpty
+            let floorY = H * (hasTags ? 0.77 : (quietStage ? 0.85 : 0.84))
             let s = min(1.0, max(0.60, H / 160.0))
             let stageLeft = reserve > 0 ? reserve + 26 : 24
             let halX = max(stageLeft + 150, max(g.platformStepX + 30 * s, W - 78 * s)).rounded()
@@ -63,7 +63,6 @@ public struct UpdatesDockScene: View {
 
             ZStack(alignment: .topLeading) {
                 DioramaBackdropView(room: .station, reserve: reserve, paperOverride: paperOverride)
-                    .equatable()
 
                 if liveStage {
                     DioramaSKHost(
@@ -73,7 +72,8 @@ public struct UpdatesDockScene: View {
                             isUpdating: isUpdating,
                             hasChecked: hasChecked,
                             reserve: reserve,
-                            dark: dark
+                            dark: dark,
+                            quiet: quietStage
                         ),
                         makeScene: { UpdatesDockSKScene() },
                         configureCallbacks: { scene in
@@ -89,13 +89,24 @@ public struct UpdatesDockScene: View {
                     staticSnapshot(dark: dark, floorY: floorY, platformY: g.platformY, s: s, stageLeft: stageLeft, halX: halX, parcelsRight: parcelsRight, shown: shown, centers: centers)
                 }
 
-                ForEach(Array(zip(shown, centers).enumerated()), id: \.element.0.id) { _, pair in
-                    DioramaNameplate(
-                        title: shortLabel(pair.0.title, limit: 13),
-                        detail: pair.0.detail,
-                        highlighted: pair.0.selected > 0 || hoveredID == pair.0.id
-                    )
-                    .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 88, in: W), y: min(H - 18.5, floorY + 15))
+                if quietStage {
+                    if let hoveredID, let pair = zip(shown, centers).first(where: { $0.0.id == hoveredID }) {
+                        DioramaNameplate(
+                            title: shortLabel(pair.0.title, limit: 16),
+                            detail: pair.0.detail,
+                            highlighted: true
+                        )
+                        .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 112, in: W, margin: 12), y: max(22, floorY - 58))
+                    }
+                } else {
+                    ForEach(Array(zip(shown, centers).enumerated()), id: \.element.0.id) { _, pair in
+                        DioramaNameplate(
+                            title: shortLabel(pair.0.title, limit: 13),
+                            detail: pair.0.detail,
+                            highlighted: pair.0.selected > 0 || hoveredID == pair.0.id
+                        )
+                        .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 88, in: W), y: min(H - 18.5, floorY + 15))
+                    }
                 }
             }
             .frame(width: W, height: H, alignment: .topLeading)
@@ -141,6 +152,7 @@ public struct StartupClockworkScene: View {
     @State private var hoveredID: String?
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dioramaLiveStage) private var liveStage
+    @Environment(\.dioramaQuietStage) private var quietStage
 
     public init(
         totalCount: Int,
@@ -170,7 +182,7 @@ public struct StartupClockworkScene: View {
         GeometryReader { geo in
             let W = geo.size.width
             let H = geo.size.height
-            let floorY = H * 0.775
+            let floorY = H * (quietStage ? 0.84 : 0.775)
             let s = min(1.0, max(0.62, H / 118.0))
             let bankLeft: CGFloat = 148
             let bankRight = max(bankLeft + 180, W - 144)
@@ -178,7 +190,6 @@ public struct StartupClockworkScene: View {
 
             ZStack(alignment: .topLeading) {
                 DioramaBackdropView(room: .control)
-                    .equatable()
 
                 if liveStage {
                     DioramaSKHost(
@@ -188,7 +199,8 @@ public struct StartupClockworkScene: View {
                             newCount: newCount,
                             brokenCount: brokenCount,
                             activeFilter: activeFilter,
-                            dark: dark
+                            dark: dark,
+                            quiet: quietStage
                         ),
                         makeScene: { StartupClockworkSKScene() },
                         configureCallbacks: { scene in
@@ -204,15 +216,26 @@ public struct StartupClockworkScene: View {
                     staticSnapshot(dark: dark, W: W, floorY: floorY, s: s)
                 }
 
-                ForEach(Array(zip(banks, centers).enumerated()), id: \.element.0.id) { _, pair in
-                    let bank = pair.0
-                    let isActive = activeFilter == bank.id || hoveredID == bank.id
-                    DioramaNameplate(
-                        title: bank.title,
-                        detail: bank.detail,
-                        highlighted: isActive || (bank.id == "broken" && brokenCount > 0)
-                    )
-                    .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 70, in: W), y: min(H - 18.5, floorY + 15))
+                if quietStage {
+                    if let hoveredID, let pair = zip(banks, centers).first(where: { $0.0.id == hoveredID }) {
+                        DioramaNameplate(
+                            title: pair.0.title,
+                            detail: pair.0.detail,
+                            highlighted: true
+                        )
+                        .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 88, in: W, margin: 12), y: max(22, floorY - 58))
+                    }
+                } else {
+                    ForEach(Array(zip(banks, centers).enumerated()), id: \.element.0.id) { _, pair in
+                        let bank = pair.0
+                        let isActive = activeFilter == bank.id || hoveredID == bank.id
+                        DioramaNameplate(
+                            title: bank.title,
+                            detail: bank.detail,
+                            highlighted: isActive || (bank.id == "broken" && brokenCount > 0)
+                        )
+                        .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 70, in: W), y: min(H - 18.5, floorY + 15))
+                    }
                 }
             }
             .frame(width: W, height: H, alignment: .topLeading)
@@ -245,6 +268,7 @@ public struct MaintenanceBenchScene: View {
     @State private var hoveredID: String?
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dioramaLiveStage) private var liveStage
+    @Environment(\.dioramaQuietStage) private var quietStage
 
     public init(
         runningTaskTitle: String? = nil,
@@ -269,7 +293,6 @@ public struct MaintenanceBenchScene: View {
 
             ZStack(alignment: .topLeading) {
                 DioramaBackdropView(room: .workshop)
-                    .equatable()
 
                 if liveStage {
                     DioramaSKHost(
@@ -344,6 +367,7 @@ public struct ToolsBenchScene: View {
     @State private var hoveredID: String?
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dioramaLiveStage) private var liveStage
+    @Environment(\.dioramaQuietStage) private var quietStage
 
     public init(
         isAwakeOn: Bool,
@@ -379,7 +403,8 @@ public struct ToolsBenchScene: View {
                             driveCount: driveCount,
                             isTestingSpeed: isTestingSpeed,
                             isOnline: isOnline,
-                            dark: dark
+                            dark: dark,
+                            quiet: quietStage
                         ),
                         makeScene: { ToolsBenchSKScene() },
                         configureCallbacks: { scene in
@@ -444,6 +469,7 @@ public struct HistoryArchiveScene: View {
     @State private var hoveredID: String?
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dioramaLiveStage) private var liveStage
+    @Environment(\.dioramaQuietStage) private var quietStage
 
     public init(
         batches: [SceneItem],
@@ -466,7 +492,7 @@ public struct HistoryArchiveScene: View {
         GeometryReader { geo in
             let W = geo.size.width
             let H = geo.size.height
-            let hasTags = !shown.isEmpty
+            let hasTags = !quietStage && !shown.isEmpty
             let floorY = H * (hasTags ? 0.75 : 0.85)
             let s = min(1.0, max(0.60, H / 145.0))
             let stageLeft = reserve > 0 ? reserve + 26 : 24
@@ -476,7 +502,6 @@ public struct HistoryArchiveScene: View {
 
             ZStack(alignment: .topLeading) {
                 DioramaBackdropView(room: .warehouse, reserve: reserve, paperOverride: paperOverride)
-                    .equatable()
 
                 if liveStage {
                     DioramaSKHost(
@@ -484,7 +509,8 @@ public struct HistoryArchiveScene: View {
                             batches: shown,
                             isRestoring: isRestoring,
                             reserve: reserve,
-                            dark: dark
+                            dark: dark,
+                            quiet: quietStage
                         ),
                         makeScene: { HistoryArchiveSKScene() },
                         configureCallbacks: { scene in
@@ -500,13 +526,24 @@ public struct HistoryArchiveScene: View {
                     staticSnapshot(dark: dark, floorY: floorY, s: s, stageLeft: stageLeft, rolyX: rolyX, shown: shown, centers: centers)
                 }
 
-                ForEach(Array(zip(shown, centers).enumerated()), id: \.element.0.id) { _, pair in
-                    DioramaNameplate(
-                        title: shortLabel(pair.0.title, limit: 14),
-                        detail: pair.0.detail,
-                        highlighted: hoveredID == pair.0.id
-                    )
-                    .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 92, in: W), y: min(H - 18.5, floorY + 15))
+                if quietStage {
+                    if let hoveredID, let pair = zip(shown, centers).first(where: { $0.0.id == hoveredID }) {
+                        DioramaNameplate(
+                            title: shortLabel(pair.0.title, limit: 16),
+                            detail: pair.0.detail,
+                            highlighted: true
+                        )
+                        .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 112, in: W, margin: 12), y: max(22, floorY - 58))
+                    }
+                } else {
+                    ForEach(Array(zip(shown, centers).enumerated()), id: \.element.0.id) { _, pair in
+                        DioramaNameplate(
+                            title: shortLabel(pair.0.title, limit: 14),
+                            detail: pair.0.detail,
+                            highlighted: hoveredID == pair.0.id
+                        )
+                        .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 92, in: W), y: min(H - 18.5, floorY + 15))
+                    }
                 }
             }
             .frame(width: W, height: H, alignment: .topLeading)

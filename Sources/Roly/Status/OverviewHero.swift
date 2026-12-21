@@ -23,8 +23,6 @@ struct OverviewHero: View {
         let muted = Surface.muted(scheme)
         let warn = Surface.warn(scheme)
         let ok = Surface.ok(scheme)
-        let rule = Surface.edge(scheme)
-        let strongRule = Surface.strongEdge(scheme)
         let hasIssue = !advice.isEmpty
 
         ZStack(alignment: .topLeading) {
@@ -65,20 +63,20 @@ struct OverviewHero: View {
                 }
 
                 Text(headline(advice))
-                    .font(.system(size: 36, weight: .heavy))
-                    .tracking(-1.0)
-                    .lineSpacing(-3)
+                    .font(.system(size: 30, weight: .heavy))
+                    .tracking(-0.8)
+                    .lineSpacing(-2)
                     .foregroundStyle(ink)
                     .lineLimit(2)
                     .frame(maxWidth: 380, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 12)
+                    .padding(.top, 10)
 
                 Text(detail(advice))
-                    .font(.system(size: 13.5))
+                    .font(.system(size: 13))
                     .foregroundStyle(muted)
                     .lineLimit(2)
-                    .padding(.top, 10)
+                    .padding(.top, 8)
 
                 HStack(spacing: 10) {
                     if let first = advice.first, let page = first.page, page != .status {
@@ -91,45 +89,17 @@ struct OverviewHero: View {
                             .ledgerPrimaryButton()
                     }
                 }
-                .padding(.top, 20)
+                .padding(.top, 18)
 
-                Spacer(minLength: 10)
-
-                // Dashed ticket metadata line
-                HStack(spacing: 14) {
-                    Text(verbatim: osText.uppercased())
-                    if let uptime = live.details?.uptime {
-                        Text(verbatim: uptimeText(uptime).uppercased())
-                    }
-                    if let battery = metrics?.battery {
-                        Text(verbatim: "BAT \(battery.percent)%")
-                    }
-                }
-                .font(.system(size: 10.5, weight: .medium, design: .monospaced))
-                .monospacedDigit()
-                .foregroundStyle(muted)
-                .padding(.top, 11)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .overlay(alignment: .top) {
-                    Canvas { ctx, size in
-                        var p = Path()
-                        p.move(to: CGPoint(x: 0, y: 0.5))
-                        p.addLine(to: CGPoint(x: size.width, y: 0.5))
-                        ctx.stroke(p, with: .color(rule), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
-                    }
-                    .frame(height: 1)
-                }
+                Spacer(minLength: 0)
             }
             .frame(width: 440, alignment: .leading)
-            .padding(.leading, 30)
-            .padding(.top, 26)
-            .padding(.bottom, 22)
+            .padding(.leading, 28)
+            .padding(.top, 24)
+            .padding(.bottom, 18)
             .animation(Motion.settle, value: advice)
         }
-        .frame(height: 274)
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(strongRule).frame(height: 1.5)
-        }
+        .frame(height: 224)
     }
 
     private var osText: String {

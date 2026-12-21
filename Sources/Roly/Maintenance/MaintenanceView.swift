@@ -7,17 +7,19 @@ struct MaintenanceView: View {
     @Environment(HistoryStore.self) private var history
     @Environment(\.colorScheme) private var scheme
     let model: MaintenanceModel
+    @Binding var page: Page
 
     var body: some View {
         let muted = Surface.muted(scheme)
-        let rule = Surface.edge(scheme)
 
         VStack(spacing: 0) {
-            LedgerPageStrip(
-                icon: .oilCan,
-                title: String(localized: "Maintenance"),
-                subtitle: String(localized: "Run only when you have the problem")
-            )
+            LedgerPageStrip {
+                SystemSubPicker(page: $page)
+            } trailing: {
+                Text(String(localized: "Run only when you have the problem"))
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(muted)
+            }
 
             if let result = model.finds.result {
                 RemovalSummary(result: result, dismiss: model.finds.dismissResult)
@@ -30,10 +32,11 @@ struct MaintenanceView: View {
                 completedCount: model.outcomes.count { $0.value == .done },
                 findsCount: model.finds.chosen.count
             )
-            .frame(height: 118)
+            .dioramaQuietStage()
+            .frame(height: 104)
             .frame(maxWidth: .infinity)
             .overlay(alignment: .bottom) {
-                Rectangle().fill(Surface.strongEdge(scheme)).frame(height: 1.5)
+                Rectangle().fill(Surface.hairline(scheme)).frame(height: 1)
             }
 
             ScrollView {
@@ -55,7 +58,7 @@ struct MaintenanceView: View {
                         .padding(.horizontal, 24)
                         .padding(.vertical, 10)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+                        .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.horizontal, 24) }
 
                     LedgerSectionHeader(
                         title: String(localized: "Finder defaults"),

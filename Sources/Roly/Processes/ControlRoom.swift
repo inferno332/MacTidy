@@ -32,10 +32,11 @@ struct ControlRoom: View {
             activeID: busiest.first { $0.name.caseInsensitiveCompare(activeName) == .orderedSame }?.name,
             tap: onSelect
         )
-        .frame(height: 200)
+        .dioramaQuietStage()
+        .frame(height: 112)
         .frame(maxWidth: .infinity)
         .overlay(alignment: .bottom) {
-            Rectangle().fill(Surface.strongEdge(scheme)).frame(height: 1.5)
+            Rectangle().fill(Surface.hairline(scheme)).frame(height: 1)
         }
     }
 }

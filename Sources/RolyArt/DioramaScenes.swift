@@ -76,7 +76,6 @@ public struct InteractiveOfficeScene: View {
 
             ZStack(alignment: .topLeading) {
                 DioramaBackdropView(room: .office, reserve: reserve, paperOverride: paperOverride)
-                    .equatable()
 
                 if liveStage {
                     DioramaSKHost(
@@ -231,6 +230,7 @@ public struct InteractiveWorkshopScene: View {
     @State private var hoveredID: String?
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dioramaLiveStage) private var liveStage
+    @Environment(\.dioramaQuietStage) private var quietStage
 
     public init(
         piles: [SceneItem],
@@ -252,8 +252,8 @@ public struct InteractiveWorkshopScene: View {
         GeometryReader { geo in
             let W = geo.size.width
             let H = geo.size.height
-            let hasTags = !piles.isEmpty && phase != .done && phase != .empty
-            let floorY = H * (hasTags ? 0.81 : 0.885)
+            let hasTags = !quietStage && !piles.isEmpty && phase != .done && phase != .empty
+            let floorY = H * (hasTags ? 0.81 : (quietStage ? 0.86 : 0.885))
             let stageLeft = reserve > 0 ? reserve + 26 : 24
             let binX = W - 46
             let rolyX = binX - 74
@@ -263,11 +263,10 @@ public struct InteractiveWorkshopScene: View {
 
             ZStack(alignment: .topLeading) {
                 DioramaBackdropView(room: .workshop, reserve: reserve, paperOverride: paperOverride)
-                    .equatable()
 
                 if liveStage {
                     DioramaSKHost(
-                        state: WorkshopSKScene.State(piles: piles, phase: phase, reserve: reserve, dark: dark),
+                        state: WorkshopSKScene.State(piles: piles, phase: phase, reserve: reserve, dark: dark, quiet: quietStage),
                         makeScene: { WorkshopSKScene() },
                         configureCallbacks: { scene in
                             scene.onHoverChange = { hoveredID = $0 }
@@ -282,17 +281,28 @@ public struct InteractiveWorkshopScene: View {
                     staticSnapshot(dark: dark, W: W, H: H, floorY: floorY, stageLeft: stageLeft, binX: binX, rolyX: rolyX, shown: shown, centers: centers)
                 }
 
-                // Crisp Retina floor Editorial nameplates beneath each real category pile
+                // Crisp Retina floor Editorial nameplates beneath each real category pile (hover-only on quiet stage)
                 if phase != .done && phase != .empty {
-                    ForEach(Array(zip(shown, centers).enumerated()), id: \.element.0.id) { _, pair in
-                        let item = pair.0
-                        let cx = pair.1
-                        DioramaNameplate(
-                            title: shortName(item.title, limit: 14),
-                            detail: item.detail,
-                            highlighted: item.selected > 0 || hoveredID == item.id
-                        )
-                        .position(x: DioramaLayout.clampedTagX(cx, tagWidth: 96, in: W), y: min(H - 18.5, floorY + 15.5))
+                    if quietStage {
+                        if let hoveredID, let pair = zip(shown, centers).first(where: { $0.0.id == hoveredID }) {
+                            DioramaNameplate(
+                                title: shortName(pair.0.title, limit: 16),
+                                detail: pair.0.detail,
+                                highlighted: true
+                            )
+                            .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 112, in: W, margin: 12), y: max(22, floorY - 58))
+                        }
+                    } else {
+                        ForEach(Array(zip(shown, centers).enumerated()), id: \.element.0.id) { _, pair in
+                            let item = pair.0
+                            let cx = pair.1
+                            DioramaNameplate(
+                                title: shortName(item.title, limit: 14),
+                                detail: item.detail,
+                                highlighted: item.selected > 0 || hoveredID == item.id
+                            )
+                            .position(x: DioramaLayout.clampedTagX(cx, tagWidth: 96, in: W), y: min(H - 18.5, floorY + 15.5))
+                        }
                     }
                 }
             }
@@ -379,6 +389,7 @@ public struct InteractiveStationScene: View {
     @State private var hoveredID: String?
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dioramaLiveStage) private var liveStage
+    @Environment(\.dioramaQuietStage) private var quietStage
 
     public init(
         packages: [SceneItem],
@@ -410,11 +421,10 @@ public struct InteractiveStationScene: View {
 
             ZStack(alignment: .topLeading) {
                 DioramaBackdropView(room: .station)
-                    .equatable()
 
                 if liveStage {
                     DioramaSKHost(
-                        state: StationSKScene.State(packages: packages, isMoving: isMoving, dark: dark),
+                        state: StationSKScene.State(packages: packages, isMoving: isMoving, dark: dark, quiet: quietStage),
                         makeScene: { StationSKScene() },
                         configureCallbacks: { scene in
                             scene.onHoverChange = { hoveredID = $0 }
@@ -430,7 +440,7 @@ public struct InteractiveStationScene: View {
                 }
 
                 // Subtle editorial affordance tag when platform is empty so Hal & the departure stage are immediately clear
-                if liveStage && leaving.isEmpty && !isMoving && !waiting.isEmpty {
+                if !quietStage && liveStage && leaving.isEmpty && !isMoving && !waiting.isEmpty {
                     let tagShape = RoundedRectangle(cornerRadius: 4.5, style: .continuous)
                     Text(verbatim: "CLICK A SUITCASE TO STAGE")
                         .font(.system(size: 9, weight: .bold, design: .monospaced))
@@ -444,22 +454,32 @@ public struct InteractiveStationScene: View {
                         .allowsHitTesting(false)
                 }
 
-                // Crisp Retina floor & platform nameplates
-                ForEach(Array(zip(waiting, waitingCenters).enumerated()), id: \.element.0.id) { _, pair in
-                    DioramaNameplate(
-                        title: shortName(pair.0.title, limit: 16),
-                        detail: pair.0.detail,
-                        highlighted: hoveredID == pair.0.id
-                    )
-                    .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 96, in: W), y: min(H - 18.5, g.floorY + 15.5))
-                }
-                ForEach(Array(zip(leaving, leavingCenters).enumerated()), id: \.element.0.id) { _, pair in
-                    DioramaNameplate(
-                        title: shortName(pair.0.title, limit: 16),
-                        detail: pair.0.detail,
-                        highlighted: true
-                    )
-                    .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 96, in: W), y: min(H - 18.5, g.platformY + 19))
+                // Crisp Retina floor & platform nameplates (hover-only on quiet stage)
+                if quietStage {
+                    if let hoveredID, let pair = zip(waiting, waitingCenters).first(where: { $0.0.id == hoveredID }) {
+                        DioramaNameplate(title: shortName(pair.0.title, limit: 16), detail: pair.0.detail, highlighted: true)
+                            .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 112, in: W, margin: 12), y: max(22, g.floorY - 58))
+                    } else if let hoveredID, let pair = zip(leaving, leavingCenters).first(where: { $0.0.id == hoveredID }) {
+                        DioramaNameplate(title: shortName(pair.0.title, limit: 16), detail: pair.0.detail, highlighted: true)
+                            .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 112, in: W, margin: 12), y: max(22, g.platformY - 58))
+                    }
+                } else {
+                    ForEach(Array(zip(waiting, waitingCenters).enumerated()), id: \.element.0.id) { _, pair in
+                        DioramaNameplate(
+                            title: shortName(pair.0.title, limit: 16),
+                            detail: pair.0.detail,
+                            highlighted: hoveredID == pair.0.id
+                        )
+                        .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 96, in: W), y: min(H - 18.5, g.floorY + 15.5))
+                    }
+                    ForEach(Array(zip(leaving, leavingCenters).enumerated()), id: \.element.0.id) { _, pair in
+                        DioramaNameplate(
+                            title: shortName(pair.0.title, limit: 16),
+                            detail: pair.0.detail,
+                            highlighted: true
+                        )
+                        .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 96, in: W), y: min(H - 18.5, g.platformY + 19))
+                    }
                 }
             }
             .frame(width: W, height: H, alignment: .topLeading)
@@ -521,6 +541,7 @@ public struct InteractiveWarehouseScene: View {
     @State private var hoveredID: String?
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dioramaLiveStage) private var liveStage
+    @Environment(\.dioramaQuietStage) private var quietStage
 
     public init(
         containers: [SceneItem],
@@ -544,8 +565,8 @@ public struct InteractiveWarehouseScene: View {
         GeometryReader { geo in
             let W = geo.size.width
             let H = geo.size.height
-            let hasTags = !containers.isEmpty
-            let floorY = H * (hasTags ? 0.81 : 0.885)
+            let hasTags = !quietStage && !containers.isEmpty
+            let floorY = H * (hasTags ? 0.81 : (quietStage ? 0.86 : 0.885))
             let s = min(1.0, max(0.72, H / 210.0))
             let stageLeft = reserve > 0 ? reserve + 26 : 24
             let rolyX = W - 48
@@ -555,7 +576,6 @@ public struct InteractiveWarehouseScene: View {
 
             ZStack(alignment: .topLeading) {
                 DioramaBackdropView(room: .warehouse, reserve: reserve, paperOverride: paperOverride)
-                    .equatable()
 
                 if liveStage {
                     DioramaSKHost(
@@ -564,7 +584,8 @@ public struct InteractiveWarehouseScene: View {
                             diskPercent: diskPercent,
                             isScanning: isScanning,
                             reserve: reserve,
-                            dark: dark
+                            dark: dark,
+                            quiet: quietStage
                         ),
                         makeScene: { WarehouseSKScene() },
                         configureCallbacks: { scene in
@@ -580,19 +601,33 @@ public struct InteractiveWarehouseScene: View {
                     staticSnapshot(dark: dark, floorY: floorY, s: s, stageLeft: stageLeft, rolyX: rolyX, itemsRight: itemsRight, shown: shown, centers: centers)
                 }
 
-                // Crisp Retina floor nameplates for scanned folders & files
-                ForEach(Array(zip(shown, centers).enumerated()), id: \.element.0.id) { _, pair in
-                    let item = pair.0
-                    let isDir = item.extra > 0.5
-                    let isSel = item.selected > 0
-                    let isHov = hoveredID == item.id
-                    DioramaNameplate(
-                        title: shortName(item.title, limit: 13),
-                        detail: item.detail,
-                        highlighted: isSel || isHov,
-                        hint: isHov ? (isDir ? "Open folder →" : (isSel ? "Selected" : "Select file")) : nil
-                    )
-                    .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 92, in: W), y: min(H - 18.5, floorY + 15.5))
+                // Crisp Retina floor nameplates for scanned folders & files (hover-only on quiet stage)
+                if quietStage {
+                    if let hoveredID, let pair = zip(shown, centers).first(where: { $0.0.id == hoveredID }) {
+                        let isDir = pair.0.extra > 0.5
+                        let isSel = pair.0.selected > 0
+                        DioramaNameplate(
+                            title: shortName(pair.0.title, limit: 16),
+                            detail: pair.0.detail,
+                            highlighted: true,
+                            hint: isDir ? "Open folder →" : (isSel ? "Selected" : "Select file")
+                        )
+                        .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 112, in: W, margin: 12), y: max(22, floorY - 58))
+                    }
+                } else {
+                    ForEach(Array(zip(shown, centers).enumerated()), id: \.element.0.id) { _, pair in
+                        let item = pair.0
+                        let isDir = item.extra > 0.5
+                        let isSel = item.selected > 0
+                        let isHov = hoveredID == item.id
+                        DioramaNameplate(
+                            title: shortName(item.title, limit: 13),
+                            detail: item.detail,
+                            highlighted: isSel || isHov,
+                            hint: isHov ? (isDir ? "Open folder →" : (isSel ? "Selected" : "Select file")) : nil
+                        )
+                        .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 92, in: W), y: min(H - 18.5, floorY + 15.5))
+                    }
                 }
             }
             .frame(width: W, height: H, alignment: .topLeading)
@@ -663,6 +698,7 @@ public struct InteractiveControlRoomScene: View {
     @State private var hoveredID: String?
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dioramaLiveStage) private var liveStage
+    @Environment(\.dioramaQuietStage) private var quietStage
 
     public init(
         machines: [SceneItem],
@@ -681,7 +717,7 @@ public struct InteractiveControlRoomScene: View {
         GeometryReader { geo in
             let W = geo.size.width
             let H = geo.size.height
-            let floorY = H * 0.81
+            let floorY = H * (quietStage ? 0.85 : 0.81)
             let s = min(1.0, max(0.72, H / 194.0))
             let voltX: CGFloat = 54
             let rolyX = W - 50
@@ -691,11 +727,10 @@ public struct InteractiveControlRoomScene: View {
 
             ZStack(alignment: .topLeading) {
                 DioramaBackdropView(room: .control)
-                    .equatable()
 
                 if liveStage {
                     DioramaSKHost(
-                        state: ControlRoomSKScene.State(machines: machines, activeID: activeID, dark: dark),
+                        state: ControlRoomSKScene.State(machines: machines, activeID: activeID, dark: dark, quiet: quietStage),
                         makeScene: { ControlRoomSKScene() },
                         configureCallbacks: { scene in
                             scene.onHoverChange = { hoveredID = $0 }
@@ -711,7 +746,7 @@ public struct InteractiveControlRoomScene: View {
                 }
 
                 // Subtle editorial affordance tag so users know boilers are live CPU filters
-                if liveStage && !shown.isEmpty {
+                if !quietStage && liveStage && !shown.isEmpty {
                     let tagShape = RoundedRectangle(cornerRadius: 4.5, style: .continuous)
                     Text(verbatim: activeID == nil ? "TOP CPU · CLICK A BOILER TO FILTER" : "FILTERED · CLICK AGAIN TO CLEAR")
                         .font(.system(size: 9, weight: .bold, design: .monospaced))
@@ -726,19 +761,32 @@ public struct InteractiveControlRoomScene: View {
                         .allowsHitTesting(false)
                 }
 
-                // Crisp Retina floor nameplates for top-4 app boilers
-                ForEach(Array(zip(shown, centers).enumerated()), id: \.element.0.id) { idx, pair in
-                    let item = pair.0
-                    let isActive = activeID == item.id
-                    let isHov = hoveredID == item.id
-                    let isHot = item.weight >= 0.50 || (idx == 0 && item.weight >= 0.35)
-                    DioramaNameplate(
-                        title: shortName(item.title, limit: 14),
-                        detail: item.detail,
-                        highlighted: isActive || isHov || isHot,
-                        hint: isHov ? (isActive ? "Clear filter" : "Filter app") : nil
-                    )
-                    .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 108, in: W), y: min(H - 18.5, floorY + 15.5))
+                // Crisp Retina floor nameplates for top-4 app boilers (hover-only on quiet stage)
+                if quietStage {
+                    if let hoveredID, let pair = zip(shown, centers).first(where: { $0.0.id == hoveredID }) {
+                        let isActive = activeID == pair.0.id
+                        DioramaNameplate(
+                            title: shortName(pair.0.title, limit: 16),
+                            detail: pair.0.detail,
+                            highlighted: true,
+                            hint: isActive ? "Clear filter" : "Filter app"
+                        )
+                        .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 112, in: W, margin: 12), y: max(22, floorY - 58))
+                    }
+                } else {
+                    ForEach(Array(zip(shown, centers).enumerated()), id: \.element.0.id) { idx, pair in
+                        let item = pair.0
+                        let isActive = activeID == item.id
+                        let isHov = hoveredID == item.id
+                        let isHot = item.weight >= 0.50 || (idx == 0 && item.weight >= 0.35)
+                        DioramaNameplate(
+                            title: shortName(item.title, limit: 14),
+                            detail: item.detail,
+                            highlighted: isActive || isHov || isHot,
+                            hint: isHov ? (isActive ? "Clear filter" : "Filter app") : nil
+                        )
+                        .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 108, in: W), y: min(H - 18.5, floorY + 15.5))
+                    }
                 }
             }
             .frame(width: W, height: H, alignment: .topLeading)

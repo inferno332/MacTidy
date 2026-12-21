@@ -18,8 +18,6 @@ struct LeftoversView: View {
     private func selectedDetail(_ app: InstalledApp) -> some View {
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
-        let rule = Surface.edge(scheme)
-        let strongRule = Surface.strongEdge(scheme)
 
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
@@ -62,7 +60,7 @@ struct LeftoversView: View {
                 }
                 .padding(.horizontal, 24)
                 .padding(.vertical, 18)
-                .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+                .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1) }
 
                 // Mode selector + contextual app notes
                 VStack(alignment: .leading, spacing: 12) {
@@ -86,7 +84,6 @@ struct LeftoversView: View {
                 }
                 .padding(.horizontal, 24)
                 .padding(.vertical, 14)
-                .overlay(alignment: .bottom) { Rectangle().fill(strongRule).frame(height: 1.5) }
 
                 if model.isFindingLeftovers {
                     HStack(spacing: 10) {
@@ -131,17 +128,10 @@ struct LeftoversView: View {
     private var emptyDetail: some View {
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
-        let rule = Surface.edge(scheme)
-        let strongRule = Surface.strongEdge(scheme)
         let sizedDesc = model.apps.filter { model.size(of: $0) != nil }
             .sorted { (model.size(of: $0) ?? 0) > (model.size(of: $1) ?? 0) }
-        let stationIDs = Set(sizedDesc.prefix(5).map(\.id))
         let unused = Array(
             sizedDesc.filter { $0.usage(isRunning: model.isRunning($0)) == .unused }.prefix(6)
-        )
-        let unusedIDs = Set(unused.map(\.id))
-        let otherLarge = Array(
-            sizedDesc.filter { !stationIDs.contains($0.id) && !unusedIDs.contains($0.id) }.prefix(8)
         )
         let topBytes = max(sizedDesc.first.flatMap { model.size(of: $0) } ?? 1, 1)
 
@@ -149,7 +139,7 @@ struct LeftoversView: View {
             VStack(alignment: .leading, spacing: 0) {
                 Departures(model: model)
 
-                // Compact editorial intro below the living departure station
+                // Compact editorial intro below the quiet departure station
                 HStack(alignment: .center, spacing: 16) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Choose an app")
@@ -164,57 +154,42 @@ struct LeftoversView: View {
                     Spacer(minLength: 0)
                 }
                 .padding(.horizontal, 24)
-                .padding(.vertical, 14)
-                .overlay(alignment: .bottom) {
-                    Rectangle().fill(strongRule).frame(height: 1.5)
-                }
+                .padding(.vertical, 16)
 
-                // 1. High-value cleanup candidates: apps unused for 6+ months
+                // High-signal cleanup candidates only: apps unused for 6+ months (no duplicate "More large apps")
                 if !unused.isEmpty {
-                    quickSectionHeader(
-                        title: String(localized: "Not used in 6 months"),
-                        count: unused.count,
-                        ink: ink,
-                        muted: muted,
-                        rule: rule
-                    )
-                    ForEach(unused) { app in
-                        let appSize = model.size(of: app) ?? 0
-                        QuickPickAppRow(
-                            app: app,
-                            subtitle: quickSubtitle(for: app),
-                            isRunning: model.isRunning(app),
-                            isUnused: true,
-                            size: model.size(of: app),
-                            fraction: Double(appSize) / Double(topBytes)
-                        ) { commandPressed in
-                            selectQuickPick(app.id, commandPressed: commandPressed)
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack {
+                            Text(String(localized: "Not used in 6 months"))
+                                .font(.system(size: 12, weight: .bold))
+                                .foregroundStyle(muted)
+                            Spacer()
+                            Text("\(unused.count)")
+                                .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+                                .foregroundStyle(muted)
                         }
-                    }
-                }
+                        .padding(.horizontal, 18)
+                        .padding(.top, 14)
+                        .padding(.bottom, 6)
 
-                // 2. Other large apps not already standing as suitcases on the station floor
-                if !otherLarge.isEmpty {
-                    quickSectionHeader(
-                        title: String(localized: "More large apps"),
-                        count: otherLarge.count,
-                        ink: ink,
-                        muted: muted,
-                        rule: rule
-                    )
-                    ForEach(otherLarge) { app in
-                        let appSize = model.size(of: app) ?? 0
-                        QuickPickAppRow(
-                            app: app,
-                            subtitle: quickSubtitle(for: app),
-                            isRunning: model.isRunning(app),
-                            isUnused: false,
-                            size: model.size(of: app),
-                            fraction: Double(appSize) / Double(topBytes)
-                        ) { commandPressed in
-                            selectQuickPick(app.id, commandPressed: commandPressed)
+                        ForEach(unused) { app in
+                            let appSize = model.size(of: app) ?? 0
+                            QuickPickAppRow(
+                                app: app,
+                                subtitle: quickSubtitle(for: app),
+                                isRunning: model.isRunning(app),
+                                isUnused: true,
+                                size: model.size(of: app),
+                                fraction: Double(appSize) / Double(topBytes)
+                            ) { commandPressed in
+                                selectQuickPick(app.id, commandPressed: commandPressed)
+                            }
                         }
                     }
+                    .padding(.bottom, 6)
+                    .background(Surface.card(scheme), in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+                    .padding(.horizontal, 24)
+                    .padding(.bottom, 20)
                 }
             }
         }
@@ -329,10 +304,9 @@ private struct QuickPickAppRow: View {
                     .font(.system(size: 9.5, weight: .bold))
                     .foregroundStyle(isHovered ? ink : muted.opacity(0.65))
             }
-            .padding(.horizontal, 24)
+            .padding(.horizontal, 18)
             .padding(.vertical, 10)
-            .background(isHovered ? ink.opacity(0.04) : Color.clear)
-            .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+            .background(isHovered ? ink.opacity(0.04) : Color.clear, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(FocusablePlainButtonStyle())

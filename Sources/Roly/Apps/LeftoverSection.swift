@@ -15,8 +15,6 @@ struct LeftoverSection: View {
         let usual = Set(items.filter { $0.caution == nil }.map(\.id))
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
-        let rule = Surface.edge(scheme)
-        let strongRule = Surface.strongEdge(scheme)
 
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
@@ -40,7 +38,6 @@ struct LeftoverSection: View {
                 .padding(.horizontal, 24)
                 .padding(.top, 14)
                 .padding(.bottom, 8)
-                .overlay(alignment: .bottom) { Rectangle().fill(strongRule).frame(height: 1.5) }
 
                 if let note {
                     Text(note)
@@ -49,7 +46,6 @@ struct LeftoverSection: View {
                         .padding(.horizontal, 24)
                         .padding(.vertical, 8)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
                 }
 
                 ForEach(items) { LeftoverRow(item: $0, selection: $selection) }
@@ -67,7 +63,6 @@ struct LeftoverRow: View {
     var body: some View {
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
-        let rule = Surface.edge(scheme)
 
         HStack(alignment: .top, spacing: 12) {
             LedgerCheckbox(isChecked: $selection[contains: item.id], label: item.summary)
@@ -97,7 +92,7 @@ struct LeftoverRow: View {
         .padding(.horizontal, 24)
         .padding(.vertical, 10)
         .background(isHovered ? ink.opacity(0.035) : Color.clear)
-        .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+        .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.horizontal, 24) }
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }
         .onTapGesture {

@@ -13,7 +13,7 @@ extension EnvironmentValues {
 enum Radius {
     static let badge: CGFloat = 3.5
     static let control: CGFloat = 5
-    static let card: CGFloat = 6
+    static let card: CGFloat = 8
     static let tab: CGFloat = 6
 }
 
@@ -40,16 +40,20 @@ enum Surface {
         scheme == .dark ? Color(red: 0.620, green: 0.588, blue: 0.537) : Color(red: 0.361, green: 0.333, blue: 0.294)
     }
 
+    static func hairline(_ scheme: ColorScheme) -> Color {
+        ink(scheme).opacity(scheme == .dark ? 0.055 : 0.065)
+    }
+
     static func edge(_ scheme: ColorScheme) -> Color {
-        ink(scheme).opacity(scheme == .dark ? 0.17 : 0.22)
+        ink(scheme).opacity(scheme == .dark ? 0.085 : 0.095)
     }
 
     static func strongEdge(_ scheme: ColorScheme) -> Color {
-        ink(scheme).opacity(scheme == .dark ? 0.62 : 0.88)
+        ink(scheme).opacity(scheme == .dark ? 0.26 : 0.30)
     }
 
     static func rim(_ scheme: ColorScheme) -> Color {
-        ink(scheme).opacity(scheme == .dark ? 0.34 : 0.10)
+        ink(scheme).opacity(scheme == .dark ? 0.24 : 0.07)
     }
 
     static func tintWash(_ color: Color, _ scheme: ColorScheme) -> Color {
@@ -90,7 +94,7 @@ private struct CardSurface: ViewModifier {
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        let border = accent ?? Surface.edge(scheme)
+        let border = accent ?? Surface.hairline(scheme)
         content.background {
             ZStack(alignment: .top) {
                 shape.fill(Surface.rim(scheme)).offset(y: 1)

@@ -10,8 +10,6 @@ struct BatchUninstallView: View {
     var body: some View {
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
-        let rule = Surface.edge(scheme)
-        let strongRule = Surface.strongEdge(scheme)
 
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
@@ -43,7 +41,6 @@ struct BatchUninstallView: View {
                 .padding(.horizontal, 24)
                 .padding(.vertical, 18)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .overlay(alignment: .bottom) { Rectangle().fill(strongRule).frame(height: 1.5) }
 
                 ForEach(model.plan.entries) { entry in
                     HStack(spacing: 12) {
@@ -61,7 +58,7 @@ struct BatchUninstallView: View {
                     .padding(.horizontal, 24)
                     .padding(.vertical, 11)
                     .background(Surface.card(scheme).opacity(0.6))
-                    .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+                    .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.horizontal, 24) }
                     .help(entry.app.url.path)
 
                     ForEach(entry.leftovers) { LeftoverRow(item: $0, selection: $model.chosenLeftovers) }

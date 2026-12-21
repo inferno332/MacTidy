@@ -12,7 +12,6 @@ struct TopProcessesCard: View {
     var body: some View {
         let ink = Surface.ink(scheme)
         let warn = Surface.warn(scheme)
-        let rule = Surface.edge(scheme)
 
         if !model.groups.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
@@ -33,7 +32,7 @@ struct TopProcessesCard: View {
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
-                .overlay(alignment: .bottom) { Rectangle().fill(Surface.strongEdge(scheme)).frame(height: 1) }
+                .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1) }
 
                 ForEach(top) { group in
                     HStack(spacing: 8) {
@@ -63,7 +62,6 @@ struct TopProcessesCard: View {
                     }
                     .padding(.horizontal, 14)
                     .padding(.vertical, 6)
-                    .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
                 }
                 if let error = model.error { ErrorBanner(message: error, showsFrame: false) }
                 StopResultBanner(model: model, request: $request, padding: 14)

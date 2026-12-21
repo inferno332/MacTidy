@@ -67,7 +67,7 @@ struct TrashBar: View {
         .padding(.horizontal, 20)
         .padding(.vertical, 11)
         .background(Surface.tabRail(scheme))
-        .overlay(alignment: .top) { Rectangle().fill(Surface.edge(scheme)).frame(height: 1) }
+        .overlay(alignment: .top) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1) }
         .focusedSceneValue(\.trash, PageCommand(title: String(localized: "Move to Trash…"), isEnabled: count > 0 && !isWorking) {
             isConfirming = true
         })

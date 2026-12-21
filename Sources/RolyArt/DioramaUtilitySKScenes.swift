@@ -186,6 +186,7 @@ final class UpdatesDockSKScene: BaseDioramaSKScene {
         var hasChecked: Bool = false
         var reserve: CGFloat = 0
         var dark: Bool = false
+        var quiet: Bool = false
     }
 
     var state = State()
@@ -225,19 +226,21 @@ final class UpdatesDockSKScene: BaseDioramaSKScene {
         let W = size.width
         let H = size.height
         let g = DioramaLayout.stationGeometry(width: W, height: H)
-        let hasTags = !state.items.isEmpty
+        let hasTags = !state.quiet && !state.items.isEmpty
         let floorY = H * (hasTags ? 0.77 : 0.84)
         let groundSK = skY(floorY)
-        let platformSK = skY(g.platformY)
+        let platformSK = skY(state.quiet ? floorY : g.platformY)
         let s = min(1.0, max(0.60, H / 160.0))
         stageLeft = state.reserve > 0 ? state.reserve + 26 : 24
         let halX = max(stageLeft + 150, max(g.platformStepX + 30 * s, W - 78 * s)).rounded()
         let signX = min(W - 24 * s, halX + 38 * s).rounded()
         parcelsRight = max(stageLeft + 100, min(g.platformStepX - 24 * s, halX - 54 * s))
 
-        let atm = SKNode()
-        addChild(atm)
-        buildAtmosphere(in: CGRect(x: stageLeft, y: groundSK + 16, width: max(50, W - stageLeft - 16), height: max(30, H - groundSK - 20)), dark: dark, parent: atm)
+        if !state.quiet {
+            let atm = SKNode()
+            addChild(atm)
+            buildAtmosphere(in: CGRect(x: stageLeft, y: groundSK + 16, width: max(50, W - stageLeft - 16), height: max(30, H - groundSK - 20)), dark: dark, parent: atm)
+        }
 
         let ch = makeInspectChevron(dark: dark)
         addChild(ch)
@@ -434,6 +437,7 @@ final class StartupClockworkSKScene: BaseDioramaSKScene {
         var brokenCount: Int = 0
         var activeFilter: String = "all"
         var dark: Bool = false
+        var quiet: Bool = false
     }
 
     var state = State()
@@ -473,7 +477,7 @@ final class StartupClockworkSKScene: BaseDioramaSKScene {
 
         let W = size.width
         let H = size.height
-        let floorY = H * 0.775
+        let floorY = H * (state.quiet ? 0.84 : 0.775)
         let groundSK = skY(floorY)
         let s = min(1.0, max(0.62, H / 118.0))
         voltHomeX = 46
@@ -841,6 +845,7 @@ final class ToolsBenchSKScene: BaseDioramaSKScene {
         var isTestingSpeed: Bool = false
         var isOnline: Bool = true
         var dark: Bool = false
+        var quiet: Bool = false
     }
 
     var state = State()
@@ -878,9 +883,11 @@ final class ToolsBenchSKScene: BaseDioramaSKScene {
         let groundSK = skY(H * 0.84)
         let s = min(1.0, max(0.62, H / 120.0))
 
-        let atm = SKNode()
-        addChild(atm)
-        buildAtmosphere(in: CGRect(x: 20, y: groundSK + 16, width: max(40, W - 40), height: max(28, H - groundSK - 20)), dark: dark, parent: atm)
+        if !state.quiet {
+            let atm = SKNode()
+            addChild(atm)
+            buildAtmosphere(in: CGRect(x: 20, y: groundSK + 16, width: max(40, W - 40), height: max(28, H - groundSK - 20)), dark: dark, parent: atm)
+        }
 
         let ch = makeInspectChevron(dark: dark)
         addChild(ch)
@@ -1014,6 +1021,7 @@ final class HistoryArchiveSKScene: BaseDioramaSKScene {
         var isRestoring: Bool = false
         var reserve: CGFloat = 0
         var dark: Bool = false
+        var quiet: Bool = false
     }
 
     var state = State()
@@ -1049,17 +1057,19 @@ final class HistoryArchiveSKScene: BaseDioramaSKScene {
 
         let W = size.width
         let H = size.height
-        let hasTags = !state.batches.isEmpty
-        let floorY = H * (hasTags ? 0.75 : 0.85)
+        let hasTags = !state.quiet && !state.batches.isEmpty
+        let floorY = H * (hasTags ? 0.75 : (state.quiet ? 0.84 : 0.85))
         let groundSK = skY(floorY)
         let s = min(1.0, max(0.60, H / 145.0))
         stageLeft = state.reserve > 0 ? state.reserve + 26 : 24
         let rolyX = (W - 48 * s).rounded()
         itemsRight = max(stageLeft + 100, rolyX - 60 * s)
 
-        let atm = SKNode()
-        addChild(atm)
-        buildAtmosphere(in: CGRect(x: stageLeft, y: groundSK + 16, width: max(40, W - stageLeft - 20), height: max(28, H - groundSK - 20)), dark: dark, parent: atm)
+        if !state.quiet {
+            let atm = SKNode()
+            addChild(atm)
+            buildAtmosphere(in: CGRect(x: stageLeft, y: groundSK + 16, width: max(40, W - stageLeft - 20), height: max(28, H - groundSK - 20)), dark: dark, parent: atm)
+        }
 
         let ch = makeInspectChevron(dark: dark)
         addChild(ch)

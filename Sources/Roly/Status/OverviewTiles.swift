@@ -14,24 +14,17 @@ struct OverviewTiles: View {
 
     var body: some View {
         let metrics = live.metrics, details = live.details
-        let rule = Surface.edge(scheme)
-        let strongRule = Surface.strongEdge(scheme)
 
-        HStack(spacing: 0) {
+        HStack(spacing: 10) {
             cpuCell(metrics?.cpuPercent, details)
-            divider(rule)
             gpuCell(metrics?.gpuPercent, details?.gpuTemperature)
-            divider(rule)
             memoryCell(details?.memory)
-            divider(rule)
             diskCell(metrics?.disk, details?.disk)
-            divider(rule)
             fanCell(details)
         }
-        .frame(height: 122)
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(strongRule).frame(height: 1.5)
-        }
+        .padding(.horizontal, 24)
+        .padding(.vertical, 8)
+        .frame(height: 124)
     }
 
     private func divider(_ color: Color) -> some View {
@@ -228,10 +221,11 @@ private struct LedgerCell: View {
                 .minimumScaleFactor(0.8)
                 .padding(.top, 7)
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 16)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 13)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .contentShape(Rectangle())
+        .background(Surface.card(scheme), in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
     }
 
     @ViewBuilder

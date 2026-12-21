@@ -31,8 +31,6 @@ struct AppUsageList: View {
         let groups = visible(pins: currentPins)
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
-        let rule = Surface.edge(scheme)
-        let strongRule = Surface.strongEdge(scheme)
 
         VStack(spacing: 0) {
             if top != nil {
@@ -55,12 +53,9 @@ struct AppUsageList: View {
                         .buttonStyle(.plain)
                     }
                 }
-                .padding(.top, 16)
-                .padding(.bottom, 10)
+                .padding(.top, 14)
+                .padding(.bottom, 6)
                 .padding(.horizontal, 24)
-                .overlay(alignment: .bottom) {
-                    Rectangle().fill(strongRule).frame(height: 1.5).padding(.horizontal, 24)
-                }
             }
 
             HStack(spacing: 12) {
@@ -88,7 +83,7 @@ struct AppUsageList: View {
             .padding(.horizontal, top == nil ? 14 : 24)
             .frame(height: 28)
             .overlay(alignment: .bottom) {
-                Rectangle().fill(rule).frame(height: 1).padding(.horizontal, top == nil ? 0 : 24)
+                Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.horizontal, 24)
             }
             if let error = model.error { ErrorBanner(message: error).padding(14) }
             StopResultBanner(model: model, request: $request)
