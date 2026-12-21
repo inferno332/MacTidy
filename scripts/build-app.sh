@@ -4,8 +4,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # Raise both for each release. Sparkle compares the build number.
-version="0.3.0"
-build="5"
+version="0.4.0"
+build="6"
 strings="$PWD/.build/strings"
 mkdir -p "$strings"
 swift build -c release -Xswiftc -emit-localized-strings -Xswiftc -emit-localized-strings-path -Xswiftc "$strings"

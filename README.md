@@ -15,21 +15,88 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/overview.jpg" width="820" alt="The Overview page with live CPU, GPU, memory, battery, disk, network and fan readings">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/overview-dark.jpg">
+    <img src="docs/screenshots/overview.jpg" width="860" alt="The Overview page with live CPU, GPU, memory, disk, and fan readings beside Roly's interactive office scene">
+  </picture>
 </p>
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/clean-up.jpg" alt="The Clean Up page before a scan"></td>
-    <td><img src="docs/screenshots/uninstall-apps.jpg" alt="The Uninstall Apps page listing installed apps with their size and last use"></td>
+    <td>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/clean-up-dark.jpg">
+        <img src="docs/screenshots/clean-up.jpg" alt="The Clean Up page with Roly's workshop scene before a scan">
+      </picture>
+    </td>
+    <td>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/uninstall-apps-dark.jpg">
+        <img src="docs/screenshots/uninstall-apps.jpg" alt="The Uninstall Apps page with the departure station scene and quick picks">
+      </picture>
+    </td>
   </tr>
   <tr>
     <td align="center">Clean Up</td>
     <td align="center">Uninstall Apps</td>
   </tr>
+  <tr>
+    <td>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/disk-usage-dark.jpg">
+        <img src="docs/screenshots/disk-usage.jpg" alt="The Disk Usage page with the warehouse scene and quick-scan locations">
+      </picture>
+    </td>
+    <td>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/processes-dark.jpg">
+        <img src="docs/screenshots/processes.jpg" alt="The Processes page with the boiler control room scene and app usage list">
+      </picture>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">Disk Usage</td>
+    <td align="center">Processes</td>
+  </tr>
+  <tr>
+    <td>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/updates-dark.jpg">
+        <img src="docs/screenshots/updates.jpg" alt="The Updates page with the postal dock scene and available app and CLI updates">
+      </picture>
+    </td>
+    <td>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/startup-items-dark.jpg">
+        <img src="docs/screenshots/startup-items.jpg" alt="The Startup Items page with the clockwork switchboard scene">
+      </picture>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">Updates</td>
+    <td align="center">Startup Items</td>
+  </tr>
+  <tr>
+    <td>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/maintenance-dark.jpg">
+        <img src="docs/screenshots/maintenance.jpg" alt="The Maintenance page with the workshop tune-up bench scene">
+      </picture>
+    </td>
+    <td>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/tools-dark.jpg">
+        <img src="docs/screenshots/tools.jpg" alt="The Tools page with the gadget workbench scene and network speed test">
+      </picture>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">Maintenance</td>
+    <td align="center">Tools</td>
+  </tr>
 </table>
 
-Roly never deletes anything permanently. Files go to the Trash only after you preview, select and confirm them, and the History page can put them back.
+Roly never deletes anything permanently. Files go to the Trash only after you preview, select and confirm them, and the History page can put them back. Each page features an interactive 16-bit SpriteKit workshop scene that pauses automatically when Roly is in the background or Reduce Motion is enabled.
 
 ## Contents
 
@@ -48,9 +115,9 @@ Roly never deletes anything permanently. Files go to the Trash only after you pr
 
 | Page | What it does |
 | --- | --- |
-| Overview | Shows what needs attention, per-core CPU, GPU, memory, disk, battery, network, temperature, fans and the five busiest apps. Click Memory, Battery or Free for details. Has a quick panel in the menu bar and an optional alert when the disk is almost full. |
+| Overview | Shows what needs attention alongside a 5-metric live strip (CPU, GPU, memory, disk, fan), the heaviest apps, and a Workshop Ledger with links to every module. Includes a companion menu bar panel with quick controls and an optional alert when the disk is almost full. |
 | Clean Up | Finds caches, logs, build folders, installers, duplicate files, large files you have not used in a long time, data left by removed apps, and old Claude Code, Codex and Cursor sessions. You can search, sort and preview before selecting, and keep an always-skip list. |
-| Uninstall Apps | Removes one or more apps with their data, or only the data. Running apps are skipped. Filters apps not opened for 6 months, finds apps kept outside the Applications folders, and lists Homebrew command line tools with the command that removes them. |
+| Uninstall Apps | Removes one or more apps with their data, or only the data. Shows quick picks for apps unused in 6+ months and large apps, filters with scoped counts, skips running apps, finds apps kept outside the Applications folders, and lists Homebrew command line tools with the command that removes them. |
 | Processes | Lists your own processes with memory, CPU and power use. You can search, quit or force quit them. |
 | Startup Items | Turns your background tasks on or off, removes broken items and notifies you about new ones. Also shows the background items built into apps. |
 | Updates | Covers Homebrew (one at a time or all), the App Store and apps that use Sparkle. You can skip updates and read release notes when the source has a release page. |
@@ -79,7 +146,7 @@ Roly never deletes anything permanently. Files go to the Trash only after you pr
 3. Optional: check the download against the `.sha256` file from the same release.
 
    ```bash
-   shasum -a 256 -c Roly-0.1.0.sha256
+   shasum -a 256 -c Roly-0.4.0.sha256
    ```
 
 ## First launch
@@ -171,7 +238,7 @@ Store that file somewhere safe and never commit it.
 
 ```
 Sources/RolyCore     Models, Mole CLI calls and system metrics. No UI, so it can be tested.
-Sources/RolyArt      Roly and module illustrations. No app logic.
+Sources/RolyArt      16-bit pixel art and SpriteKit diorama scenes. No app logic.
 Sources/Roly         SwiftUI views.
 Tests/               Swift Testing and XCTest suites.
 Localization/        Localizable.xcstrings with the Vietnamese translation.
