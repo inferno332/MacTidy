@@ -1,0 +1,50 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import CoreGraphics
+import Testing
+@testable import RolyArt
+
+@MainActor
+struct PixelArtTests {
+    @Test func everyRolyPoseLoads() {
+        for pose in RolyPose.allCases {
+            #expect(PixelArt.roly(pose, dark: false) != nil, "Missing light sprite for \(pose.rawValue)")
+            #expect(PixelArt.roly(pose, dark: true) != nil, "Missing dark sprite for \(pose.rawValue)")
+        }
+    }
+
+    @Test func everyArtObjectLoads() {
+        for object in ArtObject.allCases {
+            #expect(PixelArt.spot(object) != nil, "Missing spot sprite for \(object.rawValue)")
+            #expect(PixelArt.spotShadow(object) != nil, "Missing shadow mask for \(object.rawValue)")
+        }
+    }
+
+    @Test func everyLightAndDarkOfficeMoodLoadsAndTearIsInRange() {
+        for mood in OfficeMood.allCases {
+            let light = PixelArt.office(mood, dark: false)
+            #expect(light != nil, "Missing light office for \(mood)")
+            if let light {
+                #expect((0.25...0.5).contains(light.tearX), "tearX out of range for light \(mood): \(light.tearX)")
+                #expect(alpha(of: light.image, x: 10, y: light.image.height / 2) == 0, "Expected seamless transparent left margin for light \(mood)")
+            }
+            let dark = PixelArt.office(mood, dark: true)
+            #expect(dark != nil, "Missing dark office for \(mood)")
+            if let dark {
+                #expect((0.25...0.5).contains(dark.tearX), "tearX out of range for dark \(mood): \(dark.tearX)")
+                #expect(alpha(of: dark.image, x: 10, y: dark.image.height / 2) == 0, "Expected seamless transparent left margin for dark \(mood)")
+            }
+        }
+    }
+
+    private func alpha(of image: CGImage, x: Int, y: Int) -> UInt8 {
+        var pixel = [UInt8](repeating: 0, count: 4)
+        guard let cs = CGColorSpace(name: CGColorSpace.sRGB),
+              let ctx = CGContext(
+                data: &pixel, width: 1, height: 1,
+                bitsPerComponent: 8, bytesPerRow: 4, space: cs,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
+              ) else { return 255 }
+        ctx.draw(image, in: CGRect(x: -x, y: -(image.height - 1 - y), width: image.width, height: image.height))
+        return pixel[3]
+    }
+}

@@ -1,6 +1,6 @@
 ---
 trigger: always_on
-description: The user's standing preferences for MacTidy (commits, pull requests, merging).
+description: The user's standing preferences for Roly (commits, pull requests, merging).
 ---
 
 # Memory: user preferences
@@ -14,7 +14,7 @@ Never commit under the name of Claude, Gemini, Antigravity or any AI, and never 
 
 ## Commit and merge when done
 
-When work in MacTidy is finished and `scripts/check.sh` passes, commit and merge it into `main` without asking first. Do not end with "shall I commit?".
+When work in Roly is finished and `scripts/check.sh` passes, commit and merge it into `main` without asking first. Do not end with "shall I commit?".
 
 1. Run `scripts/check.sh`.
 2. Commit on a feature branch and push it.

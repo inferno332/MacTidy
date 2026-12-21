@@ -46,7 +46,7 @@ func isScrapOrShadow(_ px: Px) -> Bool {
     return false
 }
 
-let dir = "Sources/TidyArt/Pixel"
+let dir = "Sources/RolyArt/Pixel"
 let names = ["dustBall", "box", "drawer", "ledger", "windUpKey", "alarmClock", "parcel", "oilCan", "toolbox"]
 
 for name in names {

@@ -17,7 +17,7 @@ struct RGB {
     }
 }
 
-// Locked MacTidy Direction 2.6 Palette (21 base colors)
+// Locked Roly Direction 2.6 Palette (21 base colors)
 let lockedPalette: [RGB] = [
     RGB(0x2A1E1A, "ink"),          // 0
     RGB(0xEDE6D8, "cream"),        // 1 (background)

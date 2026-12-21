@@ -1,18 +1,18 @@
-# MacTidy visual identity (5.0 — Editorial Ledger)
+# Roly visual identity (5.0 — Editorial Ledger)
 
 16-bit pixel diorama behind hand-torn archival paper with 1-bit Bayer dithering, paired with a quiet native
 macOS SwiftUI interface. Character craft borrows from the broad principles of deadpan editorial mascots
 (warm espresso outlines, muted two-tone flat fills, understated expression, chunky silhouettes) and
 hand-torn print collages — with no other brand's characters, artwork, colours or type.
 
-The test: hide the app name. A screenshot should still read as MacTidy because of Roly's bulb nose and
+The test: hide the app name. A screenshot should still read as Roly because of Roly's bulb nose and
 ordered-dithered cobalt shell, the hand-torn fibrous paper edge revealing the workshop, and the quiet
 Field-Notes dot-grid surface underneath native SF Pro controls.
 
 ## 1. The character: Roly
 
 **Who:** a pill bug (woodlouse). In nature pill bugs are decomposers: they clean up what everyone else
-left behind. That is MacTidy's job. When frightened or resting, they roll into a ball. That gives the app
+left behind. That is Roly's job. When frightened or resting, they roll into a ball. That gives the app
 its loader, its sleep state and its signature shape.
 
 **Anatomy (fixed):**
@@ -86,8 +86,8 @@ Full Overview scenes use `--free` step-8 quantization so atmospheric lighting an
 
 ## 4. Asset list & pipeline
 
-Assets live in `Sources/TidyArt/Pixel/` (bundled via SwiftPM `resources: [.copy("Pixel")]` and copied
-into `MacTidy.app/Contents/Resources/MacTidy_TidyArt.bundle`):
+Assets live in `Sources/RolyArt/Pixel/` (bundled via SwiftPM `resources: [.copy("Pixel")]` and copied
+into `Roly.app/Contents/Resources/Roly_RolyArt.bundle`):
 
 - **Roly (14 PNGs):** `roly-{idle,working,discovering,cleaning,celebrating,worried,resting}.png` and
   matching `-dark.png` variants (1-px `#59627E` outline).
@@ -113,7 +113,7 @@ Pipeline scripts in `scripts/pixel-art/`:
   the floor, Roly and top props visible (`y0 = -(drawH - H) * 0.88`), with the tear kept right of
   `reserve` (`420 pt`), and `paperOverride` seamlessly feathering the PNG's left paper margin into
   the active Editorial Ledger surface (`#E8E1D3` light / `#191816` dark).
-- **Safe fallback:** `PixelArt` locates `MacTidy_TidyArt.bundle` without `Bundle.module` (so a missing
+- **Safe fallback:** `PixelArt` locates `Roly_RolyArt.bundle` without `Bundle.module` (so a missing
   bundle never traps). Any missing asset gracefully falls back to the legacy procedural `Canvas` art.
 - Real numbers never sit inside artwork.
 
@@ -128,7 +128,7 @@ Pipeline scripts in `scripts/pixel-art/`:
   stamp (`RAM xx% · xxx GB FREE`) on the right. Native macOS toolbars and `⌘1`–`⌘0` shortcuts stay intact.
 - **Overview:** full-bleed torn-paper hero → 5-column horizontal ruled ledger strip (`CPU | GPU | MEMORY | DISK | FAN`) → open 2-column broadsheet (`HEAVIEST APPS` | `WORKSHOP LEDGER`).
 - **Functional pages (`Clean Up`, `Uninstall Apps`, `Disk Usage`, `Processes`, `Startup Items`, `Updates`, `Maintenance`, `Tools`, `History`):** constrained centered reading columns (`maxWidth: 980` for lists, 2-column flat layout on `Tools`), `LedgerSectionHeader` uppercase monospace kickers with `1.5 pt` ink rules, `LedgerOutlineButtonStyle` (`0 pt` flat ink buttons), and sharp `LedgerActionButtonStyle` primary buttons.
-- **Menu Bar HUD:** synced to the same flat Editorial Ledger palette, `0 pt` `CHECK`/`HEALTHY` stamp, inverted ink `Open MacTidy` action, and crisp `FillBar` meters.
+- **Menu Bar HUD:** synced to the same flat Editorial Ledger palette, `0 pt` `CHECK`/`HEALTHY` stamp, inverted ink `Open Roly` action, and crisp `FillBar` meters.
 
 ## 7. Mood → scene mapping
 
@@ -154,8 +154,8 @@ Mood transitions cross-fade (`0.35 s` ease-in-out; instant with Reduce Motion).
 
 ## 9. Pixel module stages
 
-All four data-driven room scenes now render via `Sources/TidyArt/PixelScenes.swift` (brick walls,
+All four data-driven room scenes now render via `Sources/RolyArt/PixelScenes.swift` (brick walls,
 wood floors, Bayer-dithered lamp cones, smart ellipsis labels, and real pixel Roly sprites) with the
 legacy procedural `Canvas` renderer retained as fallback: `WorkshopScene` (Clean Up),
 `StationScene` (Uninstall Apps), `WarehouseScene` (Disk Usage) and `ControlRoomScene` (Processes).
-The 9 transparent floating module icons live in `Sources/TidyArt/Pixel/icon-*.png`.
+The 9 transparent floating module icons live in `Sources/RolyArt/Pixel/icon-*.png`.

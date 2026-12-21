@@ -908,36 +908,6 @@
         }
       }
     },
-    "Live Connection": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kết nối trực tiếp"
-          }
-        }
-      }
-    },
-    "Current connection and real-time throughput.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kết nối hiện tại và lưu lượng theo thời gian thực."
-          }
-        }
-      }
-    },
-    "System files and open apps are protected by default.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tệp hệ thống và ứng dụng đang mở luôn được bảo vệ mặc định."
-          }
-        }
-      }
-    },
     "%lld moves": {
       "localizations": {
         "en": {
@@ -1267,12 +1237,12 @@
         }
       }
     },
-    "2. Turn on MacTidy. If it is not in the list, click + and choose it, or drag it there from Finder.": {
+    "2. Turn on Roly. If it is not in the list, click + and choose it, or drag it there from Finder.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "2. Bật MacTidy. Nếu không có trong danh sách, bấm + rồi chọn nó, hoặc kéo nó từ Finder vào."
+            "value": "2. Bật Roly. Nếu không có trong danh sách, bấm + rồi chọn nó, hoặc kéo nó từ Finder vào."
           }
         }
       }
@@ -1347,12 +1317,12 @@
         }
       }
     },
-    "About MacTidy": {
+    "About Roly": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Giới thiệu MacTidy"
+            "value": "Giới thiệu Roly"
           }
         }
       }
@@ -1557,12 +1527,12 @@
         }
       }
     },
-    "Allowed. MacTidy can read protected folders.": {
+    "Allowed. Roly can read protected folders.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đã cho phép. MacTidy đọc được các thư mục được bảo vệ."
+            "value": "Đã cho phép. Roly đọc được các thư mục được bảo vệ."
           }
         }
       }
@@ -1627,12 +1597,12 @@
         }
       }
     },
-    "Anything MacTidy moves to the Trash appears here so you can restore it.": {
+    "Anything Roly moves to the Trash appears here so you can restore it.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Những gì MacTidy chuyển vào Thùng rác sẽ hiện ở đây để bạn khôi phục."
+            "value": "Những gì Roly chuyển vào Thùng rác sẽ hiện ở đây để bạn khôi phục."
           }
         }
       }
@@ -2889,6 +2859,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nguồn gốc"
+          }
+        }
+      }
+    },
+    "Current connection and real-time throughput.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kết nối hiện tại và lưu lượng theo thời gian thực."
           }
         }
       }
@@ -4664,6 +4644,16 @@
         }
       }
     },
+    "Live Connection": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kết nối trực tiếp"
+          }
+        }
+      }
+    },
     "Load over 1, 5, 15 min": {
       "localizations": {
         "vi": {
@@ -4860,99 +4850,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "máy dùng %@"
-          }
-        }
-      }
-    },
-    "MacTidy": {
-      "shouldTranslate": false
-    },
-    "MacTidy can read protected folders and move their caches.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MacTidy đọc được thư mục được bảo vệ và chuyển bộ nhớ đệm của chúng."
-          }
-        }
-      }
-    },
-    "MacTidy cannot tell. You can allow it in System Settings if some folders show as unreadable.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MacTidy không xác định được. Bạn có thể cho phép trong Cài đặt hệ thống nếu có thư mục không đọc được."
-          }
-        }
-      }
-    },
-    "MacTidy checks GitHub once a day. Updates are signed, and MacTidy installs only an update with a valid signature.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MacTidy kiểm tra GitHub mỗi ngày một lần. Bản cập nhật đều được ký, và MacTidy chỉ cài bản có chữ ký hợp lệ."
-          }
-        }
-      }
-    },
-    "MacTidy could not check. Allow it only if some items cannot be read or moved.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MacTidy không kiểm tra được. Chỉ cần cho phép nếu có mục không đọc hoặc chuyển được."
-          }
-        }
-      }
-    },
-    "MacTidy does not look for data of Apple apps, so none is listed.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MacTidy không tìm dữ liệu của ứng dụng Apple nên không có mục nào được liệt kê."
-          }
-        }
-      }
-    },
-    "MacTidy needs your administrator password to update an app.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MacTidy cần mật khẩu quản trị viên của bạn để cập nhật một ứng dụng."
-          }
-        }
-      }
-    },
-    "MacTidy never moves these items, even if you select them by mistake. This covers Clean Up, Uninstall Apps, Disk Usage and Maintenance.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MacTidy không bao giờ chuyển các mục này, kể cả khi bạn chọn nhầm. Áp dụng cho cả Dọn dẹp, Gỡ ứng dụng, Dung lượng ổ đĩa và Bảo trì."
-          }
-        }
-      }
-    },
-    "MacTidy on GitHub": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MacTidy trên GitHub"
-          }
-        }
-      }
-    },
-    "MacTidy uses your Mac's language. To give it another one, open System Settings > General > Language & Region > Applications.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MacTidy dùng ngôn ngữ của máy. Muốn đổi riêng, hãy mở Cài đặt hệ thống > Cài đặt chung > Ngôn ngữ & Vùng > Ứng dụng."
           }
         }
       }
@@ -5931,12 +5828,12 @@
         }
       }
     },
-    "Notifications work while MacTidy is open. The menu bar item is enough.": {
+    "Notifications work while Roly is open. The menu bar item is enough.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thông báo chỉ hoạt động khi MacTidy đang mở. Chỉ cần biểu tượng trên thanh menu là đủ."
+            "value": "Thông báo chỉ hoạt động khi Roly đang mở. Chỉ cần biểu tượng trên thanh menu là đủ."
           }
         }
       }
@@ -6099,12 +5996,12 @@
         }
       }
     },
-    "On. Terminal and MacTidy can ask for your fingerprint instead of your password.": {
+    "On. Terminal and Roly can ask for your fingerprint instead of your password.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đang bật. Terminal và MacTidy có thể hỏi vân tay thay cho mật khẩu."
+            "value": "Đang bật. Terminal và Roly có thể hỏi vân tay thay cho mật khẩu."
           }
         }
       }
@@ -6229,26 +6126,6 @@
         }
       }
     },
-    "Open MacTidy": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mở MacTidy"
-          }
-        }
-      }
-    },
-    "Open MacTidy at login": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mở MacTidy khi đăng nhập"
-          }
-        }
-      }
-    },
     "Open Now": {
       "localizations": {
         "vi": {
@@ -6265,6 +6142,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mở Tiến trình"
+          }
+        }
+      }
+    },
+    "Open Roly": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở Roly"
+          }
+        }
+      }
+    },
+    "Open Roly at login": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở Roly khi đăng nhập"
           }
         }
       }
@@ -6827,12 +6724,12 @@
         }
       }
     },
-    "Quit MacTidy": {
+    "Quit Roly": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thoát MacTidy"
+            "value": "Thoát Roly"
           }
         }
       }
@@ -7357,6 +7254,99 @@
           "stringUnit": {
             "state": "translated",
             "value": "Xem lại…"
+          }
+        }
+      }
+    },
+    "Roly": {
+      "shouldTranslate": false
+    },
+    "Roly can read protected folders and move their caches.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roly đọc được thư mục được bảo vệ và chuyển bộ nhớ đệm của chúng."
+          }
+        }
+      }
+    },
+    "Roly cannot tell. You can allow it in System Settings if some folders show as unreadable.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roly không xác định được. Bạn có thể cho phép trong Cài đặt hệ thống nếu có thư mục không đọc được."
+          }
+        }
+      }
+    },
+    "Roly checks GitHub once a day. Updates are signed, and Roly installs only an update with a valid signature.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roly kiểm tra GitHub mỗi ngày một lần. Bản cập nhật đều được ký, và Roly chỉ cài bản có chữ ký hợp lệ."
+          }
+        }
+      }
+    },
+    "Roly could not check. Allow it only if some items cannot be read or moved.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roly không kiểm tra được. Chỉ cần cho phép nếu có mục không đọc hoặc chuyển được."
+          }
+        }
+      }
+    },
+    "Roly does not look for data of Apple apps, so none is listed.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roly không tìm dữ liệu của ứng dụng Apple nên không có mục nào được liệt kê."
+          }
+        }
+      }
+    },
+    "Roly needs your administrator password to update an app.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roly cần mật khẩu quản trị viên của bạn để cập nhật một ứng dụng."
+          }
+        }
+      }
+    },
+    "Roly never moves these items, even if you select them by mistake. This covers Clean Up, Uninstall Apps, Disk Usage and Maintenance.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roly không bao giờ chuyển các mục này, kể cả khi bạn chọn nhầm. Áp dụng cho cả Dọn dẹp, Gỡ ứng dụng, Dung lượng ổ đĩa và Bảo trì."
+          }
+        }
+      }
+    },
+    "Roly on GitHub": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roly trên GitHub"
+          }
+        }
+      }
+    },
+    "Roly uses your Mac's language. To give it another one, open System Settings > General > Language & Region > Applications.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roly dùng ngôn ngữ của máy. Muốn đổi riêng, hãy mở Cài đặt hệ thống > Cài đặt chung > Ngôn ngữ & Vùng > Ứng dụng."
           }
         }
       }
@@ -7941,22 +7931,22 @@
         }
       }
     },
-    "Show MacTidy in Finder": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hiện MacTidy trong Finder"
-          }
-        }
-      }
-    },
     "Show Program in Finder": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Hiện chương trình trong Finder"
+          }
+        }
+      }
+    },
+    "Show Roly in Finder": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện Roly trong Finder"
           }
         }
       }
@@ -8481,6 +8471,16 @@
         }
       }
     },
+    "System files and open apps are protected by default.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp hệ thống và ứng dụng đang mở luôn được bảo vệ mặc định."
+          }
+        }
+      }
+    },
     "System service": {
       "localizations": {
         "vi": {
@@ -8931,22 +8931,22 @@
         }
       }
     },
-    "These apps do not tell MacTidy where their updates come from. They may update themselves, or you can download a new version from their website.": {
+    "These apps do not tell Roly where their updates come from. They may update themselves, or you can download a new version from their website.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Các ứng dụng này không cho MacTidy biết nơi lấy bản cập nhật. Chúng có thể tự cập nhật, hoặc bạn có thể tải bản mới từ trang web của chúng."
+            "value": "Các ứng dụng này không cho Roly biết nơi lấy bản cập nhật. Chúng có thể tự cập nhật, hoặc bạn có thể tải bản mới từ trang web của chúng."
           }
         }
       }
     },
-    "These files are for every user of this Mac. MacTidy leaves them where they are. You can remove them in Finder.": {
+    "These files are for every user of this Mac. Roly leaves them where they are. You can remove them in Finder.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Các file này dùng cho mọi người dùng trên máy. MacTidy để nguyên tại chỗ. Bạn có thể tự xóa trong Finder."
+            "value": "Các file này dùng cho mọi người dùng trên máy. Roly để nguyên tại chỗ. Bạn có thể tự xóa trong Finder."
           }
         }
       }
@@ -9001,12 +9001,12 @@
         }
       }
     },
-    "This is MacTidy itself.": {
+    "This is Roly itself.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đây chính là MacTidy."
+            "value": "Đây chính là Roly."
           }
         }
       }
@@ -9887,12 +9887,12 @@
         }
       }
     },
-    "Welcome to MacTidy": {
+    "Welcome to Roly": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chào mừng đến với MacTidy"
+            "value": "Chào mừng đến với Roly"
           }
         }
       }
@@ -10107,12 +10107,12 @@
         }
       }
     },
-    "Without it, macOS asks again for each app whose files MacTidy looks at, and hides some caches and folders.": {
+    "Without it, macOS asks again for each app whose files Roly looks at, and hides some caches and folders.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nếu chưa cho phép, macOS sẽ hỏi lại với từng ứng dụng mà MacTidy xem tệp, và ẩn một số bộ nhớ đệm và thư mục."
+            "value": "Nếu chưa cho phép, macOS sẽ hỏi lại với từng ứng dụng mà Roly xem tệp, và ẩn một số bộ nhớ đệm và thư mục."
           }
         }
       }
@@ -10347,22 +10347,22 @@
         }
       }
     },
-    "macOS did not let MacTidy change this app. Allow MacTidy under Privacy & Security > App Management, then try again.": {
+    "macOS did not let Roly change this app. Allow Roly under Privacy & Security > App Management, then try again.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS không cho MacTidy thay đổi ứng dụng này. Hãy cho phép MacTidy trong Quyền riêng tư & Bảo mật > Quản lý ứng dụng rồi thử lại."
+            "value": "macOS không cho Roly thay đổi ứng dụng này. Hãy cho phép Roly trong Quyền riêng tư & Bảo mật > Quản lý ứng dụng rồi thử lại."
           }
         }
       }
     },
-    "macOS did not let MacTidy read this folder.": {
+    "macOS did not let Roly read this folder.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS không cho MacTidy đọc thư mục này."
+            "value": "macOS không cho Roly đọc thư mục này."
           }
         }
       }
@@ -10387,12 +10387,12 @@
         }
       }
     },
-    "macOS does not allow MacTidy to send notifications. Allow them in System Settings > Notifications, then turn this on again.": {
+    "macOS does not allow Roly to send notifications. Allow them in System Settings > Notifications, then turn this on again.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS không cho MacTidy gửi thông báo. Hãy cho phép trong System Settings > Notifications rồi bật lại mục này."
+            "value": "macOS không cho Roly gửi thông báo. Hãy cho phép trong System Settings > Notifications rồi bật lại mục này."
           }
         }
       }
@@ -10417,12 +10417,12 @@
         }
       }
     },
-    "macOS hides some folders from MacTidy until you allow Full Disk Access.": {
+    "macOS hides some folders from Roly until you allow Full Disk Access.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS ẩn một số thư mục khỏi MacTidy cho đến khi bạn cho phép Toàn quyền truy cập đĩa."
+            "value": "macOS ẩn một số thư mục khỏi Roly cho đến khi bạn cho phép Toàn quyền truy cập đĩa."
           }
         }
       }
@@ -10447,22 +10447,22 @@
         }
       }
     },
-    "macOS limits what MacTidy can see, so some caches may be missing from the results.": {
+    "macOS limits what Roly can see, so some caches may be missing from the results.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS giới hạn những gì MacTidy nhìn thấy, nên một số bộ nhớ đệm có thể không có trong kết quả."
+            "value": "macOS giới hạn những gì Roly nhìn thấy, nên một số bộ nhớ đệm có thể không có trong kết quả."
           }
         }
       }
     },
-    "macOS names the app for the microphone only. MacTidy never records anything.": {
+    "macOS names the app for the microphone only. Roly never records anything.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS chỉ cho biết tên app dùng micro. MacTidy không ghi lại gì."
+            "value": "macOS chỉ cho biết tên app dùng micro. Roly không ghi lại gì."
           }
         }
       }

@@ -1,6 +1,6 @@
-# MacTidy design
+# Roly design
 
-> Superseded by [identity.md](identity.md): the garden was replaced by Roly and the hand-drawn library in `Sources/TidyArt`.
+> Superseded by [identity.md](identity.md): the garden was replaced by Roly and the hand-drawn library in `Sources/RolyArt`.
 
 ## Feeling
 
@@ -40,7 +40,7 @@ The content becomes paper too. Cards are sheets of the page's paper, one tone li
 The garden steps back. The band shrinks to a 64 pt strip on dense pages (Processes, Updates, Startup) and stays full only on Clean Up and Overview. Content follows Activity Monitor: hairline-grouped sections, monospaced digits, accent only for state. Depth comes from system materials alone.
 
 - Hierarchy: dense, numbers first, labels second.
-- Risk: low, but it gives up most of what makes MacTidy itself.
+- Risk: low, but it gives up most of what makes Roly itself.
 
 ### C. Diorama
 

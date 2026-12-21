@@ -1,14 +1,15 @@
-# MacTidy
+# Roly
 
 Native macOS SwiftUI app (macOS 14+, SwiftPM, no `.xcodeproj`) on top of the Mole CLI.
 
-- `Sources/TidyCore`: models, Mole CLI calls, system metrics. No UI. Logic goes here so it can be tested.
-- `Sources/MacTidy`: SwiftUI views.
+- `Sources/RolyCore`: models, Mole CLI calls, system metrics. No UI. Logic goes here so it can be tested.
+- `Sources/RolyArt`: Roly and module pixel art / illustrations. No app logic.
+- `Sources/Roly`: SwiftUI views.
 
 ## Commands
 
 - Build and test: `scripts/check.sh` (prints only errors and the result; full log in `.build/check.log`)
-- Build the app: `scripts/build-app.sh`, then `open dist/MacTidy.app`
+- Build the app: `scripts/build-app.sh`, then `open dist/Roly.app`
 
 ## Code
 
