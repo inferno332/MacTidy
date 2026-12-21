@@ -30,6 +30,7 @@ struct AccessNotice: View {
 
     var body: some View {
         if access.status == .denied {
+            let btnShape = RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
             HStack(spacing: 12) {
                 ErrorBanner(message: message, showsFrame: false)
                 Link("Allow Full Disk Access…", destination: FullDiskAccess.settingsURL)
@@ -37,7 +38,13 @@ struct AccessNotice: View {
                     .foregroundStyle(Surface.ink(scheme))
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
-                    .overlay { Rectangle().strokeBorder(Surface.strongEdge(scheme), lineWidth: 1) }
+                    .background {
+                        ZStack {
+                            btnShape.fill(Surface.rim(scheme)).offset(y: 1)
+                            btnShape.fill(Surface.card(scheme))
+                        }
+                    }
+                    .overlay { btnShape.strokeBorder(Surface.strongEdge(scheme).opacity(0.48), lineWidth: 1) }
                     .padding(.trailing, 12)
             }
             .paperSheet()

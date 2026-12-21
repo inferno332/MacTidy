@@ -231,9 +231,9 @@ final class UpdatesDockSKScene: BaseDioramaSKScene {
         let platformSK = skY(g.platformY)
         let s = min(1.0, max(0.60, H / 160.0))
         stageLeft = state.reserve > 0 ? state.reserve + 26 : 24
-        let halX = max(stageLeft + 140, max(g.platformStepX + 26 * s, W - 44 * s)).rounded()
-        let signX = (halX - 48 * s).rounded()
-        parcelsRight = max(stageLeft + 100, signX - 42 * s)
+        let halX = max(stageLeft + 150, max(g.platformStepX + 30 * s, W - 78 * s)).rounded()
+        let signX = min(W - 24 * s, halX + 38 * s).rounded()
+        parcelsRight = max(stageLeft + 100, min(g.platformStepX - 24 * s, halX - 54 * s))
 
         let atm = SKNode()
         addChild(atm)
@@ -243,12 +243,12 @@ final class UpdatesDockSKScene: BaseDioramaSKScene {
         addChild(ch)
         chevron = ch
 
-        // Postal dock sign
+        // Postal dock sign grounded on the raised stone platform beside Hal
         let signTex = Self.postalSignTexture(dark: dark)
         let sign = makeFloorSprite(texture: signTex, height: 48 * s, zPosition: 9)
-        sign.position = CGPoint(x: signX, y: groundSK)
+        sign.position = CGPoint(x: signX, y: platformSK)
         let ss = makeFloorShadow(width: 24 * s, height: 4, dark: dark, zPosition: 5)
-        ss.position = CGPoint(x: signX, y: groundSK - 2)
+        ss.position = CGPoint(x: signX, y: platformSK - 2)
         addChild(ss)
         addChild(sign)
 
@@ -473,13 +473,13 @@ final class StartupClockworkSKScene: BaseDioramaSKScene {
 
         let W = size.width
         let H = size.height
-        let floorY = H * 0.76
+        let floorY = H * 0.775
         let groundSK = skY(floorY)
         let s = min(1.0, max(0.62, H / 118.0))
-        voltHomeX = 48
-        let rolyX = (W - 50).rounded()
-        let bankLeft = voltHomeX + 86
-        let bankRight = max(bankLeft + 180, rolyX - 86)
+        voltHomeX = 46
+        let rolyX = (W - 48).rounded()
+        let bankLeft = voltHomeX + 102
+        let bankRight = max(bankLeft + 180, rolyX - 96)
         let ids = ["all", "on", "new", "broken"]
         let centers = DioramaLayout.slots(count: ids.count, minX: bankLeft, maxX: bankRight)
 
@@ -551,7 +551,7 @@ final class StartupClockworkSKScene: BaseDioramaSKScene {
             entry.panel.alpha = isSelected ? 1.0 : 0.84
         }
         guard let target = relays[state.activeFilter], let volt = voltNode else { return }
-        let destX = max(voltHomeX, target.cx - 46).rounded()
+        let destX = max(voltHomeX, target.cx - 58).rounded()
         if animated {
             let dist = abs(destX - volt.position.x)
             volt.xScale = destX >= volt.position.x ? 1 : -1
@@ -1050,7 +1050,7 @@ final class HistoryArchiveSKScene: BaseDioramaSKScene {
         let W = size.width
         let H = size.height
         let hasTags = !state.batches.isEmpty
-        let floorY = H * (hasTags ? 0.72 : 0.85)
+        let floorY = H * (hasTags ? 0.75 : 0.85)
         let groundSK = skY(floorY)
         let s = min(1.0, max(0.60, H / 145.0))
         stageLeft = state.reserve > 0 ? state.reserve + 26 : 24

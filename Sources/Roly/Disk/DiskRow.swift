@@ -8,29 +8,39 @@ struct DiskRow: View {
     let total: Int64
     let growth: Int64?
     let open: () -> Void
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
+        let ink = Surface.ink(scheme)
+        let muted = Surface.muted(scheme)
+
         HStack(spacing: 12) {
             AppIcon(url: URL(filePath: entry.path), fallback: entry.isDir ? "folder" : "doc", size: 20)
-            Text(entry.name).lineLimit(1).truncationMode(.middle)
+            Text(entry.name)
+                .foregroundStyle(ink)
+                .lineLimit(1)
+                .truncationMode(.middle)
             Spacer()
             if let growth {
                 Text("\(growth > 0 ? "+" : "−")\(bytes(abs(growth)))")
                     .font(.callout).monospacedDigit()
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(muted)
                     .help("Change since the earlier scan")
             }
-            ProgressView(value: total > 0 ? min(Double(entry.size) / Double(total), 1) : 0)
+            FillBar(value: total > 0 ? min(Double(entry.size) / Double(total), 1) : 0, color: Page.disk.accent(scheme), height: 6)
                 .frame(width: 120).accessibilityHidden(true)
-            Text(entry.sizeText).monospacedDigit().frame(width: 100, alignment: .trailing).help(entry.sizeHelp)
-            Text(DiskShare.percentText(entry.size, of: total)).monospacedDigit().foregroundStyle(.secondary)
+            Text(entry.sizeText).foregroundStyle(ink).monospacedDigit().frame(width: 100, alignment: .trailing).help(entry.sizeHelp)
+            Text(DiskShare.percentText(entry.size, of: total)).monospacedDigit().foregroundStyle(muted)
                 .frame(width: 40, alignment: .trailing)
             Button(action: open) {
                 Label("Open", systemImage: "chevron.right").frame(width: 28, height: 24).contentShape(.rect)
             }
-                .labelStyle(.iconOnly).buttonStyle(.borderless).help("Open this folder")
-                .opacity(entry.isDir ? 1 : 0).disabled(!entry.isDir)
+            .labelStyle(.iconOnly)
+            .ledgerGhostButton(compact: true)
+            .help("Open this folder")
+            .opacity(entry.isDir ? 1 : 0).disabled(!entry.isDir)
         }
         .padding(.vertical, 4)
+        .listRowBackground(Color.clear)
     }
 }

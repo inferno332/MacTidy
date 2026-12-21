@@ -253,7 +253,7 @@ public struct InteractiveWorkshopScene: View {
             let W = geo.size.width
             let H = geo.size.height
             let hasTags = !piles.isEmpty && phase != .done && phase != .empty
-            let floorY = H * (hasTags ? 0.835 : 0.885)
+            let floorY = H * (hasTags ? 0.81 : 0.885)
             let stageLeft = reserve > 0 ? reserve + 26 : 24
             let binX = W - 46
             let rolyX = binX - 74
@@ -292,7 +292,7 @@ public struct InteractiveWorkshopScene: View {
                             detail: item.detail,
                             highlighted: item.selected > 0 || hoveredID == item.id
                         )
-                        .position(x: DioramaLayout.clampedTagX(cx, tagWidth: 96, in: W), y: min(H - 14, floorY + 17))
+                        .position(x: DioramaLayout.clampedTagX(cx, tagWidth: 96, in: W), y: min(H - 18.5, floorY + 15.5))
                     }
                 }
             }
@@ -431,15 +431,16 @@ public struct InteractiveStationScene: View {
 
                 // Subtle editorial affordance tag when platform is empty so Hal & the departure stage are immediately clear
                 if liveStage && leaving.isEmpty && !isMoving && !waiting.isEmpty {
+                    let tagShape = RoundedRectangle(cornerRadius: 4.5, style: .continuous)
                     Text(verbatim: "CLICK A SUITCASE TO STAGE")
                         .font(.system(size: 9, weight: .bold, design: .monospaced))
                         .tracking(0.6)
                         .foregroundStyle(DioramaPalette.tagText(dark, highlighted: false).opacity(0.86))
                         .padding(.horizontal, 7)
                         .padding(.vertical, 3)
-                        .background(DioramaPalette.tagFill(dark, highlighted: false))
-                        .overlay { Rectangle().strokeBorder(DioramaPalette.tagBorder(dark, highlighted: false), lineWidth: 1) }
-                        .position(x: DioramaLayout.clampedTagX((platformLeft + platformRight) * 0.5, tagWidth: 150, in: W, margin: 12), y: min(H - 14, g.platformY + 18))
+                        .background(DioramaPalette.tagFill(dark, highlighted: false), in: tagShape)
+                        .overlay { tagShape.strokeBorder(DioramaPalette.tagBorder(dark, highlighted: false), lineWidth: 1) }
+                        .position(x: DioramaLayout.clampedTagX((platformLeft + platformRight) * 0.5, tagWidth: 186, in: W, margin: 16), y: min(H - 18.5, g.platformY + 16))
                         .allowsHitTesting(false)
                 }
 
@@ -450,7 +451,7 @@ public struct InteractiveStationScene: View {
                         detail: pair.0.detail,
                         highlighted: hoveredID == pair.0.id
                     )
-                    .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 96, in: W), y: min(H - 14, g.floorY + 16))
+                    .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 96, in: W), y: min(H - 18.5, g.floorY + 15.5))
                 }
                 ForEach(Array(zip(leaving, leavingCenters).enumerated()), id: \.element.0.id) { _, pair in
                     DioramaNameplate(
@@ -458,7 +459,7 @@ public struct InteractiveStationScene: View {
                         detail: pair.0.detail,
                         highlighted: true
                     )
-                    .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 96, in: W), y: min(H - 14, g.platformY + 22))
+                    .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 96, in: W), y: min(H - 18.5, g.platformY + 19))
                 }
             }
             .frame(width: W, height: H, alignment: .topLeading)
@@ -544,7 +545,7 @@ public struct InteractiveWarehouseScene: View {
             let W = geo.size.width
             let H = geo.size.height
             let hasTags = !containers.isEmpty
-            let floorY = H * (hasTags ? 0.835 : 0.885)
+            let floorY = H * (hasTags ? 0.81 : 0.885)
             let s = min(1.0, max(0.72, H / 210.0))
             let stageLeft = reserve > 0 ? reserve + 26 : 24
             let rolyX = W - 48
@@ -591,7 +592,7 @@ public struct InteractiveWarehouseScene: View {
                         highlighted: isSel || isHov,
                         hint: isHov ? (isDir ? "Open folder →" : (isSel ? "Selected" : "Select file")) : nil
                     )
-                    .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 92, in: W), y: min(H - 14, floorY + 17))
+                    .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 92, in: W), y: min(H - 18.5, floorY + 15.5))
                 }
             }
             .frame(width: W, height: H, alignment: .topLeading)
@@ -680,7 +681,7 @@ public struct InteractiveControlRoomScene: View {
         GeometryReader { geo in
             let W = geo.size.width
             let H = geo.size.height
-            let floorY = H * 0.835
+            let floorY = H * 0.81
             let s = min(1.0, max(0.72, H / 194.0))
             let voltX: CGFloat = 54
             let rolyX = W - 50
@@ -711,14 +712,15 @@ public struct InteractiveControlRoomScene: View {
 
                 // Subtle editorial affordance tag so users know boilers are live CPU filters
                 if liveStage && !shown.isEmpty {
+                    let tagShape = RoundedRectangle(cornerRadius: 4.5, style: .continuous)
                     Text(verbatim: activeID == nil ? "TOP CPU · CLICK A BOILER TO FILTER" : "FILTERED · CLICK AGAIN TO CLEAR")
                         .font(.system(size: 9, weight: .bold, design: .monospaced))
                         .tracking(0.6)
                         .foregroundStyle(DioramaPalette.tagText(dark, highlighted: false).opacity(0.86))
                         .padding(.horizontal, 7)
                         .padding(.vertical, 3)
-                        .background(DioramaPalette.tagFill(dark, highlighted: false))
-                        .overlay { Rectangle().strokeBorder(DioramaPalette.tagBorder(dark, highlighted: false), lineWidth: 1) }
+                        .background(DioramaPalette.tagFill(dark, highlighted: false), in: tagShape)
+                        .overlay { tagShape.strokeBorder(DioramaPalette.tagBorder(dark, highlighted: false), lineWidth: 1) }
                         .padding(.leading, 14)
                         .padding(.top, 10)
                         .allowsHitTesting(false)
@@ -736,7 +738,7 @@ public struct InteractiveControlRoomScene: View {
                         highlighted: isActive || isHov || isHot,
                         hint: isHov ? (isActive ? "Clear filter" : "Filter app") : nil
                     )
-                    .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 108, in: W), y: min(H - 14, floorY + 17))
+                    .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 108, in: W), y: min(H - 18.5, floorY + 15.5))
                 }
             }
             .frame(width: W, height: H, alignment: .topLeading)

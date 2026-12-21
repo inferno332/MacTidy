@@ -13,7 +13,7 @@ struct ManagedSection: View {
         let isOpen = isExpanded || isSearching
         CleanGroupHeader(title: String(localized: "Managed by other apps"),
                          note: String(localized: "Large data that is safer to clean up where it was made. Shown for information and not counted above."),
-                         symbol: "externaldrive.badge.person.crop", color: .secondary, size: items.reduce(0) { $0 + $1.size },
+                         symbol: "externaldrive.badge.person.crop", color: .softBlue, size: items.reduce(0) { $0 + $1.size },
                          count: String(localized: "\(items.count) items"), isOpen: isOpen) {
             isExpanded.toggle()
         } selector: {} accessory: {
@@ -27,19 +27,34 @@ struct ManagedSection: View {
 
 private struct ManagedRow: View {
     let item: ManagedItem
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
+        let ink = Surface.ink(scheme)
+        let muted = Surface.muted(scheme)
+
         HStack {
-            VStack(alignment: .leading) {
-                Text(item.name).lineLimit(1)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.name)
+                    .foregroundStyle(ink)
+                    .lineLimit(1)
                 Text((item.path as NSString).abbreviatingWithTildeInPath)
-                    .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-                Text(item.advice).font(.caption).foregroundStyle(.secondary)
+                    .font(.caption.monospaced())
+                    .foregroundStyle(muted)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Text(item.advice)
+                    .font(.caption)
+                    .foregroundStyle(muted)
             }
             Spacer()
-            Text(bytes(item.size)).monospacedDigit()
+            Text(bytes(item.size))
+                .monospacedDigit()
+                .foregroundStyle(ink)
             Button("Show in Finder", systemImage: "folder", action: showInFinder)
-                .labelStyle(.iconOnly).buttonStyle(.borderless).help("Show in Finder")
+                .labelStyle(.iconOnly)
+                .ledgerGhostButton(compact: true)
+                .help("Show in Finder")
         }
         .help(item.path)
         .contextMenu { Button("Show in Finder", action: showInFinder) }

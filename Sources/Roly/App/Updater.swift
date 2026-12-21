@@ -18,8 +18,8 @@ final class Updater {
         isAvailable = Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") != nil
         guard isAvailable else { return }
         controller.startUpdater()
-        observation = controller.updater.observe(\.canCheckForUpdates, options: [.initial, .new]) { [weak self] updater, _ in
-            let can = updater.canCheckForUpdates
+        observation = controller.updater.observe(\.canCheckForUpdates, options: [.initial, .new]) { [weak self] _, change in
+            guard let can = change.newValue else { return }
             Task { @MainActor in self?.canCheck = can }
         }
     }
@@ -45,9 +45,9 @@ struct UpdateSettings: View {
 
     var body: some View {
         Section {
-            Toggle("Check for updates automatically", isOn: $checks).controlSize(.mini)
+            Toggle("Check for updates automatically", isOn: $checks)
                 .onChange(of: checks) { updater.checksAutomatically = checks }
-            Toggle("Download and install updates automatically", isOn: $downloads).controlSize(.mini)
+            Toggle("Download and install updates automatically", isOn: $downloads)
                 .disabled(!checks)
                 .onChange(of: downloads) { updater.downloadsAutomatically = downloads }
             LabeledContent("Version \(Self.version)") {

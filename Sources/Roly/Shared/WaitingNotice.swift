@@ -5,20 +5,27 @@ import RolyCore
 /// Says which operations wait for the one that is running, and lets the user drop them.
 struct WaitingNotice: View {
     private let gate = OperationGate.shared
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         if let current = gate.current, !gate.waiting.isEmpty {
             VStack(spacing: 8) {
                 ForEach(gate.waiting) { operation in
                     HStack {
-                        Label("“\(operation.title)” starts when “\(current)” is done.", systemImage: "hourglass").lineLimit(1)
+                        Label("“\(operation.title)” starts when “\(current)” is done.", systemImage: "hourglass")
+                            .foregroundStyle(Surface.ink(scheme))
+                            .lineLimit(1)
                         Spacer()
-                        Button("Cancel") { gate.cancel(operation.id) }
+                        Button("Cancel") { gate.cancel(operation.id) }.ledgerButton()
                     }
                 }
             }
-            .padding(.horizontal, 20).padding(.vertical, 10)
-            .background(.bar)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 10)
+            .background(Surface.tabRail(scheme))
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(Surface.edge(scheme)).frame(height: 1)
+            }
         }
     }
 }

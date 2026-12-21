@@ -47,7 +47,7 @@ struct DiskSummary: View {
         }
     }
 
-    private var separator: some View { Image(systemName: "chevron.forward").font(.caption).foregroundStyle(.secondary) }
+    private var separator: some View { Image(systemName: "chevron.forward").font(.caption).foregroundStyle(Surface.muted(scheme)) }
 
     @Environment(\.colorScheme) private var scheme
 
@@ -59,7 +59,7 @@ struct DiskSummary: View {
             if let growth { GrowthLine(growth: growth) }
             if report.path == "/", unlisted > 0 {
                 Text("About \(bytes(unlisted)) more is in system areas and snapshots that are not listed.")
-                    .font(.callout).foregroundStyle(.secondary)
+                    .font(.callout).foregroundStyle(Surface.muted(scheme))
             }
             if let status = report.scanStatus, status != .complete {
                 ErrorBanner(message: String(localized: "Some items could not be read, so the real total may be higher."))
@@ -77,15 +77,16 @@ struct DiskSummary: View {
 /// "Up 2 GB since Monday", and which folders it came from when it was a lot.
 private struct GrowthLine: View {
     let growth: ScanGrowth
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         if let change = growth.totalChange, change != 0 {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title(change)).font(.callout)
+                Text(title(change)).font(.callout).foregroundStyle(Surface.ink(scheme))
                 let growers = growth.largestGrowers()
                 if !growers.isEmpty {
                     Text("Mostly in \(growers.map { "\(($0.path as NSString).lastPathComponent) (+\(bytes($0.change)))" }.formatted())")
-                        .font(.callout).foregroundStyle(.secondary)
+                        .font(.callout).foregroundStyle(Surface.muted(scheme))
                 }
             }
         }

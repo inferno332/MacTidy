@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
 import RolyArt
+import RolyCore
 
 /// Tactile warm-paper secondary button with soft rounded corners and a subtle bottom press rim.
 struct LedgerOutlineButtonStyle: ButtonStyle {
@@ -439,31 +440,50 @@ struct LedgerRefreshButton: View {
 }
 
 /// Tactile rounded square checkbox (3.5 pt) tinted with the active page accent when checked.
+/// Supports both binary bindings and tri-state (`GroupSelection`: `.none`, `.some`, `.all`).
 struct LedgerCheckbox: View {
-    @Binding var isChecked: Bool
-    var label: String = ""
+    private let state: GroupSelection
+    private let label: String
+    private let action: () -> Void
     @State private var isHovered = false
     @Environment(\.colorScheme) private var scheme
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.pageTint) private var pageTint
 
+    init(isChecked: Binding<Bool>, label: String = "") {
+        self.state = isChecked.wrappedValue ? .all : .none
+        self.label = label
+        self.action = { isChecked.wrappedValue.toggle() }
+    }
+
+    init(state: GroupSelection, label: String = "", action: @escaping () -> Void) {
+        self.state = state
+        self.label = label
+        self.action = action
+    }
+
     var body: some View {
         let ink = Surface.ink(scheme)
+        let isFilled = state != .none
         let activeFill = pageTint
         let checkColor = scheme == .dark ? Surface.page(scheme) : Color(red: 0.98, green: 0.96, blue: 0.92)
-        let border = isChecked ? activeFill : Surface.strongEdge(scheme).opacity(isHovered && isEnabled ? 0.85 : 0.48)
+        let border = isFilled ? activeFill : Surface.strongEdge(scheme).opacity(isHovered && isEnabled ? 0.85 : 0.48)
         let shape = RoundedRectangle(cornerRadius: Radius.badge, style: .continuous)
 
         Button {
             withMotion(Motion.press) {
-                isChecked.toggle()
+                action()
             }
         } label: {
             ZStack {
-                shape.fill(isChecked ? activeFill : (isHovered && isEnabled ? ink.opacity(0.08) : Surface.card(scheme)))
+                shape.fill(isFilled ? activeFill : (isHovered && isEnabled ? ink.opacity(0.08) : Surface.card(scheme)))
                 shape.strokeBorder(border, lineWidth: 1)
-                if isChecked {
+                if state == .all {
                     Image(systemName: "checkmark")
+                        .font(.system(size: 9.5, weight: .black))
+                        .foregroundStyle(checkColor)
+                } else if state == .some {
+                    Image(systemName: "minus")
                         .font(.system(size: 9.5, weight: .black))
                         .foregroundStyle(checkColor)
                 }
@@ -475,7 +495,7 @@ struct LedgerCheckbox: View {
         .buttonStyle(FocusablePlainButtonStyle())
         .onHover { isHovered = $0 }
         .accessibilityLabel(label.isEmpty ? Text("Select") : Text(label))
-        .accessibilityValue(isChecked ? Text("Checked") : Text("Unchecked"))
+        .accessibilityValue(state == .all ? Text("Checked") : Text("Unchecked"))
         .accessibilityAddTraits(.isButton)
     }
 }

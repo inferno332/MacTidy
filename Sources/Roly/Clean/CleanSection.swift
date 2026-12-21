@@ -18,17 +18,18 @@ struct CleanSection<Accessory: View>: View {
     @ViewBuilder var body: some View {
         let isOpen = isExpanded || isSearching
         let free = items.filter { openApps.owner(of: $0) == nil }
-        // A toggle needs at least one source; an unknown ID is never selected.
-        let toggled = items.isEmpty ? [""] : (free.isEmpty ? items : free).map(\.id)
+        let freeIDs = free.map(\.id)
         CleanGroupHeader(title: category.title, note: category.note, symbol: category.symbol, color: category.color,
                          size: items.reduce(0) { $0 + $1.size }, count: countText, isOpen: isOpen) {
             isExpanded.toggle()
         } selector: {
             // Shows a dash when only part of the group is selected.
-            Toggle(sources: toggled.map { $selection[contains: $0] }, isOn: \.self) {
-                Text("Select all in \(category.title)")
+            LedgerCheckbox(
+                state: GroupSelection(of: freeIDs, in: selection),
+                label: String(localized: "Select all in \(category.title)")
+            ) {
+                selection = GroupSelection.toggling(freeIDs, in: selection)
             }
-            .labelsHidden()
             .disabled(free.isEmpty)
             // The sessions group stays, empty, so its age can be changed.
             .opacity(items.isEmpty ? 0 : 1)

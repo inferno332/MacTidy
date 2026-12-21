@@ -6,19 +6,23 @@ import RolyCore
 struct AdviceRow: View {
     let item: HealthAdvice
     let open: (Page) -> Void
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         Label {
             VStack(alignment: .leading, spacing: 2) {
-                Text(item.title).fontWeight(.medium)
-                Text(item.message).font(.callout).foregroundStyle(.secondary)
+                Text(item.title).fontWeight(.medium).foregroundStyle(Surface.ink(scheme))
+                Text(item.message).font(.callout).foregroundStyle(Surface.muted(scheme))
                 if let page = item.page {
-                    Button("Open \(page.title)") { open(page) }.buttonStyle(.link).font(.callout)
+                    Button("Open \(page.title)") { open(page) }
+                        .buttonStyle(.link)
+                        .foregroundStyle(page.accent(scheme))
+                        .font(.callout)
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
         } icon: {
-            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Surface.warn(scheme))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

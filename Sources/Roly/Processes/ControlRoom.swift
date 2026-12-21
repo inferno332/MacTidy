@@ -32,7 +32,7 @@ struct ControlRoom: View {
             activeID: busiest.first { $0.name.caseInsensitiveCompare(activeName) == .orderedSame }?.name,
             tap: onSelect
         )
-        .frame(height: 194)
+        .frame(height: 200)
         .frame(maxWidth: .infinity)
         .overlay(alignment: .bottom) {
             Rectangle().fill(Surface.strongEdge(scheme)).frame(height: 1.5)

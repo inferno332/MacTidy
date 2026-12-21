@@ -20,7 +20,7 @@ struct Warehouse: View {
             guard !model.isMoving, let entry = shown.first(where: { $0.path == path }) else { return }
             if entry.isDir { model.open(entry) } else { model.toggle(entry) }
         }
-        .frame(height: 184)
+        .frame(height: 192)
         .frame(maxWidth: .infinity)
         .overlay(alignment: .bottom) {
             Rectangle().fill(Surface.strongEdge(scheme)).frame(height: 1.5)

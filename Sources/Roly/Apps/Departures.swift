@@ -23,7 +23,7 @@ struct Departures: View {
                 model.selectedIDs = [id]
             }
         }
-        .frame(height: 196)
+        .frame(height: 206)
         .frame(maxWidth: .infinity)
         .overlay(alignment: .bottom) {
             Rectangle().fill(Surface.strongEdge(scheme)).frame(height: 1.5)

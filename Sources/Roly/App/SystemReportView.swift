@@ -6,6 +6,7 @@ import RolyCore
 struct SystemReportView: View {
     static let windowID = "report"
     @Environment(LiveModel.self) private var live
+    @Environment(\.colorScheme) private var scheme
     @State private var moleVersion = "…"
 
     var body: some View {
@@ -13,18 +14,20 @@ struct SystemReportView: View {
             Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 16, verticalSpacing: 8) {
                 ForEach(lines, id: \.name) { line in
                     GridRow {
-                        Text(line.name).foregroundStyle(.secondary).gridColumnAlignment(.trailing)
-                        Text(line.value).textSelection(.enabled)
+                        Text(line.name).foregroundStyle(Surface.muted(scheme)).gridColumnAlignment(.trailing)
+                        Text(line.value).foregroundStyle(Surface.ink(scheme)).textSelection(.enabled)
                     }
                 }
             }
             HStack {
                 Spacer()
                 Button("Copy Report") { Clipboard.copy(lines.map { "\($0.name): \($0.value)" }.joined(separator: "\n")) }
+                    .ledgerPrimaryButton(compact: true)
                     .keyboardShortcut(.defaultAction)
             }
         }
         .padding(20)
+        .background(Surface.page(scheme))
         .frame(width: 480)
         .task { moleVersion = await Self.findMole() }
     }

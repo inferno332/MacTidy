@@ -45,7 +45,8 @@ struct StatusView: View {
             HStack(alignment: .top, spacing: 0) {
                 // Left 64%: Heaviest apps
                 VStack(alignment: .leading, spacing: 0) {
-                    AppUsageList(model: processes, search: "", startup: startup.items, top: .init(count: 7) { open(.processes) })
+                    let topCount = processes.idleHelpers.isEmpty ? 6 : 4
+                    AppUsageList(model: processes, search: "", startup: startup.items, top: .init(count: topCount) { open(.processes) })
                     Spacer(minLength: 8)
                     StatusNetworkFooter()
                 }

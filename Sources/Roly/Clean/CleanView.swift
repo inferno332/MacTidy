@@ -398,7 +398,7 @@ struct CleanView: View {
                 paperOverride: paper,
                 tap: model.isMoving ? nil : { togglePile($0) }
             )
-            .frame(height: 196)
+            .frame(height: 202)
             .overlay(alignment: .bottom) { Rectangle().fill(strongRule).frame(height: 1.5) }
 
             HStack(alignment: .center, spacing: 16) {

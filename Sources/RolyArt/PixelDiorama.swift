@@ -183,7 +183,7 @@ public enum DioramaLayout {
         let W = max(1, width)
         let H = max(1, height)
         let drawH = H * 1.12
-        let drawY = -(drawH - H) * 0.50
+        let drawY = -(drawH - H) * 0.62
         let mainW = drawH * imageAspect
         let mainOriginX = max(0, W - mainW)
         let bayW = mainW * 0.59

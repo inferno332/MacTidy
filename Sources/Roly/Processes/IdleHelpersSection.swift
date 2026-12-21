@@ -7,25 +7,62 @@ struct IdleHelpersSection: View {
     let model: ProcessesModel
     @State private var ticked: Set<Int32> = []
     @State private var isAsking = false
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
+        let ink = Surface.ink(scheme)
+        let muted = Surface.muted(scheme)
+        let rule = Surface.edge(scheme)
+
         if !model.idleHelpers.isEmpty {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Memory is tight. These tools look forgotten, because whatever started them has closed.")
-                    .font(.callout).foregroundStyle(.secondary)
-                ForEach(model.idleHelpers) { helper in
-                    HStack {
-                        Toggle(isOn: $ticked[contains: helper.id]) {
-                            Text(helper.process.name).fontWeight(.medium)
-                            Text(helper.kind.text).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .center, spacing: 12) {
+                    Text("Memory is tight. These tools look forgotten, because whatever started them has closed.")
+                        .font(.system(size: 12))
+                        .foregroundStyle(muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 8)
+                    Button("Quit Selected…") { isAsking = true }
+                        .ledgerButton()
+                        .disabled(chosen.isEmpty)
+                }
+                VStack(spacing: 0) {
+                    ForEach(Array(model.idleHelpers.enumerated()), id: \.element.id) { idx, helper in
+                        HStack(spacing: 10) {
+                            LedgerCheckbox(isChecked: $ticked[contains: helper.id], label: helper.process.name)
+                            Text(helper.process.name)
+                                .font(.system(size: 12.5, weight: .semibold))
+                                .foregroundStyle(ink)
+                                .lineLimit(1)
+                            Text(helper.kind.text)
+                                .font(.system(size: 11.5))
+                                .foregroundStyle(muted)
+                                .lineLimit(1)
+                            Spacer(minLength: 8)
+                            Text(shortMemory(helper.process.memory))
+                                .font(.system(size: 11.5, weight: .medium, design: .monospaced))
+                                .monospacedDigit()
+                                .foregroundStyle(muted)
                         }
-                        Spacer()
-                        Text(shortMemory(helper.process.memory)).monospacedDigit().foregroundStyle(.secondary)
+                        .padding(.vertical, 5)
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            if ticked.contains(helper.id) { ticked.remove(helper.id) }
+                            else { ticked.insert(helper.id) }
+                        }
+                        .overlay(alignment: .bottom) {
+                            if idx < model.idleHelpers.count - 1 {
+                                Rectangle().fill(rule).frame(height: 1)
+                            }
+                        }
                     }
                 }
-                Button("Quit Selected…") { isAsking = true }.disabled(chosen.isEmpty)
             }
-            .padding(14)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .paperSheet(accent: Surface.warn(scheme))
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
             .confirmationDialog("Quit \(chosen.count) tools?", isPresented: $isAsking) {
                 Button("Quit", role: .destructive) { quitChosen() }
                 Button("Cancel", role: .cancel) {}

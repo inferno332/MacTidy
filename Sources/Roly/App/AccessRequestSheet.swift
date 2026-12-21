@@ -17,9 +17,9 @@ struct AccessRequestSheet: View {
             HStack(alignment: .top, spacing: 14) {
                 RowSymbol(name: "lock.open", color: .softGreen)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Allow Full Disk Access").font(.headline)
+                    Text("Allow Full Disk Access").font(.headline).foregroundStyle(Surface.ink(scheme))
                     Text("Without it, macOS asks again for each app whose files Roly looks at, and hides some caches and folders.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Surface.muted(scheme))
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -28,6 +28,7 @@ struct AccessRequestSheet: View {
                 Text("2. Turn on Roly. If it is not in the list, click + and choose it, or drag it there from Finder.")
             }
             .font(.callout)
+            .foregroundStyle(Surface.ink(scheme))
             .fixedSize(horizontal: false, vertical: true)
             HStack {
                 Button("Don’t Ask Again") {

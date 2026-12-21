@@ -36,7 +36,7 @@ struct UpdatesView: View {
                 ) { id in
                     search = search.caseInsensitiveCompare(id) == .orderedSame ? "" : id
                 }
-                .frame(height: 136)
+                .frame(height: 140)
                 .frame(maxWidth: .infinity)
                 .overlay(alignment: .bottom) {
                     Rectangle().fill(Surface.strongEdge(scheme)).frame(height: 1.5)

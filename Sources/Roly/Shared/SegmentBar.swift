@@ -11,10 +11,13 @@ struct SegmentBar: View {
     }
     let segments: [Segment]
     var format: (Int64) -> String = bytes
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let shown = segments.filter { $0.value > 0 }
         let total = Double(max(shown.reduce(0) { $0 + $1.value }, 1))
+        let barShape = RoundedRectangle(cornerRadius: Radius.badge, style: .continuous)
+        let swatchShape = RoundedRectangle(cornerRadius: 2.5, style: .continuous)
         VStack(alignment: .leading, spacing: 12) {
             GeometryReader { area in
                 let room = max(area.size.width - CGFloat(max(shown.count - 1, 0)) * 2, 0)
@@ -27,15 +30,15 @@ struct SegmentBar: View {
                 }
             }
             .frame(height: 10)
-            .clipShape(.rect(cornerRadius: 2))
-            .overlay(RoundedRectangle(cornerRadius: 2).strokeBorder(Color.primary.opacity(0.18), lineWidth: 1))
+            .clipShape(barShape)
+            .overlay(barShape.strokeBorder(Surface.strongEdge(scheme).opacity(0.28), lineWidth: 1))
             .accessibilityHidden(true)
             FlowLayout(spacing: 16) {
                 ForEach(shown) { segment in
                     HStack(spacing: 6) {
-                        Rectangle().fill(segment.color).frame(width: 8, height: 8)
-                        Text(segment.name).foregroundStyle(.secondary)
-                        Text(format(segment.value)).monospacedDigit()
+                        swatchShape.fill(segment.color).frame(width: 8, height: 8)
+                        Text(segment.name).foregroundStyle(Surface.muted(scheme))
+                        Text(format(segment.value)).foregroundStyle(Surface.ink(scheme)).monospacedDigit()
                     }
                     .font(.callout)
                     .accessibilityElement(children: .combine)

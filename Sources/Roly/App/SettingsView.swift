@@ -32,9 +32,9 @@ private struct GeneralSettings: View {
     var body: some View {
         Form {
             Section {
-                Toggle("Show in the menu bar", isOn: $showMenuBar).controlSize(.mini)
-                Toggle("Hide the Dock icon when the window is closed", isOn: $hidesDock).controlSize(.mini).disabled(!showMenuBar)
-                Toggle("Open Roly at login", isOn: Binding(get: { login == .enabled || login == .requiresApproval }, set: { setLogin($0) })).controlSize(.mini)
+                Toggle("Show in the menu bar", isOn: $showMenuBar)
+                Toggle("Hide the Dock icon when the window is closed", isOn: $hidesDock).disabled(!showMenuBar)
+                Toggle("Open Roly at login", isOn: Binding(get: { login == .enabled || login == .requiresApproval }, set: { setLogin($0) }))
                 if login == .requiresApproval {
                     LabeledContent("Needs your approval in System Settings") {
                         Button("Open System Settings", action: SMAppService.openSystemSettingsLoginItems)

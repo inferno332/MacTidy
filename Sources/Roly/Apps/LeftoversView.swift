@@ -294,9 +294,9 @@ private struct QuickPickAppRow: View {
                         .lineLimit(1)
                     HStack(spacing: 5) {
                         if isRunning {
-                            Rectangle()
+                            Circle()
                                 .fill(Surface.ok(scheme))
-                                .frame(width: 5, height: 5)
+                                .frame(width: 6, height: 6)
                         } else if isUnused {
                             Image(systemName: "clock.badge.exclamationmark")
                                 .font(.system(size: 9.5, weight: .semibold))

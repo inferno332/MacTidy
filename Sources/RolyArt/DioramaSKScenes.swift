@@ -651,7 +651,7 @@ final class WorkshopSKScene: BaseDioramaSKScene {
         let W = size.width
         let H = size.height
         let hasTags = !state.piles.isEmpty && state.phase != .done && state.phase != .empty
-        floorY = H * (hasTags ? 0.835 : 0.885)
+        floorY = H * (hasTags ? 0.81 : 0.885)
         let groundSK = skY(floorY)
         stageLeft = state.reserve > 0 ? state.reserve + 26 : 24
         let binX = (W - 46).rounded()
@@ -1366,7 +1366,7 @@ final class WarehouseSKScene: BaseDioramaSKScene {
         let W = size.width
         let H = size.height
         let hasTags = !state.containers.isEmpty
-        let floorY = H * (hasTags ? 0.835 : 0.885)
+        let floorY = H * (hasTags ? 0.81 : 0.885)
         let groundSK = skY(floorY)
         let s = min(1.0, max(0.72, H / 210.0))
         stageLeft = state.reserve > 0 ? state.reserve + 26 : 24
@@ -1635,7 +1635,7 @@ final class ControlRoomSKScene: BaseDioramaSKScene {
 
         let W = size.width
         let H = size.height
-        let floorY = H * 0.835
+        let floorY = H * 0.81
         let groundSK = skY(floorY)
         let s = min(1.0, max(0.72, H / 194.0))
         voltHomeX = 54

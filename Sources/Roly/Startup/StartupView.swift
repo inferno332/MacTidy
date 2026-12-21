@@ -67,7 +67,7 @@ struct StartupView: View {
                 default: filter = .all
                 }
             }
-            .frame(height: 136)
+            .frame(height: 142)
             .frame(maxWidth: .infinity)
             .overlay(alignment: .bottom) {
                 Rectangle().fill(Surface.strongEdge(scheme)).frame(height: 1.5)
