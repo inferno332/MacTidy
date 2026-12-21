@@ -8,21 +8,35 @@ struct FileKindFilter: View {
     @Binding var chosen: FileKind?
     @Binding var groupsByAge: Bool
 
+    @Environment(\.colorScheme) private var scheme
+
     var body: some View {
         let summary = FileKind.summary(files)
         if !files.isEmpty {
-            HStack(spacing: 20) {
+            HStack(spacing: 16) {
                 if summary.count > 1 {
-                    Picker("Show", selection: $chosen) {
-                        Text("All kinds").tag(FileKind?.none)
+                    LedgerMenuButton(title: chosen?.title ?? String(localized: "All kinds")) {
+                        Button("All kinds") { chosen = nil }
                         Divider()
-                        ForEach(summary, id: \.kind) { Text("\($0.kind.title), \(bytes($0.size))").tag(Optional($0.kind)) }
+                        ForEach(summary, id: \.kind) { item in
+                            Button("\(item.kind.title), \(bytes(item.size))") { chosen = item.kind }
+                        }
                     }
-                    .fixedSize()
                 }
-                Toggle("Group by Last Use", isOn: $groupsByAge).help("Put files you have not used for long first")
+                HStack(spacing: 8) {
+                    LedgerToggle(label: String(localized: "Group by Last Use"), isOn: $groupsByAge)
+                    Text("Group by Last Use")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(Surface.ink(scheme))
+                }
+                .help("Put files you have not used for long first")
+                Spacer()
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 10)
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(Surface.edge(scheme)).frame(height: 1)
+            }
         }
     }
 }

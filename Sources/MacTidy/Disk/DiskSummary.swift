@@ -49,6 +49,8 @@ struct DiskSummary: View {
 
     private var separator: some View { Image(systemName: "chevron.forward").font(.caption).foregroundStyle(.secondary) }
 
+    @Environment(\.colorScheme) private var scheme
+
     var body: some View {
         PageHeader(title: bytes(report.totalSize), message: String(localized: "in \(folder)")) {
             EmptyView()
@@ -64,7 +66,11 @@ struct DiskSummary: View {
                 AccessNotice(message: String(localized: "macOS hides some folders from MacTidy until you allow Full Disk Access."))
             }
         }
-        .padding([.horizontal, .top], 20)
+        .padding(.horizontal, 24)
+        .padding(.vertical, 14)
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(Surface.edge(scheme)).frame(height: 1)
+        }
     }
 }
 

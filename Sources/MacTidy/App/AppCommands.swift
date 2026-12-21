@@ -23,8 +23,6 @@ struct AppCommands: Commands {
         CommandGroup(after: .textEditing) {
             Button("Find", action: SearchField.focus).keyboardShortcut("f")
         }
-        SidebarCommands()
-        ToolbarCommands()
         CommandGroup(before: .sidebar) {
             ForEach(Page.allCases) { item in
                 Button(item.title) { show(item) }.keyboardShortcut(item.shortcut)

@@ -1,42 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
+import TidyArt
 import TidyCore
 
 struct ToolsView: View {
     @Environment(ToolsModel.self) private var model
+    @Environment(LiveModel.self) private var live
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         VStack(spacing: 0) {
-            columns
-        }
-        .navigationSubtitle(model.awake.isOn ? model.awake.status : String(localized: "Quick utilities"))
-    }
-
-    private var columns: some View {
-        // Clean flat Editorial Ledger layout replacing rounded macOS Form(.grouped) bubbles.
-        GeometryReader { proxy in
-            let isWide = proxy.size.width >= Self.twoColumnWidth
-            ScrollView {
-                Group {
-                    if isWide {
-                        HStack(alignment: .top, spacing: 36) {
-                            VStack(alignment: .leading, spacing: 0) { local }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            VStack(alignment: .leading, spacing: 24) { network }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                    } else {
-                        VStack(alignment: .leading, spacing: 26) {
-                            VStack(alignment: .leading, spacing: 0) { local }
-                            VStack(alignment: .leading, spacing: 24) { network }
-                        }
-                    }
-                }
-                .frame(maxWidth: isWide ? 1140 : 900, alignment: .leading)
-                .padding(.horizontal, 28)
-                .padding(.vertical, 24)
-                .frame(maxWidth: .infinity, alignment: .center)
+            LedgerPageStrip(
+                icon: .toolbox,
+                title: String(localized: "Tools"),
+                subtitle: model.awake.isOn ? model.awake.status : String(localized: "Quick utilities")
+            ) {
+                LedgerRefreshButton(title: String(localized: "Refresh"), isEnabled: true, action: model.refresh)
             }
+            columns
         }
         .refreshCommand(String(localized: "Refresh"), isEnabled: true, run: model.refresh)
         .onAppear(perform: model.refresh)
@@ -44,48 +25,130 @@ struct ToolsView: View {
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didUnmountNotification)) { _ in model.refresh() }
     }
 
-    /// Below this the speed test numbers wrap, so one column is better.
-    private static let twoColumnWidth: CGFloat = 1040
+    private var columns: some View {
+        let rule = Surface.edge(scheme)
 
-    @Environment(\.colorScheme) private var scheme
+        return GeometryReader { proxy in
+            let isWide = proxy.size.width >= Self.twoColumnWidth
+            ScrollView {
+                Group {
+                    if isWide {
+                        HStack(alignment: .top, spacing: 0) {
+                            VStack(alignment: .leading, spacing: 0) {
+                                local
+                                Spacer(minLength: 0)
+                            }
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+
+                            Rectangle()
+                                .fill(rule)
+                                .frame(width: 1)
+
+                            VStack(alignment: .leading, spacing: 0) {
+                                network
+                                Spacer(minLength: 0)
+                            }
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                        }
+                        .frame(minHeight: proxy.size.height, alignment: .top)
+                    } else {
+                        VStack(alignment: .leading, spacing: 0) {
+                            local
+                            network
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .topLeading)
+            }
+        }
+    }
+
+    /// Below this the speed test numbers wrap, so one column is better.
+    private static let twoColumnWidth: CGFloat = 920
 
     @ViewBuilder private var local: some View {
         let rule = Surface.edge(scheme)
         if let error = model.error ?? model.awake.error {
-            ErrorBanner(message: error).padding(.bottom, 12)
+            ErrorBanner(message: error)
+                .padding(.horizontal, 24)
+                .padding(.top, 14)
         }
-        LedgerSectionHeader(title: String(localized: "Local utilities"))
+        LedgerSectionHeader(title: String(localized: "Local utilities"), horizontalPadding: 24)
+
         ToolCard(title: String(localized: "Keep Mac Awake"), note: awakeNote, symbol: "cup.and.saucer", color: .softRose) {
             AwakeMenu(awake: model.awake)
         }
-        .padding(.vertical, 10)
         .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
 
         CleanScreenCard()
-            .padding(.vertical, 10)
             .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
 
         DesktopIconsCard(model: model)
-            .padding(.vertical, 10)
             .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
 
         if !model.drives.isEmpty {
             volumes
-                .padding(.vertical, 10)
                 .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
         }
     }
 
     @ViewBuilder private var network: some View {
         let rule = Surface.edge(scheme)
-        VStack(alignment: .leading, spacing: 0) {
-            LedgerSectionHeader(title: String(localized: "Network"))
-            SpeedTestCard(model: model)
-                .padding(.vertical, 10)
-                .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
-            NetworkUsageCard()
-                .padding(.vertical, 10)
-                .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+        LedgerSectionHeader(title: String(localized: "Network"), horizontalPadding: 24)
+        SpeedTestCard(model: model)
+            .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+        NetworkUsageCard()
+            .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+        liveConnection
+            .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+    }
+
+    private var liveConnection: some View {
+        let ink = Surface.ink(scheme)
+        let muted = Surface.muted(scheme)
+        let connection = live.connection ?? String(localized: "Offline")
+        let net = live.metrics?.network
+
+        return ToolCard(
+            title: String(localized: "Live Connection"),
+            note: String(localized: "Current connection and real-time throughput."),
+            symbol: "wifi",
+            color: .softBlue
+        ) {
+            Text(connection.uppercased())
+                .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                .tracking(0.5)
+                .foregroundStyle(live.connection != nil ? Surface.ok(scheme) : muted)
+                .padding(.horizontal, 7)
+                .padding(.vertical, 3)
+                .overlay {
+                    Rectangle().strokeBorder(live.connection != nil ? Surface.ok(scheme) : Surface.edge(scheme), lineWidth: 1)
+                }
+        } content: {
+            HStack(spacing: 24) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(String(localized: "Download").uppercased())
+                        .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                        .tracking(0.6)
+                        .foregroundStyle(muted)
+                    Text(verbatim: net.map { "↓ \(shortRate($0.bytesIn))" } ?? "–")
+                        .font(.system(size: 14, weight: .bold, design: .monospaced))
+                        .monospacedDigit()
+                        .foregroundStyle(ink)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(String(localized: "Upload").uppercased())
+                        .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                        .tracking(0.6)
+                        .foregroundStyle(muted)
+                    Text(verbatim: net.map { "↑ \(shortRate($0.bytesOut))" } ?? "–")
+                        .font(.system(size: 14, weight: .bold, design: .monospaced))
+                        .monospacedDigit()
+                        .foregroundStyle(ink)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.top, 2)
         }
     }
 
@@ -101,22 +164,37 @@ struct ToolsView: View {
     }
 
     private var volumes: some View {
-        ToolCard(title: String(localized: "External Drives"), note: String(localized: "Eject before you unplug."),
-                 symbol: "externaldrive", color: .softTeal) {
+        let rule = Surface.edge(scheme)
+        let muted = Surface.muted(scheme)
+
+        return ToolCard(title: String(localized: "External Drives"), note: String(localized: "Eject before you unplug."),
+                        symbol: "externaldrive", color: .softTeal) {
             if model.drives.count > 1 { Button("Eject All") { Task { await model.ejectAll() } }.ledgerButton().disabled(model.ejecting != nil) }
         } content: {
-            ForEach(model.drives) { drive in
-                HStack {
-                    VStack(spacing: 4) {
-                        ForEach(drive.volumes) { volume in
-                            HStack {
-                                Text(volume.name).lineLimit(1)
-                                Spacer()
-                                Text("\(bytes(volume.free)) left").foregroundStyle(.secondary).monospacedDigit()
+            VStack(spacing: 0) {
+                ForEach(model.drives) { drive in
+                    HStack(spacing: 12) {
+                        VStack(spacing: 3) {
+                            ForEach(drive.volumes) { volume in
+                                HStack {
+                                    Text(volume.name)
+                                        .font(.system(size: 12.5, weight: .medium))
+                                        .lineLimit(1)
+                                    Spacer()
+                                    Text("\(bytes(volume.free)) left")
+                                        .font(.system(size: 11, design: .monospaced))
+                                        .foregroundStyle(muted)
+                                        .monospacedDigit()
+                                }
                             }
                         }
+                        Button("Eject") { Task { await model.eject(drive) } }
+                            .ledgerButton()
+                            .disabled(model.ejecting != nil)
+                            .help("Eject \(drive.name)")
                     }
-                    Button("Eject") { Task { await model.eject(drive) } }.ledgerButton().disabled(model.ejecting != nil).help("Eject \(drive.name)")
+                    .padding(.vertical, 8)
+                    .overlay(alignment: .top) { Rectangle().fill(rule).frame(height: 1) }
                 }
             }
         }

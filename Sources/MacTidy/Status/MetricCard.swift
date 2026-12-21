@@ -37,15 +37,18 @@ struct MetricCard: View {
                     .monospacedDigit()
                     .foregroundStyle(isCritical ? warn : ink)
             }
-            FillBar(value: percent / 100, color: fill, height: 6)
+            FillBar(value: percent / 100, color: fill, height: 5)
             Text(detail)
                 .font(.system(size: 10.5, design: .monospaced))
                 .foregroundStyle(muted)
         }
         .lineLimit(1)
-        .padding(10)
-        .frame(maxWidth: .infinity, alignment: .topLeading)
-        .paperSheet(radius: 0, accent: isCritical ? warn : nil)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .overlay(alignment: .top) {
+            if isCritical { Rectangle().fill(warn).frame(height: 2) }
+        }
         .accessibilityElement(children: .combine)
     }
 }

@@ -30,39 +30,91 @@ extension PageHeader where Content == EmptyView {
     }
 }
 
-/// What a page shows before it has data: the page's object, one line, and the action.
+/// Full-bleed Editorial Broadsheet start or empty state: no floating box or white-scrap artwork.
 struct PageStart<Actions: View>: View {
     let page: Page
     let title: String
     let message: String
     @ViewBuilder let actions: Actions
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        StartPanel(title: title, detail: message) {
-            CornerScene(page.artObject, pose: page.startPose).frame(maxWidth: 560).frame(height: 190).sceneSurface()
-        } actions: {
-            actions
+        let ink = Surface.ink(scheme)
+        let muted = Surface.muted(scheme)
+        let strongRule = Surface.strongEdge(scheme)
+
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .center, spacing: 32) {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 8) {
+                        PixelBadgeView(icon: page.artObject)
+                            .frame(width: 16, height: 16)
+                        Text(page.title.uppercased())
+                            .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                            .tracking(0.8)
+                            .foregroundStyle(muted)
+                    }
+
+                    Text(title)
+                        .font(.system(size: 30, weight: .heavy))
+                        .tracking(-0.7)
+                        .foregroundStyle(ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 12)
+
+                    Text(message)
+                        .font(.system(size: 13))
+                        .foregroundStyle(muted)
+                        .frame(maxWidth: 480, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 10)
+
+                    HStack(spacing: 10) { actions }
+                        .padding(.top, 20)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                RolyView(page.startPose, animates: false)
+                    .frame(width: 148, height: 112)
+                    .padding(.trailing, 12)
+            }
+            .padding(.horizontal, 28)
+            .padding(.vertical, 32)
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(strongRule).frame(height: 1.5)
+            }
+            Spacer(minLength: 0)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 
-/// A centred start or empty state: an illustration, a line in the display face, a detail and actions.
+/// A centred start or empty state: an illustration, a heavy display title, a detail and actions.
 struct StartPanel<Art: View, Actions: View, Note: View>: View {
     let title: String
     var detail: String?
     @ViewBuilder let art: Art
     @ViewBuilder let actions: Actions
     @ViewBuilder var note: Note
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         VStack(spacing: 10) {
             art.padding(.bottom, 6)
-            Text(title).font(.title2.weight(.bold)).fontDesign(.rounded).multilineTextAlignment(.center)
+            Text(title)
+                .font(.system(size: 24, weight: .heavy))
+                .tracking(-0.5)
+                .foregroundStyle(Surface.ink(scheme))
+                .multilineTextAlignment(.center)
             if let detail {
-                Text(detail).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 440)
+                Text(detail)
+                    .font(.system(size: 13))
+                    .foregroundStyle(Surface.muted(scheme))
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 440)
             }
             // At its own width: long button titles are not cut.
-            HStack(spacing: 8) { actions }.controlSize(.large).fixedSize().padding(.top, 6)
+            HStack(spacing: 8) { actions }.fixedSize().padding(.top, 6)
             note
         }
         .padding(24)
@@ -76,22 +128,9 @@ extension StartPanel where Note == EmptyView {
     }
 }
 
-private struct LedgerActionButtonStyle: ButtonStyle {
-    @Environment(\.colorScheme) private var scheme
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 13, weight: .bold))
-            .foregroundStyle(Surface.page(scheme))
-            .padding(.horizontal, 18)
-            .padding(.vertical, 9)
-            .background(Surface.ink(scheme).opacity(configuration.isPressed ? 0.78 : 1.0))
-    }
-}
-
 extension View {
-    /// The main button of a start page: sharp flat Editorial Ledger ink block, and Return presses it.
-    func startAction() -> some View { buttonStyle(LedgerActionButtonStyle()).keyboardShortcut(.defaultAction) }
+    /// The main button of a start page: sharp flat Editorial Broadsheet ink block, and Return presses it.
+    func startAction() -> some View { buttonStyle(LedgerPrimaryButtonStyle(compact: false)).keyboardShortcut(.defaultAction) }
 }
 
 /// What a page shows while it works: Roly at work with the real step underneath.
@@ -100,15 +139,18 @@ struct PageProgress: View {
     let message: String
     var cancel: (() -> Void)?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        VStack(spacing: 12) {
-            RolyView(.working).frame(width: 200, height: 146)
+        VStack(spacing: 14) {
+            RolyView(.working).frame(width: 176, height: 128)
             HStack(spacing: 8) {
                 if reduceMotion { ProgressView().controlSize(.small) }
-                Text(message).foregroundStyle(.secondary)
+                Text(message)
+                    .font(.system(size: 13))
+                    .foregroundStyle(Surface.muted(scheme))
             }
-            if let cancel { Button("Stop", action: cancel).keyboardShortcut(.cancelAction) }
+            if let cancel { Button("Stop", action: cancel).ledgerButton().keyboardShortcut(.cancelAction) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

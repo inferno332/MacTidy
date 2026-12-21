@@ -9,32 +9,53 @@ struct MaintenanceRow: View {
     let lastRun: Date?
     let run: () -> Void
     @State private var isAsking = false
+    @State private var isHovered = false
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
+        let ink = Surface.ink(scheme)
+        let muted = Surface.muted(scheme)
+        let rule = Surface.edge(scheme)
+        let ok = Surface.ok(scheme)
+
         HStack(spacing: 12) {
             RowSymbol(name: task.symbol, color: .softTeal)
-            VStack(alignment: .leading) {
-                Text(task.title).font(.headline)
-                Text(task.note).font(.callout).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(task.title)
+                    .font(.system(size: 13.5, weight: .semibold))
+                    .foregroundStyle(ink)
+                Text(task.note)
+                    .font(.system(size: 12))
+                    .foregroundStyle(muted)
+                    .fixedSize(horizontal: false, vertical: true)
                 if let lastRun {
-                    Text("Last run \(lastRun.formatted(.relative(presentation: .named)))").font(.caption).foregroundStyle(.secondary)
+                    Text("Last run \(lastRun.formatted(.relative(presentation: .named)))")
+                        .font(.system(size: 10.5, design: .monospaced))
+                        .foregroundStyle(muted)
+                        .padding(.top, 2)
                 }
                 if case let .failed(details) = outcome { failure(details) }
             }
-            Spacer()
+            Spacer(minLength: 12)
             if outcome == .running { ProgressView().controlSize(.small) }
             if outcome == .done {
-                Label {
-                    Text("Done").foregroundStyle(.secondary)
-                } icon: {
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                HStack(spacing: 5) {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(ok)
+                    Text("Done")
+                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(ok)
                 }
             }
             if outcome == .wasNotRunning {
-                Label {
-                    Text("Was not running, nothing to do").foregroundStyle(.secondary)
-                } icon: {
-                    Image(systemName: "checkmark.circle").foregroundStyle(.secondary)
+                HStack(spacing: 5) {
+                    Image(systemName: "checkmark.circle")
+                        .font(.system(size: 11))
+                        .foregroundStyle(muted)
+                    Text("Was not running, nothing to do")
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundStyle(muted)
                 }
             }
             if let command = task.adminCommand {
@@ -49,7 +70,12 @@ struct MaintenanceRow: View {
                 .disabled(outcome == .running)
                 .accessibilityLabel("Run \(task.title)")
         }
-        .padding(.vertical, 4)
+        .padding(.horizontal, 24)
+        .padding(.vertical, 12)
+        .background(isHovered ? ink.opacity(0.035) : Color.clear)
+        .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+        .contentShape(Rectangle())
+        .onHover { isHovered = $0 }
         .confirmationDialog(task.title, isPresented: $isAsking) {
             Button("Run", action: run)
             Button("Cancel", role: .cancel) {}
@@ -65,6 +91,7 @@ struct MaintenanceRow: View {
                 Text(details).font(.caption).textSelection(.enabled)
             }
         }
-        .font(.callout)
+        .font(.system(size: 12))
+        .padding(.top, 4)
     }
 }

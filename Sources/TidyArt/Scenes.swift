@@ -130,6 +130,31 @@ public struct OfficeScene: View {
             proceduralBody
         }
     }
+}
+
+/// Full-bleed pixel-art workshop backdrop for editorial start screens without needing live metrics.
+public struct OfficeBackdrop: View {
+    let mood: OfficeMood
+    let reserve: CGFloat
+    let paperOverride: Color?
+    @Environment(\.colorScheme) private var scheme
+
+    public init(mood: OfficeMood, reserve: CGFloat = 440, paperOverride: Color? = nil) {
+        self.mood = mood
+        self.reserve = reserve
+        self.paperOverride = paperOverride
+    }
+
+    public var body: some View {
+        if let spec = PixelArt.office(mood, dark: scheme == .dark) {
+            PixelOffice(spec: spec, mood: mood, reserve: reserve, dark: scheme == .dark, paperOverride: paperOverride)
+        } else {
+            paperOverride ?? Color.clear
+        }
+    }
+}
+
+extension OfficeScene {
 
     @ViewBuilder
     private var proceduralBody: some View {
@@ -734,16 +759,12 @@ public struct CornerScene: View {
     }
 
     public var body: some View {
-        if let spot = PixelArt.spot(object), let roly = PixelArt.roly(pose, dark: scheme == .dark) {
-            ZStack {
-                (scheme == .dark ? Color(hex: 0x201E1B) : Color(hex: 0xE2DAC8))
-                HStack(alignment: .bottom, spacing: 36) {
-                    PixelSprite(image: spot, shadow: scheme == .dark ? nil : PixelArt.spotShadow(object))
-                        .frame(maxWidth: 165, maxHeight: 152)
-                    PixelSprite(image: roly)
-                        .frame(maxWidth: 175, maxHeight: 132)
-                }
-                .padding(.bottom, 10)
+        if PixelArt.icon(object) != nil, PixelArt.roly(pose, dark: scheme == .dark) != nil {
+            HStack(alignment: .bottom, spacing: 28) {
+                PixelBadgeView(icon: object)
+                    .frame(width: 72, height: 72)
+                RolyView(pose, animates: false)
+                    .frame(width: 148, height: 112)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
             .accessibilityHidden(true)

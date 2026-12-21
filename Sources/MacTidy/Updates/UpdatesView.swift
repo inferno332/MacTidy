@@ -1,14 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
+import TidyArt
 import TidyCore
 
 struct UpdatesView: View {
+    private enum Filter: Hashable {
+        case all, apps, cli
+    }
+
     let model: UpdatesModel
     @State private var isAskingAll = false
     @State private var quitting: AppUpdate?
+    @State private var filter = Filter.all
+    @State private var isHiddenExpanded = false
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         VStack(spacing: 0) {
+            topStrip
             if model.isChecking {
                 PageProgress(message: String(localized: "Asking Homebrew, the App Store and each app's website…"))
             } else if model.updates.isEmpty && !model.hasCoverage {
@@ -20,7 +29,6 @@ struct UpdatesView: View {
                 list
             }
         }
-        .navigationSubtitle(subtitle)
         .onAppear(perform: model.dropSettled)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in model.dropSettled() }
         .sheet(isPresented: $isAskingAll) {
@@ -38,37 +46,71 @@ struct UpdatesView: View {
                         isEnabled: !model.isChecking && !model.isBusy) { Task { await model.check() } }
     }
 
-    private var list: some View {
-        VStack(spacing: 0) {
-            if let problem = model.problem {
-                ErrorBanner(message: problem)
-                    .frame(maxWidth: 960)
-                    .padding([.horizontal, .top], 20)
+    private var hasList: Bool {
+        !model.isChecking && (!model.updates.isEmpty || model.hasCoverage)
+    }
+
+    private var topStrip: some View {
+        LedgerPageStrip(icon: .parcel, title: String(localized: "Updates"), subtitle: subtitle) {
+            HStack(spacing: 8) {
+                if hasList {
+                    LedgerSegmentedControl(
+                        selection: $filter,
+                        options: [
+                            (.all, String(localized: "All")),
+                            (.apps, String(localized: "Apps")),
+                            (.cli, String(localized: "CLI")),
+                        ]
+                    )
+
+                    if model.batch != nil {
+                        Button("Stop", systemImage: "stop.fill", action: model.stop)
+                            .ledgerButton()
+                            .disabled(model.isStopping)
+                            .help("Stop after the current update")
+                    } else if !model.automatic.isEmpty {
+                        Button("Update All…") { isAskingAll = true }
+                            .ledgerPrimaryButton(compact: true)
+                            .disabled(model.isBusy)
+                            .help("Update the \(model.automatic.count) apps and tools that Homebrew can update. For the rest, open the App Store or the app.")
+                    }
+                }
+
+                LedgerRefreshButton(
+                    title: model.hasChecked ? String(localized: "Check Again") : String(localized: "Check for Updates"),
+                    isEnabled: !model.isChecking && !model.isBusy
+                ) { Task { await model.check() } }
             }
-            List {
-                section(String(localized: "Apps"), model.visible.filter { !$0.isCommandLine })
-                section(String(localized: "Command line tools"), model.visible.filter(\.isCommandLine))
-                if !model.hidden.isEmpty { hiddenSection }
-                CoverageSections(upToDate: model.upToDate, withoutSource: model.withoutSource)
-            }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
-            .frame(maxWidth: 980)
-            .frame(maxWidth: .infinity)
         }
-        // The page title already says how many there are, so the actions sit in the toolbar.
-        .toolbar {
-            ToolbarItemGroup(placement: .primaryAction) {
-                if model.batch != nil {
-                    Button("Stop", systemImage: "stop.fill", action: model.stop)
-                        .disabled(model.isStopping).help("Stop after the current update")
-                } else if !model.automatic.isEmpty {
-                    Button("Update All…", systemImage: "arrow.down.circle") { isAskingAll = true }
-                        .labelStyle(.titleAndIcon)
-                        .disabled(model.isBusy)
-                        .help("Update the \(model.automatic.count) apps and tools that Homebrew can update. For the rest, open the App Store or the app.")
+    }
+
+    private var list: some View {
+        let appUpdates = model.visible.filter { !$0.isCommandLine }
+        let cliUpdates = model.visible.filter(\.isCommandLine)
+        let showApps = filter == .all || filter == .apps
+        let showCLI = filter == .all || filter == .cli
+
+        return ScrollView {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                if let problem = model.problem {
+                    ErrorBanner(message: problem)
+                        .padding(.horizontal, 24)
+                        .padding(.top, 14)
+                }
+                if showApps {
+                    section(String(localized: "Apps"), appUpdates)
+                }
+                if showCLI {
+                    section(String(localized: "Command line tools"), cliUpdates)
+                }
+                if filter == .all, !model.hidden.isEmpty {
+                    hiddenSection
+                }
+                if filter == .all {
+                    CoverageSections(upToDate: model.upToDate, withoutSource: model.withoutSource)
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -93,32 +135,59 @@ struct UpdatesView: View {
 
     @ViewBuilder private func section(_ title: String, _ updates: [AppUpdate]) -> some View {
         if !updates.isEmpty {
-            Section {
-                ForEach(updates) { update in
-                    UpdateRow(update: update, progress: model.progress[update.id], isBusy: model.isBusy,
-                              skipVersion: { model.skipVersion(update) }, ignoreApp: { model.ignoreApp(update) }) {
-                        if model.isOpen(update) { quitting = update } else { Task { await model.apply(update) } }
-                    }
-                    .listRowBackground(Color.clear)
+            LedgerSectionHeader(title: title, detail: "\(updates.count)", horizontalPadding: 24)
+            ForEach(updates) { update in
+                UpdateRow(update: update, progress: model.progress[update.id], isBusy: model.isBusy,
+                          skipVersion: { model.skipVersion(update) }, ignoreApp: { model.ignoreApp(update) }) {
+                    if model.isOpen(update) { quitting = update } else { Task { await model.apply(update) } }
                 }
-            } header: {
-                LedgerSectionHeader(title: title, detail: "\(updates.count)")
-                    .padding(.top, 14)
-                    .padding(.bottom, 4)
             }
         }
     }
 
     private var hiddenSection: some View {
-        Section {
-            DisclosureGroup("Hidden (\(model.hidden.count))") {
+        let ink = Surface.ink(scheme)
+        let muted = Surface.muted(scheme)
+        let rule = Surface.edge(scheme)
+
+        return VStack(alignment: .leading, spacing: 0) {
+            Button { isHiddenExpanded.toggle() } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(muted)
+                        .rotationEffect(.degrees(isHiddenExpanded ? 90 : 0))
+                    Text("Hidden (\(model.hidden.count))")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(ink)
+                    Spacer()
+                }
+                .padding(.horizontal, 24)
+                .padding(.vertical, 12)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+
+            if isHiddenExpanded {
                 ForEach(model.hidden) { update in
-                    LabeledContent {
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(update.name)
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundStyle(ink)
+                            Text(reason(for: update))
+                                .font(.system(size: 11.5))
+                                .foregroundStyle(muted)
+                        }
+                        Spacer()
                         Button("Show Again") { model.showAgain(update) }
-                    } label: {
-                        Text(update.name)
-                        Text(reason(for: update)).foregroundStyle(.secondary)
+                            .ledgerButton()
                     }
+                    .padding(.leading, 42)
+                    .padding(.trailing, 24)
+                    .padding(.vertical, 9)
+                    .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
                 }
             }
         }

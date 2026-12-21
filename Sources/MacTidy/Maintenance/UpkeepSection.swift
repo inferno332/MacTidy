@@ -3,7 +3,7 @@ import AppKit
 import SwiftUI
 import TidyCore
 
-/// Checks and repairs that `mo optimize` also does, each with its own row.
+/// Checks and repairs that `mo optimize` also does, each with its own full-bleed row.
 struct UpkeepSection: View {
     @State private var spotlight: Bool?
     @State private var touchID = SystemUpkeep.touchIDForSudo()
@@ -13,9 +13,12 @@ struct UpkeepSection: View {
     @State private var clearError: String?
     @State private var compaction: [SystemUpkeep.Compaction]?
     @State private var isCompacting = false
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        Section {
+        VStack(alignment: .leading, spacing: 0) {
+            LedgerSectionHeader(title: String(localized: "Checks"), horizontalPadding: 24)
+                .padding(.top, 8)
             row("magnifyingglass", title: "Spotlight", note: spotlightNote) {
                 if spotlight == false { copyButton("sudo mdutil -i on /") }
             }
@@ -33,9 +36,6 @@ struct UpkeepSection: View {
                     .disabled(isCompacting)
                     .accessibilityLabel("Run Compact Mail, Messages and Safari data")
             }
-        } header: {
-            LedgerSectionHeader(title: String(localized: "Checks"))
-                .padding(.top, 18).padding(.bottom, 4)
         }
         .task { await refresh() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
@@ -80,17 +80,28 @@ struct UpkeepSection: View {
 
     private func row(_ symbol: String, title: LocalizedStringKey, note: String, error: String? = nil,
                      @ViewBuilder actions: () -> some View) -> some View {
-        HStack(spacing: 12) {
+        let ink = Surface.ink(scheme)
+        let muted = Surface.muted(scheme)
+        let rule = Surface.edge(scheme)
+
+        return HStack(spacing: 12) {
             RowSymbol(name: symbol, color: .softTeal)
-            VStack(alignment: .leading) {
-                Text(title).font(.headline)
-                Text(note).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.system(size: 13.5, weight: .semibold))
+                    .foregroundStyle(ink)
+                Text(note)
+                    .font(.system(size: 12))
+                    .foregroundStyle(muted)
+                    .fixedSize(horizontal: false, vertical: true)
                 if let error { ErrorBanner(message: error) }
             }
-            Spacer()
+            Spacer(minLength: 12)
             actions()
         }
-        .padding(.vertical, 4)
+        .padding(.horizontal, 24)
+        .padding(.vertical, 12)
+        .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
     }
 
     private func copyButton(_ command: String) -> some View {

@@ -36,6 +36,7 @@ enum PixelArt {
     private static var bundleSearched = false
     private static var cachedBundleURL: URL?
     private static var imageCache: [String: CGImage] = [:]
+    private static var officeCache: [String: CGImage] = [:]
     private static var missingNames: Set<String> = []
     private static var shadowCache: [String: CGImage] = [:]
 
@@ -152,8 +153,59 @@ enum PixelArt {
         case .stuffed, .alarmed: "office-stuffed"
         }
         let key = "\(prefix)-\(dark ? "dark" : "light")"
-        guard let meta = officeMeta[key], let img = image(key) else { return nil }
+        guard let meta = officeMeta[key], let img = seamlessOfficeImage(key, dark: dark) ?? image(key) else { return nil }
         return OfficeSpec(image: img, paper: Color(hex: meta.paperHex), tearX: meta.tearX)
+    }
+
+    /// Strips the baked-in left paper margin up to each row's jagged torn edge so `OfficeScene`
+    /// melts directly onto warm charcoal (`#191816`) or warm newsprint (`#E8E1D3`) with zero seam.
+    private static func seamlessOfficeImage(_ name: String, dark: Bool) -> CGImage? {
+        if let cached = officeCache[name] { return cached }
+        guard let src = image(name) else { return nil }
+        let w = src.width, h = src.height
+        var buf = [UInt8](repeating: 0, count: w * h * 4)
+        guard let cs = CGColorSpace(name: CGColorSpace.sRGB),
+              let ctx = CGContext(
+                data: &buf, width: w, height: h,
+                bitsPerComponent: 8, bytesPerRow: w * 4, space: cs,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
+              ) else { return nil }
+        ctx.draw(src, in: CGRect(x: 0, y: 0, width: w, height: h))
+
+        let scanLimit = min(w, Int(Double(w) * 0.47))
+        for y in 0..<h {
+            var edge = -1
+            for x in 0..<scanLimit {
+                let p = (y * w + x) * 4
+                let r = Int(buf[p]), g = Int(buf[p + 1]), b = Int(buf[p + 2])
+                let isPaper: Bool = dark
+                    ? (r <= 56 && g <= 60 && b <= 74 && r <= b + 4)
+                    : (r >= 220 && g >= 210 && b >= 190 && (r - b) <= 36)
+                if isPaper {
+                    buf[p] = 0; buf[p + 1] = 0; buf[p + 2] = 0; buf[p + 3] = 0
+                    edge = x
+                } else {
+                    break
+                }
+            }
+            if dark, edge >= 0 {
+                // Warm the cool-slate fibrous torn-paper rim so it sits naturally on warm charcoal.
+                let rimEnd = min(w, edge + 6)
+                for x in (edge + 1)..<rimEnd {
+                    let p = (y * w + x) * 4
+                    let r = Int(buf[p]), g = Int(buf[p + 1]), b = Int(buf[p + 2])
+                    if b > r + 4 && r >= 44 && b <= 170 {
+                        let luma = (r * 30 + g * 59 + b * 11) / 100
+                        buf[p] = UInt8(clamping: luma + 4)
+                        buf[p + 1] = UInt8(clamping: luma)
+                        buf[p + 2] = UInt8(clamping: luma - 6)
+                    }
+                }
+            }
+        }
+        guard let masked = ctx.makeImage() else { return nil }
+        officeCache[name] = masked
+        return masked
     }
 }
 
@@ -241,11 +293,6 @@ struct PixelOffice: View {
             let drawW = drawH * iw / ih
             let x0 = max(paperMin - spec.tearX * drawW, W - drawW)
             let y0 = -(drawH - H) * 0.88
-            let tearEdgeX = max(0, min(W, x0 + spec.tearX * drawW - 10))
-            // Smoothly feather the PNG's built-in left margin into `basePaper` so Dark/Light
-            // newsprint matches seamlessly right up to the white torn edge.
-            let solidFadeEnd = max(0, tearEdgeX - 8)
-            let featherStart = max(0, solidFadeEnd - min(96, spec.tearX * drawW * 0.65))
 
             ZStack(alignment: .topLeading) {
                 basePaper
@@ -255,18 +302,6 @@ struct PixelOffice: View {
                     .interpolation(.none)
                     .frame(width: drawW, height: drawH)
                     .offset(x: x0, y: y0)
-                if solidFadeEnd > 0 {
-                    Rectangle()
-                        .fill(basePaper)
-                        .frame(width: featherStart, height: H)
-                    LinearGradient(
-                        colors: [basePaper, basePaper.opacity(0)],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    )
-                    .frame(width: max(1, solidFadeEnd - featherStart), height: H)
-                    .offset(x: featherStart, y: 0)
-                }
             }
             .frame(width: W, height: H, alignment: .topLeading)
             .clipped()

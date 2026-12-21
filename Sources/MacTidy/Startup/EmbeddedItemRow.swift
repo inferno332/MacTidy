@@ -8,18 +8,40 @@ struct EmbeddedItemRow: View {
     let item: EmbeddedItem
     /// Nil until launchd has answered.
     let runtime: StartupRuntime?
+    @State private var isHovered = false
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
+        let ink = Surface.ink(scheme)
+        let muted = Surface.muted(scheme)
+        let rule = Surface.edge(scheme)
+
         HStack(spacing: 12) {
-            AppIcon(url: item.app, fallback: "gearshape.2")
-            VStack(alignment: .leading) {
-                Text(item.appName).lineLimit(1)
-                Text(verbatim: "\(kind) · \(item.label)").font(.callout).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+            AppIcon(url: item.app, fallback: "gearshape.2", size: 24)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.appName)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(ink)
+                    .lineLimit(1)
+                Text(verbatim: "\(kind) · \(item.label)")
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundStyle(muted)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
             }
-            Spacer()
-            if let runtime { Text(status(runtime)).foregroundStyle(.secondary) }
+            Spacer(minLength: 12)
+            if let runtime {
+                Text(status(runtime))
+                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(runtime.isRunning ? Surface.ok(scheme) : muted)
+            }
         }
-        .padding(.vertical, 4)
+        .padding(.horizontal, 24)
+        .padding(.vertical, 10)
+        .background(isHovered ? ink.opacity(0.035) : Color.clear)
+        .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+        .contentShape(Rectangle())
+        .onHover { isHovered = $0 }
         .help(item.file.path)
         .contextMenu {
             Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([item.file]) }

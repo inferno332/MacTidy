@@ -16,8 +16,9 @@ struct AwakeMenu: View {
     var body: some View {
         if awake.isOn {
             Button("Turn Off", action: awake.stop)
+                .ledgerButton()
         } else {
-            Menu("Turn On") {
+            LedgerMenuButton(title: String(localized: "Turn On")) {
                 ForEach(Self.lengths, id: \.self) { minutes in
                     Button(Self.title(minutes: minutes)) { awake.start(minutes: minutes) }
                 }
@@ -27,7 +28,6 @@ struct AwakeMenu: View {
                 Divider()
                 Toggle("Let the screen turn off", isOn: $awake.letsScreenSleep)
             }
-            .fixedSize()
             .popover(isPresented: $isPicking) { picker }
         }
     }
@@ -37,12 +37,13 @@ struct AwakeMenu: View {
             DatePicker("Keep awake until", selection: $time, displayedComponents: .hourAndMinute)
             HStack {
                 Spacer()
-                Button("Cancel") { isPicking = false }
+                Button("Cancel") { isPicking = false }.ledgerButton()
                 Button("Start") {
                     let parts = Calendar.current.dateComponents([.hour, .minute], from: time)
                     awake.start(until: AwakePolicy.next(hour: parts.hour ?? 0, minute: parts.minute ?? 0, after: .now))
                     isPicking = false
                 }
+                .ledgerPrimaryButton(compact: true)
                 .keyboardShortcut(.defaultAction)
             }
         }

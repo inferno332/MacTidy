@@ -149,8 +149,6 @@ struct StatusView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .toolbarBackground(Surface.tabRail(scheme), for: .windowToolbar)
-        .navigationSubtitle(subtitle)
         .refreshCommand(String(localized: "Check Again"), isEnabled: !model.isLoading) { Task { await model.refresh() } }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in Task { await startup.load() } }
         .onAppear { live.showsDetails = true }
@@ -179,11 +177,6 @@ struct StatusView: View {
 
     private var batteryHealth: String {
         model.status?.batteries?.first?.capacity.map { "\($0)% HEALTH" } ?? ""
-    }
-
-    private var subtitle: String {
-        let version = ProcessInfo.processInfo.operatingSystemVersion
-        return "macOS \(version.majorVersion).\(version.minorVersion)"
     }
 }
 

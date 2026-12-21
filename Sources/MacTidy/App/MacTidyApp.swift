@@ -21,6 +21,7 @@ struct MacTidyApp: App {
                 .tint(.brand)
         }
         .defaultSize(width: 1240, height: 800)
+        .windowStyle(.hiddenTitleBar)
         .commands { AppCommands(tools: delegate.tools) }
 
         Window("System Report", id: SystemReportView.windowID) { SystemReportView().environment(delegate.live).tint(.brand) }
