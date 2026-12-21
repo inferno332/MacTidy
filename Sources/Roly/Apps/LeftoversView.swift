@@ -310,11 +310,12 @@ private struct QuickPickAppRow: View {
                     }
                 }
                 Spacer(minLength: 10)
+                let barShape = RoundedRectangle(cornerRadius: 3, style: .continuous)
                 ZStack(alignment: .leading) {
-                    Rectangle().fill(rule)
-                    Rectangle()
-                        .fill(isUnused ? Surface.warn(scheme) : ink)
-                        .frame(width: max(3, 84 * CGFloat(max(0, min(1, fraction)))))
+                    barShape.fill(rule)
+                    barShape
+                        .fill(isUnused ? Surface.warn(scheme) : Page.apps.accent(scheme))
+                        .frame(width: max(4, 84 * CGFloat(max(0, min(1, fraction)))))
                 }
                 .frame(width: 84, height: 6)
 

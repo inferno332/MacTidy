@@ -18,17 +18,32 @@ public struct RolyView: View {
     public var body: some View {
         let moves = animates && !reduceMotion
         Group {
-            if let sprite = PixelArt.roly(pose, dark: scheme == .dark) {
+            let frames = PixelArt.rolyFrames(pose, dark: scheme == .dark)
+            if let sprite = frames.first {
                 if moves && pose == .rolling {
-                    TimelineView(.periodic(from: .now, by: 1.0 / 4.0)) { context in
-                        let step = Int(context.date.timeIntervalSinceReferenceDate * 4.0) % 4
-                        PixelSprite(image: sprite, rotationQuarterTurns: step)
+                    let rollFrames = (1...4).compactMap { PixelArt.namedImage("roly-roll-\($0)", dark: scheme == .dark) }
+                    if rollFrames.count == 4 {
+                        TimelineView(.periodic(from: .now, by: 1.0 / 6.0)) { context in
+                            let step = Int(context.date.timeIntervalSinceReferenceDate * 6.0) % 4
+                            PixelSprite(image: rollFrames[step])
+                        }
+                    } else {
+                        TimelineView(.periodic(from: .now, by: 1.0 / 4.0)) { context in
+                            let step = Int(context.date.timeIntervalSinceReferenceDate * 4.0) % 4
+                            PixelSprite(image: sprite, rotationQuarterTurns: step)
+                        }
                     }
-                } else if moves && (pose == .working || pose == .cleaning) {
+                } else if moves && frames.count >= 2 {
+                    let interval = pose == .worried ? 0.45 : (pose == .working ? 0.38 : 0.85)
+                    TimelineView(.periodic(from: .now, by: interval)) { context in
+                        let idx = Int(context.date.timeIntervalSinceReferenceDate / interval) % frames.count
+                        PixelSprite(image: frames[idx])
+                    }
+                } else if moves && pose == .cleaning {
                     TimelineView(.periodic(from: .now, by: 1.0 / 6.0)) { context in
                         let bob: CGFloat = Int(context.date.timeIntervalSinceReferenceDate * 6.0).isMultiple(of: 2) ? 0 : 1
                         PixelSprite(image: sprite)
-                            .offset(x: pose == .cleaning ? bob : 0, y: pose == .working ? -bob : 0)
+                            .offset(x: bob, y: 0)
                     }
                 } else if moves {
                     PixelSprite(image: sprite)

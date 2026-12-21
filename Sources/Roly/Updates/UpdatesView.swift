@@ -20,13 +20,27 @@ struct UpdatesView: View {
         VStack(spacing: 0) {
             topStrip
             if model.isChecking {
-                PageProgress(message: String(localized: "Asking Homebrew, the App Store and each app's website…"))
+                updatesHero(
+                    title: String(localized: "Checking for Updates…"),
+                    message: String(localized: "Asking Homebrew, the App Store and each app's website…"),
+                    isChecking: true
+                )
             } else if model.updates.isEmpty && !model.hasCoverage {
-                PageStart(page: .updates, title: startTitle, message: startMessage) {
-                    Button(model.hasChecked && model.problem != nil ? "Try Again" : "Check") { Task { await model.check() } }
-                        .startAction()
-                }
+                updatesHero(title: startTitle, message: startMessage, isChecking: false)
             } else {
+                UpdatesDockScene(
+                    items: sceneItems,
+                    isChecking: false,
+                    isUpdating: model.isBusy,
+                    hasChecked: model.hasChecked
+                ) { id in
+                    search = search.caseInsensitiveCompare(id) == .orderedSame ? "" : id
+                }
+                .frame(height: 136)
+                .frame(maxWidth: .infinity)
+                .overlay(alignment: .bottom) {
+                    Rectangle().fill(Surface.strongEdge(scheme)).frame(height: 1.5)
+                }
                 list
             }
         }
@@ -45,6 +59,78 @@ struct UpdatesView: View {
         }
         .refreshCommand(model.hasChecked ? String(localized: "Check Again") : String(localized: "Check for Updates"),
                         isEnabled: !model.isChecking && !model.isBusy) { Task { await model.check() } }
+    }
+
+    private var sceneItems: [SceneItem] {
+        Array(model.visible.prefix(5)).map { update in
+            SceneItem(
+                id: update.name,
+                title: update.name,
+                detail: update.latest,
+                weight: 0.7,
+                selected: search.caseInsensitiveCompare(update.name) == .orderedSame ? 1 : 0
+            )
+        }
+    }
+
+    private func updatesHero(title: String, message: String, isChecking: Bool) -> some View {
+        let paper = Surface.page(scheme)
+        let ink = Surface.ink(scheme)
+        let muted = Surface.muted(scheme)
+        let strongRule = Surface.strongEdge(scheme)
+
+        return VStack(alignment: .leading, spacing: 0) {
+            ZStack(alignment: .topLeading) {
+                UpdatesDockScene(
+                    items: [],
+                    isChecking: isChecking,
+                    isUpdating: false,
+                    hasChecked: model.hasChecked,
+                    reserve: 452,
+                    paperOverride: paper
+                )
+
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 8) {
+                        PixelBadgeView(icon: .parcel)
+                            .frame(width: 15, height: 15)
+                        Text(String(localized: "Updates").uppercased())
+                            .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                            .tracking(0.8)
+                            .foregroundStyle(muted)
+                    }
+                    Text(title)
+                        .font(.system(size: 28, weight: .heavy))
+                        .tracking(-0.7)
+                        .foregroundStyle(ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 12)
+                    Text(message)
+                        .font(.system(size: 13))
+                        .foregroundStyle(muted)
+                        .frame(maxWidth: 380, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 8)
+                    if !isChecking {
+                        HStack(spacing: 10) {
+                            Button(model.hasChecked && model.problem != nil ? "Try Again" : "Check") { Task { await model.check() } }
+                                .startAction()
+                        }
+                        .padding(.top, 18)
+                    }
+                }
+                .frame(width: 400, alignment: .leading)
+                .padding(.leading, 28)
+                .padding(.top, 24)
+                .padding(.bottom, 22)
+            }
+            .frame(height: 212)
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(strongRule).frame(height: 1.5)
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     private var hasList: Bool {
@@ -74,6 +160,7 @@ struct UpdatesView: View {
                     } else if !model.automatic.isEmpty {
                         Button(String(localized: "Update \(model.automatic.count)…")) { isAskingAll = true }
                             .ledgerPrimaryButton(compact: true)
+                            .fixedSize()
                             .disabled(model.isBusy)
                             .help("Update the \(model.automatic.count) apps and tools that Homebrew can update. For the rest, open the App Store or the app.")
                     }

@@ -26,7 +26,9 @@ struct DiskStart: View {
                         isScanning: false,
                         reserve: 500,
                         paperOverride: paper
-                    )
+                    ) { _ in
+                        model.start(at: .homeDirectory)
+                    }
 
                     VStack(alignment: .leading, spacing: 0) {
                         HStack(spacing: 8) {
@@ -153,10 +155,11 @@ struct DiskStart: View {
 
                 GeometryReader { geo in
                     let fraction = max(0, min(1, disk.percent / 100))
+                    let barShape = RoundedRectangle(cornerRadius: 5, style: .continuous)
                     ZStack(alignment: .leading) {
-                        Rectangle().fill(rule)
-                        Rectangle()
-                            .fill(isTight ? warn : ink)
+                        barShape.fill(rule)
+                        barShape
+                            .fill(isTight ? warn : Page.disk.accent(scheme))
                             .frame(width: geo.size.width * fraction)
                     }
                 }
@@ -257,13 +260,14 @@ private struct DiskLocationRow: View {
                         .truncationMode(.middle)
                 }
                 Spacer(minLength: 12)
+                let btnShape = RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
                 Text("Scan →")
                     .font(.system(size: 11.5, weight: .semibold))
                     .foregroundStyle(ink)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 4)
-                    .background(isHovered ? ink.opacity(0.08) : Surface.card(scheme))
-                    .overlay { Rectangle().strokeBorder(strongRule.opacity(0.65), lineWidth: 1) }
+                    .background(isHovered ? ink.opacity(0.08) : Surface.card(scheme), in: btnShape)
+                    .overlay { btnShape.strokeBorder(strongRule.opacity(0.45), lineWidth: 1) }
             }
             .padding(.horizontal, 28)
             .padding(.vertical, 13)

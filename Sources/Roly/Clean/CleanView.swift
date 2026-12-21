@@ -100,7 +100,7 @@ struct CleanView: View {
                     }
 
                     VStack(alignment: .leading, spacing: 0) {
-                        HStack(spacing: 8) {
+                        HStack(spacing: 6) {
                             PixelBadgeView(icon: .dustBall)
                                 .frame(width: 15, height: 15)
                             Text("CLEAN UP · TRASH-ONLY PREVIEW")
@@ -315,7 +315,7 @@ struct CleanView: View {
                     WorkshopScene(piles: [], phase: .scanning, reserve: 468, paperOverride: paper)
 
                     VStack(alignment: .leading, spacing: 10) {
-                        HStack(spacing: 8) {
+                        HStack(spacing: 6) {
                             PixelBadgeView(icon: .dustBall)
                                 .frame(width: 15, height: 15)
                             Text("CLEAN UP · SCANNING")
@@ -359,7 +359,7 @@ struct CleanView: View {
 
     private var resultsStrip: some View {
         LedgerPageStrip(icon: .dustBall, title: String(localized: "Clean Up"), subtitle: subtitle) {
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 LedgerSearchField(text: $filter.search, prompt: String(localized: "Search items"), width: 200)
                 LedgerSegmentedControl(
                     selection: $filter.order,
@@ -413,7 +413,7 @@ struct CleanView: View {
                             .lineLimit(1)
                     }
                     if model.isScanning {
-                        HStack(spacing: 8) {
+                        HStack(spacing: 6) {
                             ScanProgressBar(progress: model.progress).frame(width: 160)
                             Text(model.progress.label).font(.system(size: 11.5)).foregroundStyle(muted).lineLimit(1)
                             Button("Stop", action: model.cancel).ledgerButton()

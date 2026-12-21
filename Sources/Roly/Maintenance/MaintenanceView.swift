@@ -25,6 +25,17 @@ struct MaintenanceView: View {
                     .padding(.top, 14)
             }
 
+            MaintenanceBenchScene(
+                runningTaskTitle: model.outcomes.first { $0.value == .running }?.key.title,
+                completedCount: model.outcomes.count { $0.value == .done },
+                findsCount: model.finds.chosen.count
+            )
+            .frame(height: 118)
+            .frame(maxWidth: .infinity)
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(Surface.strongEdge(scheme)).frame(height: 1.5)
+            }
+
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     LedgerSectionHeader(

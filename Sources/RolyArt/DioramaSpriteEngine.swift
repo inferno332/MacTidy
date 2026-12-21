@@ -21,14 +21,17 @@ public extension EnvironmentValues {
 // MARK: - Native macOS Interactive SKView (Adaptive-FPS GPU Rendering, Mouse Tracking, Haptics, Auto-Pause)
 
 /// Transparent GPU-accelerated `SKView` configured for crisp 16-bit pixel art with adaptive frame
-/// rate (6–8 fps calm, 15 fps during active motion), automatic zero-CPU pause when occluded or
-/// under Reduce Motion, pointing-hand hover cursors, and subtle Force Touch haptics.
+/// rate (6–8 fps calm, 15 fps during active motion), automatic zero-CPU pause when occluded,
+/// inactive, or under Reduce Motion, pointing-hand hover cursors, and subtle Force Touch haptics.
 final class InteractiveDioramaSKView: SKView {
     private var tracking: NSTrackingArea?
     private var occlusionObserver: NSObjectProtocol?
+    private var activeObserver: NSObjectProtocol?
+    private var resignObserver: NSObjectProtocol?
     private var handCursorActive = false
     private var lastLayoutSize: CGSize = .zero
     private var currentFPS: Int = 8
+    private var hasRenderedInitialFrame = false
     var onLayoutSizeChange: ((CGSize) -> Void)?
     var reduceMotion: Bool = false {
         didSet { updatePauseState() }
@@ -69,10 +72,7 @@ final class InteractiveDioramaSKView: SKView {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        if let obs = occlusionObserver {
-            NotificationCenter.default.removeObserver(obs)
-            occlusionObserver = nil
-        }
+        removeObservers()
         if let win = window {
             occlusionObserver = NotificationCenter.default.addObserver(
                 forName: NSWindow.didChangeOcclusionStateNotification,
@@ -81,14 +81,49 @@ final class InteractiveDioramaSKView: SKView {
             ) { [weak self] _ in
                 MainActor.assumeIsolated { self?.updatePauseState() }
             }
+            activeObserver = NotificationCenter.default.addObserver(
+                forName: NSApplication.didBecomeActiveNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.updatePauseState() }
+            }
+            resignObserver = NotificationCenter.default.addObserver(
+                forName: NSApplication.didResignActiveNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.updatePauseState() }
+            }
         }
+        updatePauseState()
+    }
+
+    private func removeObservers() {
+        if let obs = occlusionObserver {
+            NotificationCenter.default.removeObserver(obs)
+            occlusionObserver = nil
+        }
+        if let obs = activeObserver {
+            NotificationCenter.default.removeObserver(obs)
+            activeObserver = nil
+        }
+        if let obs = resignObserver {
+            NotificationCenter.default.removeObserver(obs)
+            resignObserver = nil
+        }
+    }
+
+    func markInitialFrameReady() {
+        hasRenderedInitialFrame = true
         updatePauseState()
     }
 
     func updatePauseState() {
         let visible = window?.occlusionState.contains(.visible) ?? false
         let hasLayout = bounds.size.width > 1 && bounds.size.height > 1
-        let paused = reduceMotion || !visible || !hasLayout
+        // Allow one frame when first laid out so Reduce Motion & backgrounded launches show a crisp scene.
+        let paused = reduceMotion || !visible || !hasLayout || (hasRenderedInitialFrame && !NSApp.isActive)
         if isPaused != paused { isPaused = paused }
         if scene?.isPaused != paused { scene?.isPaused = paused }
     }
@@ -145,10 +180,7 @@ final class InteractiveDioramaSKView: SKView {
             setHandCursor(false)
             isPaused = true
             scene?.isPaused = true
-            if let obs = occlusionObserver {
-                NotificationCenter.default.removeObserver(obs)
-                occlusionObserver = nil
-            }
+            removeObservers()
         }
         super.viewWillMove(toWindow: newWindow)
     }
@@ -181,6 +213,7 @@ struct DioramaSKHost<SceneType: BaseDioramaSKScene, State: Equatable>: NSViewRep
             appliedSize = size
             if scene.size != size { scene.size = size }
             apply(scene, state, size)
+            view.markInitialFrameReady()
         }
     }
 
@@ -248,6 +281,16 @@ class BaseDioramaSKScene: SKScene {
 
     var hotspots: [Hotspot] = []
     var hoveredID: String?
+    private var lastEmoteTime: TimeInterval = -10
+
+    /// Compact 16-bit pixel emote bubbles drawn once and cached in `PixelArt.textureCache`.
+    enum PixelEmote: String, CaseIterable {
+        case heart
+        case sparkle
+        case alert
+        case sweat
+        case note
+    }
 
     func handleMouseMove(to point: CGPoint) -> Bool {
         let hit = hotspots.reversed().first { $0.rect.contains(point) }?.id
@@ -432,6 +475,90 @@ class BaseDioramaSKScene: SKScene {
             ctx.setFillColor(s); ctx.fill(CGRect(x: 0, y: 1, width: 1, height: 1))
             ctx.setFillColor(s); ctx.fill(CGRect(x: 3, y: 2, width: 1, height: 1))
         }
+    }
+
+    static func emoteTexture(_ emote: PixelEmote, dark: Bool) -> SKTexture {
+        let suffix = dark ? "d" : "l"
+        return PixelArt.proceduralTexture(key: "sk-emote-\(emote.rawValue)-\(suffix)", width: 11, height: 11) { ctx, _, _ in
+            func dot(_ x: Int, _ topY: Int, _ w: Int = 1, _ h: Int = 1, _ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat = 1) {
+                ctx.setFillColor(CGColor(red: r, green: g, blue: b, alpha: a))
+                ctx.fill(CGRect(x: x, y: 11 - topY - h, width: w, height: h))
+            }
+
+            let ink: (CGFloat, CGFloat, CGFloat) = dark ? (0.09, 0.08, 0.07) : (0.16, 0.12, 0.10)
+            let bg: (CGFloat, CGFloat, CGFloat) = dark ? (0.95, 0.92, 0.86) : (0.99, 0.97, 0.93)
+
+            // Crisp rounded 11×9 speech plaque + tiny bottom tail pixel
+            dot(1, 0, 9, 1, ink.0, ink.1, ink.2)
+            dot(0, 1, 1, 7, ink.0, ink.1, ink.2)
+            dot(10, 1, 1, 7, ink.0, ink.1, ink.2)
+            dot(1, 8, 9, 1, ink.0, ink.1, ink.2)
+            dot(1, 1, 9, 7, bg.0, bg.1, bg.2)
+            dot(4, 9, 2, 1, ink.0, ink.1, ink.2)
+            dot(4, 8, 1, 1, bg.0, bg.1, bg.2)
+
+            switch emote {
+            case .heart:
+                dot(3, 2, 2, 1, 0.82, 0.28, 0.22)
+                dot(6, 2, 2, 1, 0.82, 0.28, 0.22)
+                dot(2, 3, 7, 2, 0.82, 0.28, 0.22)
+                dot(3, 5, 5, 1, 0.82, 0.28, 0.22)
+                dot(4, 6, 3, 1, 0.82, 0.28, 0.22)
+                dot(5, 7, 1, 1, 0.82, 0.28, 0.22)
+                dot(3, 3, 1, 1, 0.98, 0.72, 0.65)
+            case .sparkle:
+                dot(5, 2, 1, 5, 0.90, 0.62, 0.16)
+                dot(3, 4, 5, 1, 0.90, 0.62, 0.16)
+                dot(5, 4, 1, 1, 1.0, 0.95, 0.68)
+                dot(2, 2, 1, 1, 0.92, 0.70, 0.28)
+                dot(8, 6, 1, 1, 0.92, 0.70, 0.28)
+            case .alert:
+                dot(5, 2, 1, 3, 0.78, 0.24, 0.17)
+                dot(5, 6, 1, 1, 0.78, 0.24, 0.17)
+                dot(4, 2, 1, 2, 0.78, 0.24, 0.17, 0.35)
+                dot(6, 2, 1, 2, 0.78, 0.24, 0.17, 0.35)
+            case .sweat:
+                dot(5, 2, 1, 1, 0.25, 0.56, 0.84)
+                dot(4, 3, 3, 1, 0.25, 0.56, 0.84)
+                dot(4, 4, 3, 2, 0.34, 0.66, 0.92)
+                dot(5, 6, 1, 1, 0.25, 0.56, 0.84)
+                dot(4, 4, 1, 1, 0.82, 0.95, 1.0)
+            case .note:
+                dot(4, 2, 4, 1, 0.20, 0.45, 0.62)
+                dot(4, 3, 1, 3, 0.20, 0.45, 0.62)
+                dot(7, 3, 1, 3, 0.20, 0.45, 0.62)
+                dot(3, 5, 2, 2, 0.20, 0.45, 0.62)
+                dot(6, 5, 2, 2, 0.20, 0.45, 0.62)
+            }
+        }
+    }
+
+    /// Spawns a crisp floating 16-bit emote bubble above a character (throttled so emotes never stack/spam).
+    func spawnEmote(_ emote: PixelEmote, at point: CGPoint, dark: Bool, throttle: TimeInterval = 0.55, zPosition z: CGFloat = 35) {
+        let now = CACurrentMediaTime()
+        guard now - lastEmoteTime >= throttle else { return }
+        lastEmoteTime = now
+
+        let tex = Self.emoteTexture(emote, dark: dark)
+        let node = SKSpriteNode(texture: tex, size: CGSize(width: 22, height: 22))
+        node.position = CGPoint(x: point.x.rounded(), y: point.y.rounded())
+        node.zPosition = z
+        node.alpha = 0
+        node.setScale(0.72)
+        addChild(node)
+
+        let popIn = SKAction.group([
+            SKAction.fadeIn(withDuration: 0.12),
+            SKAction.scale(to: 1.0, duration: 0.14),
+            SKAction.moveBy(x: 0, y: 6, duration: 0.20),
+        ])
+        popIn.timingMode = .easeOut
+        let floatHold = SKAction.wait(forDuration: 0.45)
+        let fadeUp = SKAction.group([
+            SKAction.moveBy(x: 0, y: 8, duration: 0.28),
+            SKAction.fadeOut(withDuration: 0.28),
+        ])
+        node.run(SKAction.sequence([popIn, floatHold, fadeUp, SKAction.removeFromParent()]))
     }
 
     /// Spawns one sculpted 16-bit steam puff rising organically from `origin` (GPU-only `SKAction`).

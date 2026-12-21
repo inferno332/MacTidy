@@ -56,7 +56,7 @@ struct RootView: View {
         .ignoresSafeArea(.container, edges: .top)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .environment(\.paper, surface)
-        .environment(\.pageTint, page.tileColor)
+        .environment(\.pageTint, page.accent(scheme))
         // Lists sit on the page itself, so a page is one even archival surface.
         .scrollContentBackground(.hidden)
         // Unified Editorial Broadsheet matte paper surface across every page.
@@ -88,9 +88,8 @@ struct RootView: View {
     }
 }
 
-/// Flat Editorial Ledger folder-tab rail (Direction 1, inspired by raw print & Beboldr):
-/// edge-to-edge 0 pt tabs separated by 1 pt ink rules. The active tab drops its bottom rule and
-/// flows directly into the page paper. A solid inverted corner stamp shows live RAM & free disk.
+/// Warm Tactile Studio Paper folder-tab rail: soft-shouldered tabs with per-page accent bars,
+/// crisp pixel icons, and a rounded live telemetry pill on the trailing edge.
 private struct WorkshopTopNav: View {
     @Binding var selection: Page
     let cleanSize: Int64
@@ -106,15 +105,14 @@ private struct WorkshopTopNav: View {
         let railBg = Surface.tabRail(scheme)
         let pageBg = Surface.page(scheme)
         let rule = Surface.edge(scheme)
-        let strongRule = Surface.strongEdge(scheme)
         let ink = Surface.ink(scheme)
 
         GeometryReader { geo in
             let showAll = geo.size.width >= 1020
+            let showInactiveIcons = geo.size.width >= 1140
             let showStamp = geo.size.width >= 880
 
             ZStack(alignment: .leading) {
-                // Non-interactive rail backing allows dragging the window naturally from the top bar.
                 WindowDragHandle()
 
                 HStack(spacing: 0) {
@@ -139,15 +137,19 @@ private struct WorkshopTopNav: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(FocusablePlainButtonStyle())
-                    .overlay(alignment: .trailing) { Rectangle().fill(rule).frame(width: 1) }
+                    .overlay(alignment: .trailing) {
+                        Rectangle().fill(rule).frame(width: 1).padding(.vertical, 9)
+                    }
 
                     // 2. Folder-tab strip (ordered strictly by Page.allCases to match ⌘1–⌘0 & ⌃Tab)
-                    HStack(spacing: 0) {
+                    HStack(spacing: 2) {
                         let tabs = showAll ? Page.allCases : Self.primaryPages
                         ForEach(tabs) { tab in
                             FolderTab(
+                                page: tab,
                                 label: Self.shortTitle(tab),
                                 isSelected: selection == tab,
+                                showIcon: selection == tab || showInactiveIcons,
                                 badgeText: badgeText(for: tab),
                                 badgeIsAlert: tab == .updates || tab == .startup,
                                 pageBg: pageBg,
@@ -162,11 +164,13 @@ private struct WorkshopTopNav: View {
                         WindowDragHandle()
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
+                    .padding(.leading, 6)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                    // 3. Subtle ruled telemetry readout (isolated LiveModel leaf for live RAM & free storage)
+                    // 3. Compact rounded telemetry pill (isolated LiveModel leaf for live RAM & free storage)
                     if showStamp {
-                        LiveCornerStamp(rule: rule) { selection = .processes }
+                        LiveCornerStamp { selection = .processes }
+                            .padding(.trailing, 10)
                     }
                 }
                 .opacity(appearsActive ? 1.0 : 0.72)
@@ -175,18 +179,25 @@ private struct WorkshopTopNav: View {
             .background {
                 ZStack(alignment: .bottom) {
                     railBg
-                    Rectangle().fill(strongRule).frame(height: 1.5)
+                    Rectangle().fill(rule).frame(height: 1)
                 }
             }
         }
-        .frame(height: 40)
-        .clipped()
+        .frame(height: 42)
     }
 
     private func moreMenu(pageBg: Color, rule: Color) -> some View {
         let isSecondaryActive = Self.secondaryPages.contains(selection)
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
+        let activeTabShape = UnevenRoundedRectangle(
+            topLeadingRadius: Radius.tab,
+            bottomLeadingRadius: 0,
+            bottomTrailingRadius: 0,
+            topTrailingRadius: Radius.tab,
+            style: .continuous
+        )
+        let accent = selection.accent(scheme)
 
         return Menu {
             ForEach(Self.secondaryPages) { tab in
@@ -197,22 +208,49 @@ private struct WorkshopTopNav: View {
                 }
             }
         } label: {
-            HStack(spacing: 4) {
+            HStack(spacing: 5) {
+                if isSecondaryActive {
+                    PixelBadgeView(icon: selection.artObject)
+                        .frame(width: 14, height: 14)
+                }
                 Text(isSecondaryActive ? Self.shortTitle(selection) : String(localized: "More"))
-                    .font(.system(size: 12, weight: isSecondaryActive ? .bold : .medium))
+                    .font(.system(size: 11.5, weight: isSecondaryActive ? .bold : .medium))
                 Image(systemName: "chevron.down")
                     .font(.system(size: 8.5, weight: .bold))
             }
             .foregroundStyle(isSecondaryActive ? ink : muted)
-            .padding(.horizontal, 13)
+            .padding(.horizontal, 11)
+            .padding(.top, isSecondaryActive ? 2 : 0)
             .frame(maxHeight: .infinity)
             .background {
-                if isSecondaryActive { pageBg }
+                if isSecondaryActive {
+                    activeTabShape
+                        .fill(pageBg)
+                        .padding(.top, 5)
+                        .padding(.bottom, -1.5)
+                        .overlay {
+                            activeTabShape
+                                .strokeBorder(rule.opacity(0.95), lineWidth: 1)
+                                .padding(.top, 5)
+                                .padding(.bottom, -2)
+                        }
+                        .overlay(alignment: .bottom) {
+                            Rectangle()
+                                .fill(pageBg)
+                                .frame(height: 3)
+                                .padding(.horizontal, 1)
+                                .offset(y: 1.5)
+                        }
+                        .overlay(alignment: .top) {
+                            Rectangle()
+                                .fill(accent)
+                                .frame(height: 2.5)
+                                .clipShape(activeTabShape)
+                                .padding(.top, 5)
+                                .padding(.horizontal, 1)
+                        }
+                }
             }
-            .overlay(alignment: .top) {
-                if isSecondaryActive { Rectangle().fill(ink).frame(height: 2) }
-            }
-            .overlay(alignment: .trailing) { Rectangle().fill(rule).frame(width: 1) }
             .contentShape(Rectangle())
         }
         .menuStyle(.button)
@@ -256,7 +294,6 @@ private struct BrandRolyBadge: View {
 }
 
 private struct LiveCornerStamp: View {
-    let rule: Color
     let action: () -> Void
     @State private var isHovered = false
     @Environment(LiveModel.self) private var live
@@ -268,34 +305,29 @@ private struct LiveCornerStamp: View {
         let warn = Surface.warn(scheme)
         let warnFg = Surface.warnText(scheme)
         let alert = isUnderStrain
+        let pillShape = RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
 
         Button(action: action) {
             HStack(spacing: 6) {
-                if alert {
-                    Rectangle()
-                        .fill(warnFg)
-                        .frame(width: 6, height: 6)
-                }
+                Circle()
+                    .fill(alert ? warnFg : Surface.ok(scheme))
+                    .frame(width: 6, height: 6)
                 Text(verbatim: stampText)
                     .font(.system(size: 10.5, weight: alert ? .bold : .semibold, design: .monospaced))
                     .monospacedDigit()
-                    .tracking(0.25)
+                    .tracking(0.2)
                     .foregroundStyle(alert ? warnFg : (isHovered ? ink : muted))
             }
             .fixedSize(horizontal: true, vertical: false)
-            .padding(.horizontal, 12)
-            .frame(maxHeight: .infinity)
+            .padding(.horizontal, 10)
+            .frame(height: 26)
             .background {
-                if alert {
-                    warn
-                } else if isHovered {
-                    ink.opacity(0.06)
-                } else {
-                    Color.clear
-                }
+                pillShape.fill(alert ? warn : (isHovered ? ink.opacity(0.08) : Surface.card(scheme).opacity(0.85)))
             }
-            .overlay(alignment: .leading) { Rectangle().fill(rule).frame(width: 1) }
-            .contentShape(Rectangle())
+            .overlay {
+                pillShape.strokeBorder(alert ? warn : Surface.edge(scheme), lineWidth: 1)
+            }
+            .contentShape(pillShape)
         }
         .buttonStyle(FocusablePlainButtonStyle())
         .onHover { isHovered = $0 }
@@ -325,8 +357,10 @@ private struct LiveCornerStamp: View {
 }
 
 private struct FolderTab: View {
+    let page: Page
     let label: String
     let isSelected: Bool
+    let showIcon: Bool
     let badgeText: String?
     let badgeIsAlert: Bool
     let pageBg: Color
@@ -340,9 +374,31 @@ private struct FolderTab: View {
         let muted = Surface.muted(scheme)
         let warn = Surface.warn(scheme)
         let warnFg = Surface.warnText(scheme)
+        let accent = page.accent(scheme)
+        let activeShape = UnevenRoundedRectangle(
+            topLeadingRadius: Radius.tab,
+            bottomLeadingRadius: 0,
+            bottomTrailingRadius: 0,
+            topTrailingRadius: Radius.tab,
+            style: .continuous
+        )
+        let hoverShape = RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
+        let badgeShape = RoundedRectangle(cornerRadius: Radius.badge, style: .continuous)
 
         Button(action: action) {
             HStack(spacing: 5) {
+                if showIcon {
+                    Group {
+                        if page == .status {
+                            PixelBadgeView(roly: .idle)
+                        } else {
+                            PixelBadgeView(icon: page.artObject)
+                        }
+                    }
+                    .frame(width: 14, height: 14)
+                    .opacity(isSelected ? 1.0 : (isHovered ? 0.92 : 0.72))
+                    .accessibilityHidden(true)
+                }
                 Text(label)
                     .font(.system(size: 11.5, weight: isSelected ? .bold : .medium))
                     .foregroundStyle(isSelected ? ink : (isHovered ? ink : muted))
@@ -353,30 +409,50 @@ private struct FolderTab: View {
                         .font(.system(size: 9.5, weight: .bold, design: .monospaced))
                         .foregroundStyle(badgeIsAlert ? warnFg : muted)
                         .lineLimit(1)
-                        .padding(.horizontal, 4)
+                        .padding(.horizontal, 4.5)
                         .padding(.vertical, 1.5)
-                        .background(badgeIsAlert ? warn : ink.opacity(0.08), ignoresSafeAreaEdges: [])
+                        .background(badgeIsAlert ? warn : ink.opacity(0.08), in: badgeShape)
                         .fixedSize()
                 }
             }
             .fixedSize(horizontal: true, vertical: false)
-            .padding(.horizontal, 9)
+            .padding(.horizontal, isSelected ? 11 : 8.5)
+            .padding(.top, isSelected ? 2 : 0)
             .frame(maxHeight: .infinity)
             .background {
                 if isSelected {
-                    // Drops down over the bottom rail rule so the active tab opens into the page.
-                    pageBg.padding(.bottom, -1.5)
+                    // Tactile rounded folder tab that overlaps the rail bottom rule into the page paper.
+                    activeShape
+                        .fill(pageBg)
+                        .padding(.top, 5)
+                        .padding(.bottom, -1.5)
+                        .overlay {
+                            activeShape
+                                .strokeBorder(rule.opacity(0.95), lineWidth: 1)
+                                .padding(.top, 5)
+                                .padding(.bottom, -2)
+                        }
+                        .overlay(alignment: .bottom) {
+                            Rectangle()
+                                .fill(pageBg)
+                                .frame(height: 3)
+                                .padding(.horizontal, 1)
+                                .offset(y: 1.5)
+                        }
+                        .overlay(alignment: .top) {
+                            Rectangle()
+                                .fill(accent)
+                                .frame(height: 2.5)
+                                .clipShape(activeShape)
+                                .padding(.top, 5)
+                                .padding(.horizontal, 1)
+                        }
                 } else if isHovered {
-                    ink.opacity(0.05)
+                    hoverShape
+                        .fill(ink.opacity(0.065))
+                        .padding(.vertical, 5)
+                        .padding(.horizontal, 1)
                 }
-            }
-            .overlay(alignment: .top) {
-                if isSelected {
-                    Rectangle().fill(ink).frame(height: 2)
-                }
-            }
-            .overlay(alignment: .trailing) {
-                Rectangle().fill(rule).frame(width: 1)
             }
             .contentShape(Rectangle())
         }

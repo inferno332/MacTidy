@@ -64,18 +64,19 @@ struct DiskView: View {
     private var topStrip: some View {
         LedgerPageStrip {
             HStack(spacing: 8) {
+                let navShape = RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
                 HStack(spacing: 0) {
                     navButton("Back", symbol: "chevron.backward", action: model.back)
                         .help("Go to the previous folder (⌘[)").keyboardShortcut("[").disabled(!model.canGoBack)
-                    Rectangle().fill(Surface.edge(scheme)).frame(width: 1, height: 16)
+                    Rectangle().fill(Surface.edge(scheme)).frame(width: 1, height: 14)
                     navButton("Forward", symbol: "chevron.forward", action: model.forward)
                         .help("Go to the next folder (⌘])").keyboardShortcut("]").disabled(!model.canGoForward)
-                    Rectangle().fill(Surface.edge(scheme)).frame(width: 1, height: 16)
+                    Rectangle().fill(Surface.edge(scheme)).frame(width: 1, height: 14)
                     navButton("Up", symbol: "chevron.up", action: model.up)
                         .help("Go to the folder that holds this one (⌘↑)").keyboardShortcut(.upArrow).disabled(!model.canGoBack)
                 }
-                .background(Surface.card(scheme))
-                .overlay { Rectangle().strokeBorder(Surface.strongEdge(scheme).opacity(0.65), lineWidth: 1) }
+                .background(Surface.card(scheme), in: navShape)
+                .overlay { navShape.strokeBorder(Surface.strongEdge(scheme).opacity(0.42), lineWidth: 1) }
 
                 LedgerPageStripTitle(icon: .drawer, title: String(localized: "Disk Usage"), subtitle: subtitle)
             }

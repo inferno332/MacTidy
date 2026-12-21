@@ -38,9 +38,9 @@ struct StartupRow: View {
                         Text("New")
                             .font(.system(size: 9.5, weight: .heavy, design: .monospaced))
                             .foregroundStyle(warnFg)
-                            .padding(.horizontal, 5)
+                            .padding(.horizontal, 5.5)
                             .padding(.vertical, 1.5)
-                            .background(warn)
+                            .background(warn, in: RoundedRectangle(cornerRadius: Radius.badge, style: .continuous))
                     }
                 }
                 Text(subtitle)

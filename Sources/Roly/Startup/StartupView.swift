@@ -53,6 +53,26 @@ struct StartupView: View {
                     .padding(.top, 14)
             }
 
+            StartupClockworkScene(
+                totalCount: model.items.count,
+                enabledCount: model.items.count { $0.isEnabled },
+                newCount: model.items.count { model.newLabels.contains($0.label) },
+                brokenCount: model.items.count { $0.isProgramMissing || model.runtimes[$0.id]?.failureCode != nil },
+                activeFilter: filterKey
+            ) { id in
+                switch id {
+                case "on": filter = filter == .on ? .all : .on
+                case "new": filter = filter == .new ? .all : .new
+                case "broken": filter = filter == .broken ? .all : .broken
+                default: filter = .all
+                }
+            }
+            .frame(height: 136)
+            .frame(maxWidth: .infinity)
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(Surface.strongEdge(scheme)).frame(height: 1.5)
+            }
+
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     LedgerSectionHeader(
@@ -126,6 +146,15 @@ struct StartupView: View {
             Button("Cancel", role: .cancel) {}
         } message: { item in
             Text("The program \(item.program) is no longer on this Mac. You can restore the item in History.")
+        }
+    }
+
+    private var filterKey: String {
+        switch filter {
+        case .all: "all"
+        case .on: "on"
+        case .new: "new"
+        case .broken: "broken"
         }
     }
 

@@ -9,6 +9,7 @@ import RolyCore
 struct AccessRequestSheet: View {
     @Environment(AccessModel.self) private var access
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
     @AppStorage(AccessModel.declinedKey) private var declined = false
 
     var body: some View {
@@ -33,16 +34,21 @@ struct AccessRequestSheet: View {
                     declined = true
                     dismiss()
                 }
+                .ledgerGhostButton()
                 Spacer()
                 Button("Show Roly in Finder") {
                     NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
                 }
+                .ledgerButton()
                 Button("Later") { dismiss() }
+                    .ledgerButton()
                 Button("Open System Settings") { NSWorkspace.shared.open(FullDiskAccess.settingsURL) }
+                    .ledgerPrimaryButton(compact: true)
                     .keyboardShortcut(.defaultAction)
             }
         }
-        .padding(20)
+        .padding(24)
+        .background(Surface.page(scheme))
         .frame(width: 560)
         // A cheap check: opens one file and closes it. Stops when the sheet closes.
         .task {

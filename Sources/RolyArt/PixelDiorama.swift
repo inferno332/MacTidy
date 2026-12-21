@@ -387,6 +387,11 @@ struct DioramaBackdropView: View, Equatable {
             .interpolation(.none)
             .frame(width: g.mainW + 1, height: g.drawH)
             .offset(x: g.mainOriginX, y: g.drawY)
+
+        if reserve > 0 {
+            TornPaperCurtain(width: reserve, paper: paperOverride ?? DioramaPalette.paper(dark), dark: dark)
+                .frame(width: W, height: H)
+        }
     }
 
     /// Renders symmetric architectural rooms (`room-warehouse`, `room-control`) at full height
@@ -547,7 +552,7 @@ extension GroundedPixelSprite where Overlay == EmptyView {
     }
 }
 
-/// Crisp 0 pt Editorial nameplate anchored under a floor object or floating above it on hover.
+/// Tactile 4.5 pt rounded nameplate anchored under a floor object or floating above it on hover.
 struct DioramaNameplate: View {
     let title: String
     let detail: String
@@ -560,6 +565,7 @@ struct DioramaNameplate: View {
         let bg = DioramaPalette.tagFill(dark, highlighted: highlighted)
         let fg = DioramaPalette.tagText(dark, highlighted: highlighted)
         let border = DioramaPalette.tagBorder(dark, highlighted: highlighted)
+        let shape = RoundedRectangle(cornerRadius: 4.5, style: .continuous)
 
         VStack(spacing: 1) {
             Text(verbatim: title)
@@ -572,10 +578,15 @@ struct DioramaNameplate: View {
                 .foregroundStyle(fg.opacity(highlighted ? 0.88 : 0.75))
                 .lineLimit(1)
         }
-        .padding(.horizontal, 7)
-        .padding(.vertical, 3)
-        .background(bg)
-        .overlay { Rectangle().strokeBorder(border, lineWidth: 1) }
+        .padding(.horizontal, 7.5)
+        .padding(.vertical, 3.5)
+        .background {
+            ZStack {
+                shape.fill(Color.black.opacity(dark ? 0.35 : 0.14)).offset(y: 1)
+                shape.fill(bg)
+            }
+        }
+        .overlay { shape.strokeBorder(border, lineWidth: 1) }
         .fixedSize()
         .allowsHitTesting(false)
     }

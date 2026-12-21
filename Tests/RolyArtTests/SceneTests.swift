@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import CoreGraphics
+import SwiftUI
 import Testing
 @testable import RolyArt
 
@@ -44,5 +46,35 @@ struct SceneItemTests {
     @Test func keepsOneWhenThereIsNoRoom() {
         let items = [item("a", 0.1), item("b", 1)]
         #expect(items.fitting(10, slot: 100).map(\.id) == ["b"])
+    }
+}
+
+@MainActor
+struct UtilitySceneRenderTests {
+    @Test func allFiveUtilityScenesRenderInLightAndDark() {
+        let views: [AnyView] = [
+            AnyView(UpdatesDockScene(items: [.init(id: "a", title: "Xcode", detail: "16.2", weight: 0.9)], isChecking: false, isUpdating: false, hasChecked: true)),
+            AnyView(StartupClockworkScene(totalCount: 8, enabledCount: 5, newCount: 1, brokenCount: 1, activeFilter: "all")),
+            AnyView(MaintenanceBenchScene(runningTaskTitle: nil, completedCount: 1, findsCount: 0)),
+            AnyView(ToolsBenchScene(isAwakeOn: true, driveCount: 2, isTestingSpeed: false, isOnline: true)),
+            AnyView(HistoryArchiveScene(batches: [.init(id: "b", title: "Caches", detail: "1.2 GB", weight: 0.8)], isRestoring: false)),
+        ]
+
+        for scheme in [ColorScheme.light, ColorScheme.dark] {
+            for view in views {
+                let renderer = ImageRenderer(
+                    content: view
+                        .frame(width: 640, height: 120)
+                        .environment(\.colorScheme, scheme)
+                        .environment(\.dioramaLiveStage, false)
+                )
+                renderer.scale = 1
+                renderer.proposedSize = ProposedViewSize(width: 640, height: 120)
+                let image = renderer.cgImage
+                #expect(image != nil)
+                #expect((image?.width ?? 0) == 640)
+                #expect((image?.height ?? 0) == 120)
+            }
+        }
     }
 }

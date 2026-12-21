@@ -350,9 +350,6 @@
         }
       }
     },
-    "%@ → %@ · %@": {
-      "shouldTranslate": false
-    },
     "%@%@": {
       "shouldTranslate": false
     },
@@ -2343,6 +2340,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đã kiểm tra lúc %@"
+          }
+        }
+      }
+    },
+    "Checking for Updates…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang kiểm tra bản cập nhật…"
           }
         }
       }

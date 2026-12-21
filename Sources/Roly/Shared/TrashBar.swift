@@ -26,6 +26,8 @@ struct TrashBar: View {
         let warn = Surface.warn(scheme)
         let warnFg = Surface.warnText(scheme)
 
+        let ctaShape = RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
+
         HStack(spacing: 12) {
             if count > 0 {
                 RolyView(.cleaning, animates: isWorking)
@@ -44,21 +46,28 @@ struct TrashBar: View {
                     .foregroundStyle(count == 0 ? Surface.muted(scheme) : warnFg)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 7)
-                    .background(count == 0 ? Surface.card(scheme) : warn)
+                    .background {
+                        ZStack {
+                            if count > 0 && !isWorking {
+                                ctaShape.fill(Color.black.opacity(scheme == .dark ? 0.45 : 0.18)).offset(y: 1)
+                            }
+                            ctaShape.fill(count == 0 ? Surface.card(scheme) : warn)
+                        }
+                    }
                     .overlay {
                         if count == 0 {
-                            Rectangle().strokeBorder(Surface.edge(scheme), lineWidth: 1)
+                            ctaShape.strokeBorder(Surface.edge(scheme), lineWidth: 1)
                         }
                     }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pressable)
             .help("Review, then move the selected items to the Trash (⌘⌫)")
             .disabled(count == 0 || isWorking)
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 11)
         .background(Surface.tabRail(scheme))
-        .overlay(alignment: .top) { Rectangle().fill(Surface.strongEdge(scheme)).frame(height: 1.5) }
+        .overlay(alignment: .top) { Rectangle().fill(Surface.edge(scheme)).frame(height: 1) }
         .focusedSceneValue(\.trash, PageCommand(title: String(localized: "Move to Trash…"), isEnabled: count > 0 && !isWorking) {
             isConfirming = true
         })

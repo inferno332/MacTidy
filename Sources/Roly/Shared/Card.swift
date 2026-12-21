@@ -9,19 +9,27 @@ extension EnvironmentValues {
     @Entry var pageTint: Color = .brand
 }
 
-/// Editorial Ledger (Direction 1) archival palette inspired by raw print & Beboldr:
-/// warm newsprint beige in light mode, matte charcoal ink in dark mode (zero blue SaaS cast).
+/// Warm Tactile Studio Paper corner tokens — soft print-sheet radii with zero glass/glow slop.
+enum Radius {
+    static let badge: CGFloat = 3.5
+    static let control: CGFloat = 5
+    static let card: CGFloat = 6
+    static let tab: CGFloat = 6
+}
+
+/// Warm archival studio paper palette: newsprint cream in light mode, matte espresso-charcoal
+/// in dark mode (zero cold blue SaaS cast).
 enum Surface {
     static func page(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(red: 0.098, green: 0.094, blue: 0.086) : Color(red: 0.910, green: 0.882, blue: 0.827)
+        scheme == .dark ? Color(red: 0.098, green: 0.094, blue: 0.086) : Color(red: 0.918, green: 0.890, blue: 0.835)
     }
 
     static func tabRail(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(red: 0.055, green: 0.051, blue: 0.047) : Color(red: 0.867, green: 0.835, blue: 0.769)
+        scheme == .dark ? Color(red: 0.059, green: 0.055, blue: 0.049) : Color(red: 0.863, green: 0.831, blue: 0.769)
     }
 
     static func card(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(red: 0.125, green: 0.118, blue: 0.106) : Color(red: 0.925, green: 0.902, blue: 0.855)
+        scheme == .dark ? Color(red: 0.137, green: 0.129, blue: 0.118) : Color(red: 0.961, green: 0.937, blue: 0.894)
     }
 
     static func ink(_ scheme: ColorScheme) -> Color {
@@ -38,6 +46,14 @@ enum Surface {
 
     static func strongEdge(_ scheme: ColorScheme) -> Color {
         ink(scheme).opacity(scheme == .dark ? 0.62 : 0.88)
+    }
+
+    static func rim(_ scheme: ColorScheme) -> Color {
+        ink(scheme).opacity(scheme == .dark ? 0.34 : 0.10)
+    }
+
+    static func tintWash(_ color: Color, _ scheme: ColorScheme) -> Color {
+        color.opacity(scheme == .dark ? 0.16 : 0.11)
     }
 
     static func warn(_ scheme: ColorScheme) -> Color {
@@ -65,18 +81,19 @@ struct DotGridBackdrop: View {
     }
 }
 
-/// A flat print-sheet container: solid matte paper fill, sharp 0–2 pt corners, crisp 1 pt ink rule,
-/// and an optional flat 2 pt warning top rule. No drop shadow, glow, or corner-tick clutter.
+/// A warm tactile print-sheet container: solid matte paper fill, continuous rounded corners,
+/// crisp 1 pt ink border, subtle 1 pt hard bottom press rim, and an optional 2 pt top accent bar.
 private struct CardSurface: ViewModifier {
     let radius: CGFloat
     let accent: Color?
     @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: min(radius, 2), style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         let border = accent ?? Surface.edge(scheme)
         content.background {
             ZStack(alignment: .top) {
+                shape.fill(Surface.rim(scheme)).offset(y: 1)
                 shape.fill(Surface.card(scheme))
                 shape.strokeBorder(border.opacity(accent != nil ? 0.85 : 1.0), lineWidth: 1)
                 if let accent {
@@ -87,14 +104,15 @@ private struct CardSurface: ViewModifier {
     }
 }
 
-/// A scene laid into the page: crisp sharp-cornered ink frame, no blur or shadow.
+/// A scene laid into the page: crisp softly rounded ink frame, no blur or shadow.
 private struct SceneSurface: ViewModifier {
     @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
         content
-            .clipped()
-            .overlay { Rectangle().strokeBorder(Surface.strongEdge(scheme), lineWidth: 1.2) }
+            .clipShape(shape)
+            .overlay { shape.strokeBorder(Surface.strongEdge(scheme), lineWidth: 1.2) }
     }
 }
 
@@ -103,7 +121,7 @@ extension View {
     func sceneSurface() -> some View { modifier(SceneSurface()) }
 
     /// Lays the view on an archival index card.
-    func paperSheet(radius: CGFloat = 6, accent: Color? = nil) -> some View { modifier(CardSurface(radius: radius, accent: accent)) }
+    func paperSheet(radius: CGFloat = Radius.card, accent: Color? = nil) -> some View { modifier(CardSurface(radius: radius, accent: accent)) }
 
     func cardBackground(accent: Color? = nil) -> some View {
         frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).paperSheet(accent: accent)

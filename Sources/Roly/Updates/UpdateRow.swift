@@ -25,11 +25,19 @@ struct UpdateRow: View {
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(ink)
                     .lineLimit(1)
-                Text("\(update.current) → \(update.latest) · \(sourceName)")
-                    .font(.system(size: 11, design: .monospaced))
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .foregroundStyle(muted)
+                HStack(spacing: 6) {
+                    Text(verbatim: "\(update.current) → \(update.latest)")
+                        .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+                        .monospacedDigit()
+                        .foregroundStyle(Page.updates.accent(scheme))
+                        .padding(.horizontal, 5.5)
+                        .padding(.vertical, 1.5)
+                        .background(Surface.tintWash(Page.updates.accent(scheme), scheme), in: RoundedRectangle(cornerRadius: Radius.badge, style: .continuous))
+                    Text(sourceName)
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundStyle(muted)
+                }
+                .lineLimit(1)
                 if case let .failed(failure) = progress { UpdateFailureNote(failure: failure) }
             }
             Spacer(minLength: 12)

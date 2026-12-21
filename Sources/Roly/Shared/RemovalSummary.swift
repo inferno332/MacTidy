@@ -14,6 +14,9 @@ struct RemovalSummary: View {
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
 
+        let shape = RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+        let accent = result.moved.isEmpty ? Surface.warn(scheme) : Surface.ok(scheme)
+
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 12) {
                 // Roly cheers when something moved and worries when nothing could.
@@ -37,8 +40,14 @@ struct RemovalSummary: View {
             if !result.failures.isEmpty { RemovalFailures(failures: result.failures) }
         }
         .padding(14)
-        .background(Surface.card(scheme))
-        .overlay { Rectangle().strokeBorder(Surface.edge(scheme), lineWidth: 1) }
+        .background {
+            ZStack(alignment: .top) {
+                shape.fill(Surface.rim(scheme)).offset(y: 1)
+                shape.fill(Surface.card(scheme))
+                Rectangle().fill(accent).frame(height: 2).clipShape(shape)
+            }
+        }
+        .overlay { shape.strokeBorder(Surface.edge(scheme), lineWidth: 1) }
     }
 
     private func openTrash() {
