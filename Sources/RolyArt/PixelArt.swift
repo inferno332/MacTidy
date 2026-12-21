@@ -29,6 +29,8 @@ enum PixelArt {
         "office-crowded-dark": OfficeMeta(paperHex: 0x242434, tearX: 0.3289),
         "office-hot-dark": OfficeMeta(paperHex: 0x1C242C, tearX: 0.3289),
         "office-stuffed-dark": OfficeMeta(paperHex: 0x1C242C, tearX: 0.3289),
+        "room-office-light": OfficeMeta(paperHex: 0xF4ECD4, tearX: 0.3311),
+        "room-office-dark": OfficeMeta(paperHex: 0x141C24, tearX: 0.3311),
     ]
 
     private final class BundleFinder {}
@@ -37,6 +39,7 @@ enum PixelArt {
     private static var cachedBundleURL: URL?
     private static var imageCache: [String: CGImage] = [:]
     private static var officeCache: [String: CGImage] = [:]
+    private static var sliceCache: [String: CGImage] = [:]
     private static var missingNames: Set<String> = []
     private static var shadowCache: [String: CGImage] = [:]
 
@@ -157,6 +160,47 @@ enum PixelArt {
         return OfficeSpec(image: img, paper: Color(hex: meta.paperHex), tearX: meta.tearX)
     }
 
+    static func room(_ room: DioramaRoom, dark: Bool) -> CGImage? {
+        let key = "room-\(room.rawValue)-\(dark ? "dark" : "light")"
+        if room == .office {
+            return seamlessOfficeImage(key, dark: dark) ?? image(key)
+        }
+        return image(key)
+    }
+
+    /// Returns a cached vertical slice (`xStart...xEnd` in normalized `0...1` image width) of a
+    /// room backdrop for zero-distortion horizontal bay tiling across wide strips.
+    static func roomSlice(_ room: DioramaRoom, dark: Bool, xStart: CGFloat, xEnd: CGFloat) -> CGImage? {
+        let lo = max(0, min(1, xStart))
+        let hi = max(lo, min(1, xEnd))
+        guard hi > lo else { return nil }
+        let key = "slice-\(room.rawValue)-\(dark ? "d" : "l")-\(Int((lo * 1000).rounded()))-\(Int((hi * 1000).rounded()))"
+        if let cached = sliceCache[key] { return cached }
+        guard let src = self.room(room, dark: dark) else { return nil }
+        let x0 = Int((CGFloat(src.width) * lo).rounded(.down))
+        let x1 = Int((CGFloat(src.width) * hi).rounded(.up))
+        let w = max(1, min(src.width - x0, x1 - x0))
+        guard let cropped = src.cropping(to: CGRect(x: x0, y: 0, width: w, height: src.height)) else { return nil }
+        sliceCache[key] = cropped
+        return cropped
+    }
+
+    static func officeRoomSpec(dark: Bool) -> OfficeSpec? {
+        let key = "room-office-\(dark ? "dark" : "light")"
+        guard let meta = officeMeta[key], let img = seamlessOfficeImage(key, dark: dark) ?? image(key) else { return nil }
+        return OfficeSpec(image: img, paper: Color(hex: meta.paperHex), tearX: meta.tearX)
+    }
+
+    static func cast(_ member: CastMember, dark: Bool) -> CGImage? {
+        if dark, let darkImg = image("\(member.rawValue)-dark") { return darkImg }
+        return image(member.rawValue)
+    }
+
+    static func prop(_ prop: DioramaProp, dark: Bool) -> CGImage? {
+        if dark, let darkImg = image("\(prop.rawValue)-dark") { return darkImg }
+        return image(prop.rawValue)
+    }
+
     /// Strips the baked-in left paper margin up to each row's jagged torn edge so `OfficeScene`
     /// melts directly onto warm charcoal (`#191816`) or warm newsprint (`#E8E1D3`) with zero seam.
     private static func seamlessOfficeImage(_ name: String, dark: Bool) -> CGImage? {
@@ -180,7 +224,7 @@ enum PixelArt {
                 let r = Int(buf[p]), g = Int(buf[p + 1]), b = Int(buf[p + 2])
                 let isPaper: Bool = dark
                     ? (r <= 56 && g <= 60 && b <= 74 && r <= b + 4)
-                    : (r >= 220 && g >= 210 && b >= 190 && (r - b) <= 36)
+                    : (r >= 192 && g >= 180 && b >= 158 && r >= b && (r - b) <= 46)
                 if isPaper {
                     buf[p] = 0; buf[p + 1] = 0; buf[p + 2] = 0; buf[p + 3] = 0
                     edge = x

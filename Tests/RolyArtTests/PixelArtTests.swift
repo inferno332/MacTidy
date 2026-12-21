@@ -36,6 +36,30 @@ struct PixelArtTests {
         }
     }
 
+    @Test func everyDioramaRoomLoadsInLightAndDark() {
+        for room in DioramaRoom.allCases {
+            let light = PixelArt.room(room, dark: false)
+            let dark = PixelArt.room(room, dark: true)
+            #expect(light != nil, "Missing light room backdrop for \(room.rawValue)")
+            #expect(dark != nil, "Missing dark room backdrop for \(room.rawValue)")
+            if room == .office, let light, let dark {
+                #expect(alpha(of: light, x: 10, y: light.height / 2) == 0, "Expected seamless left margin on room-office-light")
+                #expect(alpha(of: dark, x: 10, y: dark.height / 2) == 0, "Expected seamless left margin on room-office-dark")
+            }
+        }
+    }
+
+    @Test func everyCastMemberAndPropLoadsInLightAndDark() {
+        for member in CastMember.allCases {
+            #expect(PixelArt.cast(member, dark: false) != nil, "Missing light cast sprite for \(member.rawValue)")
+            #expect(PixelArt.cast(member, dark: true) != nil, "Missing dark cast sprite for \(member.rawValue)")
+        }
+        for prop in DioramaProp.allCases {
+            #expect(PixelArt.prop(prop, dark: false) != nil, "Missing light prop sprite for \(prop.rawValue)")
+            #expect(PixelArt.prop(prop, dark: true) != nil, "Missing dark prop sprite for \(prop.rawValue)")
+        }
+    }
+
     private func alpha(of image: CGImage, x: Int, y: Int) -> UInt8 {
         var pixel = [UInt8](repeating: 0, count: 4)
         guard let cs = CGColorSpace(name: CGColorSpace.sRGB),

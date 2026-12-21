@@ -7821,16 +7821,6 @@
         }
       }
     },
-    "Selected (%lld)": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Đã chọn (%lld)"
-          }
-        }
-      }
-    },
     "Service recommended": {
       "localizations": {
         "vi": {
@@ -8087,16 +8077,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bỏ qua phiên bản %@"
-          }
-        }
-      }
-    },
-    "Skipped (%lld)": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bỏ qua (%lld)"
           }
         }
       }
@@ -8651,12 +8631,22 @@
         }
       }
     },
-    "The app and its data appear here so you can review them before uninstalling. Hold ⌘ to choose several apps.": {
+    "CLEAN UP · SCANNING": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "App và dữ liệu của nó hiện ở đây để bạn xem lại trước khi gỡ. Giữ ⌘ để chọn nhiều app."
+            "value": "DỌN DẸP · ĐANG QUÉT"
+          }
+        }
+      }
+    },
+    "Click a suitcase above or an app on the left to review its data. Hold ⌘ to choose several apps.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhấp một chiếc vali phía trên hoặc ứng dụng bên trái để xem dữ liệu trước khi gỡ. Giữ ⌘ để chọn nhiều ứng dụng."
           }
         }
       }
@@ -9227,16 +9217,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trình theo dõi TypeScript"
-          }
-        }
-      }
-    },
-    "UNINSTALL APPS": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "GỠ ỨNG DỤNG"
           }
         }
       }

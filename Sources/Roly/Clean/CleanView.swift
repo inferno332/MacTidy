@@ -91,9 +91,13 @@ struct CleanView: View {
 
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                // 1. Full-bleed Hero Spread (no floating card, seamless calm OfficeBackdrop)
+                // 1. Full-bleed Living 16-bit Workshop Diorama (no card, torn paper on left)
+                let startPhase: WorkshopScene.Phase = if let result = model.result, !result.moved.isEmpty { .done }
+                    else if model.hasScanned { .empty } else { .idle }
                 ZStack(alignment: .topLeading) {
-                    OfficeBackdrop(mood: .calm, reserve: 460, paperOverride: paper)
+                    WorkshopScene(piles: [], phase: startPhase, reserve: 468, paperOverride: paper) { _ in
+                        if !model.isScanning && !model.isMoving { model.scan() }
+                    }
 
                     VStack(alignment: .leading, spacing: 0) {
                         HStack(spacing: 8) {
@@ -135,7 +139,7 @@ struct CleanView: View {
                             .startAction()
                         }
                     }
-                    .frame(width: 460, alignment: .leading)
+                    .frame(width: 404, alignment: .leading)
                     .padding(.leading, 28)
                     .padding(.top, 24)
                     .padding(.bottom, 22)
@@ -300,35 +304,48 @@ struct CleanView: View {
     // MARK: - Full-Bleed Scanning State (No Results Yet)
 
     private var scanningState: some View {
+        let paper = Surface.page(scheme)
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
         let strongRule = Surface.strongEdge(scheme)
 
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 24) {
-                    RolyView(.working)
-                        .frame(width: 112, height: 82)
+                ZStack(alignment: .topLeading) {
+                    WorkshopScene(piles: [], phase: .scanning, reserve: 468, paperOverride: paper)
+
                     VStack(alignment: .leading, spacing: 10) {
+                        HStack(spacing: 8) {
+                            PixelBadgeView(icon: .dustBall)
+                                .frame(width: 15, height: 15)
+                            Text("CLEAN UP · SCANNING")
+                                .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                                .tracking(0.8)
+                                .foregroundStyle(muted)
+                        }
                         Text(model.progress.label)
-                            .font(.system(size: 22, weight: .heavy))
-                            .tracking(-0.4)
+                            .font(.system(size: 24, weight: .heavy))
+                            .tracking(-0.5)
                             .foregroundStyle(ink)
+                            .lineLimit(2)
                         HStack(spacing: 12) {
                             ScanProgressBar(progress: model.progress)
-                                .frame(maxWidth: 340)
+                                .frame(maxWidth: 280)
                             Button("Stop", action: model.cancel)
                                 .ledgerButton()
                                 .keyboardShortcut(.cancelAction)
                         }
+                        Spacer(minLength: 10)
                         Text("Scanning only looks. Nothing moves to the Trash until you choose it.")
                             .font(.system(size: 12))
                             .foregroundStyle(muted)
                     }
-                    Spacer(minLength: 0)
+                    .frame(width: 404, alignment: .leading)
+                    .padding(.leading, 28)
+                    .padding(.top, 24)
+                    .padding(.bottom, 22)
                 }
-                .padding(.horizontal, 28)
-                .padding(.vertical, 28)
+                .frame(height: 224)
                 .overlay(alignment: .bottom) {
                     Rectangle().fill(strongRule).frame(height: 1.5)
                 }
@@ -366,17 +383,29 @@ struct CleanView: View {
     }
 
     private var resultsSummaryBand: some View {
+        let paper = Surface.page(scheme)
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
         let strongRule = Surface.strongEdge(scheme)
         let rule = Surface.edge(scheme)
+        let phase: WorkshopScene.Phase = model.isMoving ? .moving : model.isScanning ? .scanning : .found
 
         return VStack(alignment: .leading, spacing: 0) {
+            WorkshopScene(
+                piles: scenePiles,
+                phase: phase,
+                reserve: 0,
+                paperOverride: paper,
+                tap: model.isMoving ? nil : { togglePile($0) }
+            )
+            .frame(height: 196)
+            .overlay(alignment: .bottom) { Rectangle().fill(strongRule).frame(height: 1.5) }
+
             HStack(alignment: .center, spacing: 16) {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text(bytes(model.totalSize))
-                            .figure(bytes(model.totalSize), size: .system(size: 32, weight: .heavy))
+                            .figure(bytes(model.totalSize), size: .system(size: 28, weight: .heavy))
                             .foregroundStyle(ink)
                         Text("can be cleaned up. Pick whole groups here, or single items below.")
                             .font(.system(size: 12.5))
@@ -396,7 +425,7 @@ struct CleanView: View {
                 selectMenu
             }
             .padding(.horizontal, 24)
-            .padding(.vertical, 14)
+            .padding(.vertical, 12)
             .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
 
             GroupChips(groups: piles, toggle: togglePile)
@@ -404,6 +433,20 @@ struct CleanView: View {
                 .padding(.vertical, 10)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .overlay(alignment: .bottom) { Rectangle().fill(strongRule).frame(height: 1.5) }
+        }
+    }
+
+    private var scenePiles: [SceneItem] {
+        let groups = piles
+        let largest = max(groups.map(\.size).max() ?? 1, 1)
+        return groups.map { group in
+            SceneItem(
+                id: group.id,
+                title: group.title,
+                detail: bytes(group.size),
+                weight: Double(group.size) / Double(largest),
+                selected: group.state == .all ? 1 : group.state == .some ? 0.5 : 0
+            )
         }
     }
 

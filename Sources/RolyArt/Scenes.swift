@@ -113,19 +113,33 @@ public struct OfficeScene: View {
     let mood: OfficeMood
     let reserve: CGFloat
     let paperOverride: Color?
+    let onSelectPart: ((OfficePart) -> Void)?
     @Environment(\.colorScheme) private var scheme
 
     /// `labels` are the three readings as text: CPU, memory, disk.
-    public init(cpu: Double, memory: Double, disk: Double, labels: [(String, String)], health: Health, strain: Strain = .none, reserve: CGFloat, paperOverride: Color? = nil) {
+    public init(cpu: Double, memory: Double, disk: Double, labels: [(String, String)], health: Health, strain: Strain = .none, reserve: CGFloat, paperOverride: Color? = nil, onSelectPart: ((OfficePart) -> Void)? = nil) {
         self.cpu = cpu; self.memory = memory; self.disk = disk; self.labels = labels
         self.mood = OfficeMood.resolve(health: health, strain: strain, cpu: cpu)
         self.reserve = reserve
         self.paperOverride = paperOverride
+        self.onSelectPart = onSelectPart
     }
 
     public var body: some View {
-        if let spec = PixelArt.office(mood, dark: scheme == .dark) {
-            PixelOffice(spec: spec, mood: mood, reserve: reserve, dark: scheme == .dark, paperOverride: paperOverride)
+        let dark = scheme == .dark
+        if PixelArt.officeRoomSpec(dark: dark) != nil, PixelArt.prop(.macMachine, dark: dark) != nil {
+            InteractiveOfficeScene(
+                cpu: cpu,
+                memory: memory,
+                disk: disk,
+                labels: labels,
+                mood: mood,
+                reserve: reserve,
+                paperOverride: paperOverride,
+                onSelectPart: onSelectPart
+            )
+        } else if let spec = PixelArt.office(mood, dark: dark) {
+            PixelOffice(spec: spec, mood: mood, reserve: reserve, dark: dark, paperOverride: paperOverride)
         } else {
             proceduralBody
         }
@@ -349,10 +363,11 @@ public struct WorkshopScene: View {
     let piles: [SceneItem]
     let phase: Phase
     let reserve: CGFloat
+    let paperOverride: Color?
     let tap: ((String) -> Void)?
 
-    public init(piles: [SceneItem], phase: Phase, reserve: CGFloat = 0, tap: ((String) -> Void)? = nil) {
-        self.piles = piles; self.phase = phase; self.reserve = reserve; self.tap = tap
+    public init(piles: [SceneItem], phase: Phase, reserve: CGFloat = 0, paperOverride: Color? = nil, tap: ((String) -> Void)? = nil) {
+        self.piles = piles; self.phase = phase; self.reserve = reserve; self.paperOverride = paperOverride; self.tap = tap
     }
 
     static func shown(_ piles: [SceneItem], width: CGFloat, reserve: CGFloat) -> [SceneItem] {
@@ -373,8 +388,8 @@ public struct WorkshopScene: View {
     @Environment(\.colorScheme) private var scheme
 
     public var body: some View {
-        if PixelArt.roly(.idle, dark: scheme == .dark) != nil {
-            PixelWorkshopView(piles: piles, phase: phase, reserve: reserve, tap: tap)
+        if PixelArt.room(.workshop, dark: scheme == .dark) != nil {
+            InteractiveWorkshopScene(piles: piles, phase: phase, reserve: reserve, paperOverride: paperOverride, tap: tap)
         } else {
             proceduralBody
         }
@@ -479,9 +494,14 @@ public struct StationScene: View {
     let isMoving: Bool
     let reserve: CGFloat
     let tap: ((String) -> Void)?
+    let tapWithCommand: ((String, Bool) -> Void)?
 
     public init(packages: [SceneItem], isMoving: Bool, reserve: CGFloat = 0, tap: ((String) -> Void)? = nil) {
-        self.packages = packages; self.isMoving = isMoving; self.reserve = reserve; self.tap = tap
+        self.packages = packages; self.isMoving = isMoving; self.reserve = reserve; self.tap = tap; self.tapWithCommand = nil
+    }
+
+    public init(packages: [SceneItem], isMoving: Bool, reserve: CGFloat = 0, onSelect: @escaping (String, Bool) -> Void) {
+        self.packages = packages; self.isMoving = isMoving; self.reserve = reserve; self.tap = { onSelect($0, false) }; self.tapWithCommand = onSelect
     }
 
     static func layout(_ packages: [SceneItem], width: CGFloat, reserve: CGFloat) -> [(SceneItem, CGFloat)] {
@@ -497,8 +517,10 @@ public struct StationScene: View {
     @Environment(\.colorScheme) private var scheme
 
     public var body: some View {
-        if PixelArt.roly(.idle, dark: scheme == .dark) != nil {
-            PixelStationView(packages: packages, isMoving: isMoving, reserve: reserve, tap: tap)
+        if PixelArt.room(.station, dark: scheme == .dark) != nil {
+            InteractiveStationScene(packages: packages, isMoving: isMoving) { id, cmd in
+                if let tapWithCommand { tapWithCommand(id, cmd) } else { tap?(id) }
+            }
         } else {
             proceduralBody
         }
@@ -568,12 +590,14 @@ public struct StationScene: View {
 /// crates, files are jars. Ottilie the archivist climbs the biggest one; it is the one worth a look.
 public struct WarehouseScene: View {
     let containers: [SceneItem]
+    let diskPercent: Double
     let isScanning: Bool
     let reserve: CGFloat
+    let paperOverride: Color?
     let tap: ((String) -> Void)?
 
-    public init(containers: [SceneItem], isScanning: Bool, reserve: CGFloat = 0, tap: ((String) -> Void)? = nil) {
-        self.containers = containers; self.isScanning = isScanning; self.reserve = reserve; self.tap = tap
+    public init(containers: [SceneItem], diskPercent: Double = 0, isScanning: Bool, reserve: CGFloat = 0, paperOverride: Color? = nil, tap: ((String) -> Void)? = nil) {
+        self.containers = containers; self.diskPercent = diskPercent; self.isScanning = isScanning; self.reserve = reserve; self.paperOverride = paperOverride; self.tap = tap
     }
 
     static func shown(_ containers: [SceneItem], width: CGFloat, reserve: CGFloat) -> [SceneItem] {
@@ -589,8 +613,8 @@ public struct WarehouseScene: View {
     @Environment(\.colorScheme) private var scheme
 
     public var body: some View {
-        if PixelArt.roly(.idle, dark: scheme == .dark) != nil {
-            PixelWarehouseView(containers: containers, isScanning: isScanning, reserve: reserve, tap: tap)
+        if PixelArt.room(.warehouse, dark: scheme == .dark) != nil {
+            InteractiveWarehouseScene(containers: containers, diskPercent: diskPercent, isScanning: isScanning, reserve: reserve, paperOverride: paperOverride, tap: tap)
         } else {
             proceduralBody
         }
@@ -668,17 +692,19 @@ public struct WarehouseScene: View {
 public struct ControlRoomScene: View {
     let machines: [SceneItem]
     let reserve: CGFloat
+    let activeID: String?
+    let tap: ((String) -> Void)?
 
     /// For each machine: `weight` is CPU (1 = one full core or more), `extra` memory against the largest.
-    public init(machines: [SceneItem], reserve: CGFloat = 0) {
-        self.machines = machines; self.reserve = reserve
+    public init(machines: [SceneItem], reserve: CGFloat = 0, activeID: String? = nil, tap: ((String) -> Void)? = nil) {
+        self.machines = machines; self.reserve = reserve; self.activeID = activeID; self.tap = tap
     }
 
     @Environment(\.colorScheme) private var scheme
 
     public var body: some View {
-        if PixelArt.roly(.idle, dark: scheme == .dark) != nil {
-            PixelControlRoomView(machines: machines, reserve: reserve)
+        if PixelArt.room(.control, dark: scheme == .dark) != nil {
+            InteractiveControlRoomScene(machines: machines, activeID: activeID, tap: tap)
         } else {
             proceduralBody
         }

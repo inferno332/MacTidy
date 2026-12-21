@@ -3,15 +3,31 @@ import SwiftUI
 import RolyArt
 import RolyCore
 
-/// The departure station at the top of the Apps detail: the largest apps wait as parcels, sized by
-/// their real size, and the selected ones stand on the platform. Clicking a parcel selects its app.
+/// Full-bleed 16-bit departure station at the top of the Apps detail: the largest apps wait on the
+/// wooden floor as suitcases sized by their real bytes, and selected apps stand on the raised
+/// departure platform while Hal the heron porter waves his flag. Click selects; ⌘-click toggles batch.
 struct Departures: View {
     @Bindable var model: AppsModel
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        StationScene(packages: packages, isMoving: model.isMoving, reserve: 0, tap: model.isMoving ? nil : { model.selectedIDs = [$0] })
-            .frame(height: 190)
-            .sceneSurface()
+        StationScene(packages: packages, isMoving: model.isMoving, reserve: 0) { id, commandPressed in
+            guard !model.isMoving else { return }
+            if commandPressed {
+                if model.selectedIDs.contains(id) {
+                    model.selectedIDs.remove(id)
+                } else {
+                    model.selectedIDs.insert(id)
+                }
+            } else {
+                model.selectedIDs = [id]
+            }
+        }
+        .frame(height: 196)
+        .frame(maxWidth: .infinity)
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(Surface.strongEdge(scheme)).frame(height: 1.5)
+        }
     }
 
     private var packages: [SceneItem] {
