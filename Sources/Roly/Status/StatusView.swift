@@ -45,7 +45,7 @@ struct StatusView: View {
             HStack(alignment: .top, spacing: 0) {
                 // Left 64%: Heaviest apps
                 VStack(alignment: .leading, spacing: 0) {
-                    AppUsageList(model: processes, search: "", startup: startup.items, top: .init(count: 5) { open(.processes) })
+                    AppUsageList(model: processes, search: "", startup: startup.items, top: .init(count: 7) { open(.processes) })
                     Spacer(minLength: 8)
                     StatusNetworkFooter()
                 }
@@ -145,8 +145,10 @@ private struct StatusNetworkFooter: View {
         .monospacedDigit()
         .foregroundStyle(Surface.muted(scheme))
         .padding(.horizontal, 24)
-        .padding(.bottom, 14)
-        .padding(.top, 8)
+        .padding(.vertical, 11)
+        .overlay(alignment: .top) {
+            Rectangle().fill(Surface.edge(scheme)).frame(height: 1)
+        }
     }
 
     private var networkSpeed: String {
@@ -189,8 +191,10 @@ private struct StatusBatteryFooter: View {
         .font(.system(size: 10.5, weight: .medium, design: .monospaced))
         .monospacedDigit()
         .foregroundStyle(Surface.muted(scheme))
-        .padding(.bottom, 14)
-        .padding(.top, 8)
+        .padding(.vertical, 11)
+        .overlay(alignment: .top) {
+            Rectangle().fill(Surface.edge(scheme)).frame(height: 1)
+        }
     }
 
     private var batteryLabel: String {

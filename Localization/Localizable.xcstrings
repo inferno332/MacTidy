@@ -7,6 +7,16 @@
     "%@": {
       "shouldTranslate": false
     },
+    "%@ %@ free": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "còn %1$@ %2$@"
+          }
+        }
+      }
+    },
     "%@ (%lld)": {
       "localizations": {
         "vi": {
@@ -19,6 +29,16 @@
     },
     "%@ (⌘R)": {
       "shouldTranslate": false
+    },
+    "%@ / min": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ / phút"
+          }
+        }
+      }
     },
     "%@ V": {
       "localizations": {
@@ -300,6 +320,16 @@
         }
       }
     },
+    "%@ used": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ đã dùng"
+          }
+        }
+      }
+    },
     "%@ uses the microphone": {
       "localizations": {
         "vi": {
@@ -310,40 +340,12 @@
         }
       }
     },
-    "%@ · %lld items · %@": {
+    "%@ · %@ · %@": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ · %#@count@ · %3$@"
-          },
-          "substitutions": {
-            "count": {
-              "argNum": 2,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg item"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg items"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ · %lld mục · %@"
+            "value": "%1$@ · %2$@ · %3$@"
           }
         }
       }
@@ -648,6 +650,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld ngày"
+          }
+        }
+      }
+    },
+    "%lld files": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld tệp"
           }
         }
       }
@@ -1050,6 +1062,16 @@
         }
       }
     },
+    "%lld processes · %lld groups": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld tiến trình · %2$lld nhóm"
+          }
+        }
+      }
+    },
     "%lld selected items are hidden by the search.": {
       "localizations": {
         "en": {
@@ -1197,12 +1219,32 @@
         }
       }
     },
+    "%lld-core GPU": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPU %lld nhân"
+          }
+        }
+      }
+    },
     ".dmg and .pkg files in Downloads and Desktop that you have not used for 2 weeks.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "File .dmg và .pkg trong Downloads và Desktop mà bạn không dùng trong 2 tuần qua."
+          }
+        }
+      }
+    },
+    "1 file": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 tệp"
           }
         }
       }
@@ -1483,6 +1525,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gọn gàng rồi. Không còn gì để dọn."
+          }
+        }
+      }
+    },
+    "Allow Accessibility to also lock brightness, volume and function keys.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cấp quyền Trợ năng để khoá cả phím độ sáng, âm lượng và phím chức năng."
           }
         }
       }
@@ -1895,16 +1947,6 @@
         }
       }
     },
-    "Brightness, volume and function keys stay active while the screen is black.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Các phím độ sáng, âm lượng và chức năng vẫn hoạt động khi màn hình đen."
-          }
-        }
-      }
-    },
     "Broken": {
       "localizations": {
         "vi": {
@@ -1981,6 +2023,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "KIỂM TRA"
+          }
+        }
+      }
+    },
+    "CLEAN UP · SCANNING": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DỌN DẸP · ĐANG QUÉT"
           }
         }
       }
@@ -2265,6 +2317,16 @@
         }
       }
     },
+    "Checked": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã chọn"
+          }
+        }
+      }
+    },
     "Checked %@": {
       "localizations": {
         "vi": {
@@ -2395,30 +2457,22 @@
         }
       }
     },
-    "Clean up %lld items": {
+    "Clean up %@": {
       "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Clean up %lld item"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Clean up %lld items"
-                }
-              }
-            }
-          }
-        },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dọn dẹp %lld mục"
+            "value": "Dọn dẹp %@"
+          }
+        }
+      }
+    },
+    "Clean up %lld groups": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dọn dẹp %lld nhóm"
           }
         }
       }
@@ -2443,6 +2497,16 @@
         }
       }
     },
+    "Clear Unavailable": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xoá mục không còn"
+          }
+        }
+      }
+    },
     "Clear the download history?": {
       "localizations": {
         "vi": {
@@ -2459,6 +2523,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Xoá…"
+          }
+        }
+      }
+    },
+    "Click a suitcase, an app below, or any row on the left to review its data. Hold ⌘ to choose several apps.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhấn vào một chiếc vali, một ứng dụng bên dưới hoặc một dòng ở bên trái để xem dữ liệu. Giữ ⌘ để chọn nhiều ứng dụng."
           }
         }
       }
@@ -2659,6 +2733,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Làm mát"
+          }
+        }
+      }
+    },
+    "Copied": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã sao chép"
           }
         }
       }
@@ -4374,6 +4458,16 @@
         }
       }
     },
+    "Items stay recoverable here until you empty the macOS Trash.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các mục vẫn có thể khôi phục tại đây cho đến khi bạn đổ Thùng rác macOS."
+          }
+        }
+      }
+    },
     "Items with a warning are left for you to select one by one": {
       "localizations": {
         "vi": {
@@ -4834,16 +4928,6 @@
         }
       }
     },
-    "MEMORY": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "BỘ NHỚ"
-          }
-        }
-      }
-    },
     "Mac uses %@": {
       "localizations": {
         "vi": {
@@ -5080,16 +5164,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Thêm"
-          }
-        }
-      }
-    },
-    "More Places": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nơi khác"
           }
         }
       }
@@ -5468,6 +5542,16 @@
         }
       }
     },
+    "No files deleted": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không xoá tệp nào"
+          }
+        }
+      }
+    },
     "No large files": {
       "localizations": {
         "vi": {
@@ -5494,16 +5578,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Không tìm thấy dữ liệu nào khác của app này."
-          }
-        }
-      }
-    },
-    "No password needed": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Không cần mật khẩu"
           }
         }
       }
@@ -5558,12 +5632,12 @@
         }
       }
     },
-    "None of these tasks delete your files or need a password.": {
+    "None of these tasks delete your files. Optional Terminal commands may ask for your administrator password.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Không tác vụ nào xóa file của bạn hay cần mật khẩu."
+            "value": "Không tác vụ nào xoá tệp của bạn. Các lệnh Terminal tuỳ chọn có thể yêu cầu mật khẩu quản trị viên."
           }
         }
       }
@@ -6326,26 +6400,6 @@
         }
       }
     },
-    "POWER": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ĐIỆN"
-          }
-        }
-      }
-    },
-    "PROCESS": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "TIẾN TRÌNH"
-          }
-        }
-      }
-    },
     "PWR": {
       "localizations": {
         "vi": {
@@ -6542,6 +6596,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trang trước"
+          }
+        }
+      }
+    },
+    "Process": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiến trình"
           }
         }
       }
@@ -6902,22 +6966,22 @@
         }
       }
     },
+    "Refresh drives and addresses": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Làm mới ổ đĩa và địa chỉ mạng"
+          }
+        }
+      }
+    },
     "Remove": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Bỏ"
-          }
-        }
-      }
-    },
-    "Remove Emptied": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bỏ mục đã dọn"
           }
         }
       }
@@ -7741,6 +7805,16 @@
         }
       }
     },
+    "Search updates": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tìm bản cập nhật"
+          }
+        }
+      }
+    },
     "Searching…": {
       "localizations": {
         "vi": {
@@ -7761,12 +7835,12 @@
         }
       }
     },
-    "See what is filling your disk": {
+    "See what is filling your disk.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Xem thứ gì đang chiếm ổ đĩa"
+            "value": "Xem thứ gì đang chiếm dung lượng ổ đĩa."
           }
         }
       }
@@ -8631,26 +8705,6 @@
         }
       }
     },
-    "CLEAN UP · SCANNING": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "DỌN DẸP · ĐANG QUÉT"
-          }
-        }
-      }
-    },
-    "Click a suitcase above or an app on the left to review its data. Hold ⌘ to choose several apps.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nhấp một chiếc vali phía trên hoặc ứng dụng bên trái để xem dữ liệu trước khi gỡ. Giữ ⌘ để chọn nhiều ứng dụng."
-          }
-        }
-      }
-    },
     "The app is gone. Keep the data if you plan to install it again.": {
       "localizations": {
         "vi": {
@@ -9221,6 +9275,16 @@
         }
       }
     },
+    "Unchecked": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa chọn"
+          }
+        }
+      }
+    },
     "Undo": {
       "localizations": {
         "vi": {
@@ -9497,12 +9561,12 @@
         }
       }
     },
-    "Update All…": {
+    "Update %lld…": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cập nhật tất cả…"
+            "value": "Cập nhật %lld mục…"
           }
         }
       }

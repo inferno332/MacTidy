@@ -12,6 +12,7 @@ struct UpdatesView: View {
     @State private var isAskingAll = false
     @State private var quitting: AppUpdate?
     @State private var filter = Filter.all
+    @State private var search = ""
     @State private var isHiddenExpanded = false
     @Environment(\.colorScheme) private var scheme
 
@@ -54,6 +55,8 @@ struct UpdatesView: View {
         LedgerPageStrip(icon: .parcel, title: String(localized: "Updates"), subtitle: subtitle) {
             HStack(spacing: 8) {
                 if hasList {
+                    LedgerSearchField(text: $search, prompt: String(localized: "Search updates"), width: 176)
+
                     LedgerSegmentedControl(
                         selection: $filter,
                         options: [
@@ -69,7 +72,7 @@ struct UpdatesView: View {
                             .disabled(model.isStopping)
                             .help("Stop after the current update")
                     } else if !model.automatic.isEmpty {
-                        Button("Update All…") { isAskingAll = true }
+                        Button(String(localized: "Update \(model.automatic.count)…")) { isAskingAll = true }
                             .ledgerPrimaryButton(compact: true)
                             .disabled(model.isBusy)
                             .help("Update the \(model.automatic.count) apps and tools that Homebrew can update. For the rest, open the App Store or the app.")
@@ -85,8 +88,10 @@ struct UpdatesView: View {
     }
 
     private var list: some View {
-        let appUpdates = model.visible.filter { !$0.isCommandLine }
-        let cliUpdates = model.visible.filter(\.isCommandLine)
+        let needle = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        let matching = needle.isEmpty ? model.visible : model.visible.filter { $0.name.localizedCaseInsensitiveContains(needle) }
+        let appUpdates = matching.filter { !$0.isCommandLine }
+        let cliUpdates = matching.filter(\.isCommandLine)
         let showApps = filter == .all || filter == .apps
         let showCLI = filter == .all || filter == .cli
 
@@ -103,14 +108,19 @@ struct UpdatesView: View {
                 if showCLI {
                     section(String(localized: "Command line tools"), cliUpdates)
                 }
-                if filter == .all, !model.hidden.isEmpty {
+                if needle.isEmpty, filter == .all, !model.hidden.isEmpty {
                     hiddenSection
                 }
-                if filter == .all {
+                if needle.isEmpty, filter == .all {
                     CoverageSections(upToDate: model.upToDate, withoutSource: model.withoutSource)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .overlay {
+            if !needle.isEmpty, appUpdates.isEmpty, cliUpdates.isEmpty {
+                ContentUnavailableView.search(text: search)
+            }
         }
     }
 

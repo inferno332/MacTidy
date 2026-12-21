@@ -284,13 +284,21 @@ struct LedgerSegmentedControl<T: Hashable>: View {
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(FocusablePlainButtonStyle())
             .onHover { isHovered = $0 }
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
         }
     }
 }
 
-/// Crisp flat 0 pt rectangular on/off toggle (34×18 pt, terracotta active fill, square thumb).
+/// Preserves macOS keyboard focus rings while keeping a completely flat custom label.
+struct FocusablePlainButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+    }
+}
+
+/// Crisp flat 0 pt rectangular on/off toggle (34×18 pt, calm sage active fill, square thumb).
 struct LedgerToggle: View {
     let label: String
     @Binding var isOn: Bool
@@ -299,10 +307,10 @@ struct LedgerToggle: View {
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
-        let warn = Surface.warn(scheme)
-        let warnFg = Surface.warnText(scheme)
+        let active = Surface.ok(scheme)
+        let activeThumb = Surface.warnText(scheme)
         let muted = Surface.muted(scheme)
-        let border = isOn ? warn : Surface.strongEdge(scheme).opacity(isHovered ? 0.9 : 0.65)
+        let border = isOn ? active : Surface.strongEdge(scheme).opacity(isHovered ? 0.9 : 0.65)
 
         Button {
             isOn.toggle()
@@ -310,18 +318,18 @@ struct LedgerToggle: View {
             HStack(spacing: 0) {
                 if isOn { Spacer(minLength: 0) }
                 Rectangle()
-                    .fill(isOn ? warnFg : muted)
+                    .fill(isOn ? activeThumb : muted)
                     .frame(width: 12, height: 12)
                 if !isOn { Spacer(minLength: 0) }
             }
             .padding(3)
             .frame(width: 34, height: 18)
-            .background(isOn ? warn : Surface.card(scheme))
+            .background(isOn ? active : Surface.card(scheme))
             .overlay { Rectangle().strokeBorder(border, lineWidth: 1) }
             .opacity(isEnabled ? 1.0 : 0.42)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(FocusablePlainButtonStyle())
         .onHover { isHovered = $0 }
         .accessibilityLabel(label)
         .accessibilityValue(isOn ? Text("On") : Text("Off"))
@@ -330,6 +338,7 @@ struct LedgerToggle: View {
 }
 
 /// Crisp flat 0 pt borderless menu styled with a 1 pt ink rule and downward chevron.
+/// Padding and chevron live strictly inside the `Menu` label so the entire control opens the menu.
 struct LedgerMenuButton<Content: View>: View {
     let title: String
     var systemImage: String? = nil
@@ -346,36 +355,35 @@ struct LedgerMenuButton<Content: View>: View {
         Menu {
             content
         } label: {
-            if let systemImage {
-                Label(title, systemImage: systemImage)
-                    .font(.system(size: compact ? 11.5 : 12.5, weight: .semibold))
-                    .lineLimit(1)
-            } else {
-                Text(title)
-                    .font(.system(size: compact ? 11.5 : 12.5, weight: .semibold))
-                    .lineLimit(1)
+            HStack(spacing: 6) {
+                if let systemImage {
+                    Label(title, systemImage: systemImage)
+                        .font(.system(size: compact ? 11.5 : 12.5, weight: .semibold))
+                        .lineLimit(1)
+                } else {
+                    Text(title)
+                        .font(.system(size: compact ? 11.5 : 12.5, weight: .semibold))
+                        .lineLimit(1)
+                }
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 8.5, weight: .bold))
+                    .foregroundStyle(ink.opacity(isEnabled ? 0.78 : 0.35))
             }
+            .foregroundStyle(ink)
+            .padding(.leading, compact ? 10 : 14)
+            .padding(.trailing, compact ? 9 : 11)
+            .frame(height: compact ? 26 : 34)
+            .background(isHovered && isEnabled ? ink.opacity(0.07) : Surface.card(scheme))
+            .overlay {
+                Rectangle().strokeBorder(rule.opacity(isEnabled ? 0.72 : 0.25), lineWidth: 1)
+            }
+            .contentShape(Rectangle())
         }
-        .menuStyle(.borderlessButton)
+        .menuStyle(.button)
+        .buttonStyle(FocusablePlainButtonStyle())
         .menuIndicator(.hidden)
-        .tint(ink)
         .fixedSize()
-        .padding(.leading, compact ? 10 : 14)
-        .padding(.trailing, compact ? 24 : 28)
-        .frame(height: compact ? 26 : 34)
-        .background(isHovered && isEnabled ? ink.opacity(0.07) : Surface.card(scheme))
-        .overlay(alignment: .trailing) {
-            Image(systemName: "chevron.down")
-                .font(.system(size: 8.5, weight: .bold))
-                .foregroundStyle(ink.opacity(isEnabled ? 0.78 : 0.35))
-                .padding(.trailing, compact ? 9 : 11)
-                .allowsHitTesting(false)
-        }
-        .overlay {
-            Rectangle().strokeBorder(rule.opacity(isEnabled ? 0.72 : 0.25), lineWidth: 1)
-        }
         .opacity(isEnabled ? 1.0 : 0.45)
-        .contentShape(Rectangle())
         .onHover { isHovered = $0 }
     }
 }
@@ -403,19 +411,22 @@ struct LedgerRefreshButton: View {
 /// Crisp flat 0 pt square checkbox used in full-bleed selectable rows.
 struct LedgerCheckbox: View {
     @Binding var isChecked: Bool
+    var label: String = ""
+    @State private var isHovered = false
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         let ink = Surface.ink(scheme)
         let paper = Surface.page(scheme)
-        let border = isChecked ? ink : Surface.strongEdge(scheme).opacity(0.68)
+        let border = isChecked ? ink : Surface.strongEdge(scheme).opacity(isHovered && isEnabled ? 0.95 : 0.68)
 
         Button {
             isChecked.toggle()
         } label: {
             ZStack {
                 Rectangle()
-                    .fill(isChecked ? ink : Surface.card(scheme))
+                    .fill(isChecked ? ink : (isHovered && isEnabled ? ink.opacity(0.08) : Surface.card(scheme)))
                 Rectangle()
                     .strokeBorder(border, lineWidth: 1)
                 if isChecked {
@@ -425,9 +436,14 @@ struct LedgerCheckbox: View {
                 }
             }
             .frame(width: 16, height: 16)
+            .opacity(isEnabled ? 1.0 : 0.4)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(FocusablePlainButtonStyle())
+        .onHover { isHovered = $0 }
+        .accessibilityLabel(label.isEmpty ? Text("Select") : Text(label))
+        .accessibilityValue(isChecked ? Text("Checked") : Text("Unchecked"))
+        .accessibilityAddTraits(.isButton)
     }
 }
 

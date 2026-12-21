@@ -432,19 +432,19 @@ public struct InteractiveStationScene: View {
                 // Crisp Retina floor & platform nameplates
                 ForEach(Array(zip(waiting, waitingCenters).enumerated()), id: \.element.0.id) { _, pair in
                     DioramaNameplate(
-                        title: shortName(pair.0.title, limit: 12),
+                        title: shortName(pair.0.title, limit: 16),
                         detail: pair.0.detail,
                         highlighted: hoveredID == pair.0.id
                     )
-                    .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 86, in: W), y: min(H - 14, g.floorY + 16))
+                    .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 96, in: W), y: min(H - 14, g.floorY + 16))
                 }
                 ForEach(Array(zip(leaving, leavingCenters).enumerated()), id: \.element.0.id) { _, pair in
                     DioramaNameplate(
-                        title: shortName(pair.0.title, limit: 12),
+                        title: shortName(pair.0.title, limit: 16),
                         detail: pair.0.detail,
                         highlighted: true
                     )
-                    .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 86, in: W), y: min(H - 14, g.platformY + 22))
+                    .position(x: DioramaLayout.clampedTagX(pair.1, tagWidth: 96, in: W), y: min(H - 14, g.platformY + 22))
                 }
             }
             .frame(width: W, height: H, alignment: .topLeading)
@@ -693,6 +693,21 @@ public struct InteractiveControlRoomScene: View {
                     .frame(width: W, height: H)
                 } else {
                     staticSnapshot(dark: dark, floorY: floorY, s: s, voltX: voltX, rolyX: rolyX, shown: shown, centers: centers)
+                }
+
+                // Subtle editorial affordance tag so users know boilers are live CPU filters
+                if liveStage && !shown.isEmpty {
+                    Text(verbatim: activeID == nil ? "TOP CPU · CLICK A BOILER TO FILTER" : "FILTERED · CLICK AGAIN TO CLEAR")
+                        .font(.system(size: 9, weight: .bold, design: .monospaced))
+                        .tracking(0.6)
+                        .foregroundStyle(DioramaPalette.tagText(dark, highlighted: false).opacity(0.86))
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(DioramaPalette.tagFill(dark, highlighted: false))
+                        .overlay { Rectangle().strokeBorder(DioramaPalette.tagBorder(dark, highlighted: false), lineWidth: 1) }
+                        .padding(.leading, 14)
+                        .padding(.top, 10)
+                        .allowsHitTesting(false)
                 }
 
                 // Crisp Retina floor nameplates for top-4 app boilers

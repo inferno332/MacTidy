@@ -97,10 +97,10 @@ private struct WorkshopTopNav: View {
     let updatesCount: Int
     let newStartupCount: Int
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.appearsActive) private var appearsActive
 
-    private static let primaryPages: [Page] = [.status, .clean, .apps, .disk, .processes, .updates]
-    private static let secondaryPages: [Page] = [.startup, .maintenance, .tools, .history]
-    private static let allOrdered: [Page] = [.status, .clean, .apps, .disk, .processes, .updates, .startup, .maintenance, .tools, .history]
+    private static let primaryPages: [Page] = Array(Page.allCases.prefix(6))
+    private static let secondaryPages: [Page] = Array(Page.allCases.dropFirst(6))
 
     var body: some View {
         let railBg = Surface.tabRail(scheme)
@@ -118,9 +118,9 @@ private struct WorkshopTopNav: View {
                 WindowDragHandle()
 
                 HStack(spacing: 0) {
-                    // 0. Leading traffic-light zone (window drag pass-through behind native traffic lights)
+                    // 0. Leading traffic-light zone (78 pt clears native macOS window controls cleanly)
                     WindowDragHandle()
-                        .frame(width: 68)
+                        .frame(width: 78)
                         .frame(maxHeight: .infinity)
 
                     // 1. Brand block (isolated LiveModel observer so the tab rail never rebuilds on 2s ticks)
@@ -133,17 +133,17 @@ private struct WorkshopTopNav: View {
                                 .foregroundStyle(ink)
                         }
                         .fixedSize(horizontal: true, vertical: false)
-                        .padding(.leading, 4)
+                        .padding(.leading, 8)
                         .padding(.trailing, 11)
                         .frame(maxHeight: .infinity)
                         .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(FocusablePlainButtonStyle())
                     .overlay(alignment: .trailing) { Rectangle().fill(rule).frame(width: 1) }
 
-                    // 2. Folder-tab strip
+                    // 2. Folder-tab strip (ordered strictly by Page.allCases to match ⌘1–⌘0 & ⌃Tab)
                     HStack(spacing: 0) {
-                        let tabs = showAll ? Self.allOrdered : Self.primaryPages
+                        let tabs = showAll ? Page.allCases : Self.primaryPages
                         ForEach(tabs) { tab in
                             FolderTab(
                                 label: Self.shortTitle(tab),
@@ -164,11 +164,12 @@ private struct WorkshopTopNav: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                    // 3. Inverted ink corner stamp (isolated LiveModel leaf for live RAM & free storage)
+                    // 3. Subtle ruled telemetry readout (isolated LiveModel leaf for live RAM & free storage)
                     if showStamp {
-                        LiveCornerStamp(pageBg: pageBg, ink: ink) { selection = .processes }
+                        LiveCornerStamp(rule: rule) { selection = .processes }
                     }
                 }
+                .opacity(appearsActive ? 1.0 : 0.72)
             }
             .frame(width: geo.size.width, height: geo.size.height)
             .background {
@@ -208,11 +209,15 @@ private struct WorkshopTopNav: View {
             .background {
                 if isSecondaryActive { pageBg }
             }
+            .overlay(alignment: .top) {
+                if isSecondaryActive { Rectangle().fill(ink).frame(height: 2) }
+            }
             .overlay(alignment: .trailing) { Rectangle().fill(rule).frame(width: 1) }
+            .contentShape(Rectangle())
         }
-        .menuStyle(.borderlessButton)
+        .menuStyle(.button)
+        .buttonStyle(FocusablePlainButtonStyle())
         .menuIndicator(.hidden)
-        .tint(ink)
         .fixedSize()
     }
 
@@ -251,38 +256,55 @@ private struct BrandRolyBadge: View {
 }
 
 private struct LiveCornerStamp: View {
-    let pageBg: Color
-    let ink: Color
+    let rule: Color
     let action: () -> Void
+    @State private var isHovered = false
     @Environment(LiveModel.self) private var live
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
+        let ink = Surface.ink(scheme)
+        let muted = Surface.muted(scheme)
+        let warn = Surface.warn(scheme)
+        let warnFg = Surface.warnText(scheme)
+        let alert = isUnderStrain
+
         Button(action: action) {
             HStack(spacing: 6) {
-                if isUnderStrain {
+                if alert {
                     Rectangle()
-                        .fill(Surface.warn(scheme))
+                        .fill(warnFg)
                         .frame(width: 6, height: 6)
                 }
-                Text(stampText)
-                    .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                Text(verbatim: stampText)
+                    .font(.system(size: 10.5, weight: alert ? .bold : .semibold, design: .monospaced))
                     .monospacedDigit()
                     .tracking(0.25)
-                    .foregroundStyle(pageBg)
+                    .foregroundStyle(alert ? warnFg : (isHovered ? ink : muted))
             }
             .fixedSize(horizontal: true, vertical: false)
             .padding(.horizontal, 12)
             .frame(maxHeight: .infinity)
-            .background(ink)
+            .background {
+                if alert {
+                    warn
+                } else if isHovered {
+                    ink.opacity(0.06)
+                } else {
+                    Color.clear
+                }
+            }
+            .overlay(alignment: .leading) { Rectangle().fill(rule).frame(width: 1) }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(FocusablePlainButtonStyle())
+        .onHover { isHovered = $0 }
         .help("Open Processes")
     }
 
+    /// Matches `HealthAdvice` memory pressure so the top rail never contradicts `OverviewHero`.
     private var isUnderStrain: Bool {
-        if let mem = live.metrics?.memory, mem.percent >= 80 { return true }
+        if live.memoryPressure != .normal { return true }
         if let cpu = live.metrics?.cpuPercent, cpu >= 85 { return true }
         return false
     }
@@ -345,7 +367,12 @@ private struct FolderTab: View {
                     // Drops down over the bottom rail rule so the active tab opens into the page.
                     pageBg.padding(.bottom, -1.5)
                 } else if isHovered {
-                    ink.opacity(0.04)
+                    ink.opacity(0.05)
+                }
+            }
+            .overlay(alignment: .top) {
+                if isSelected {
+                    Rectangle().fill(ink).frame(height: 2)
                 }
             }
             .overlay(alignment: .trailing) {
@@ -353,8 +380,9 @@ private struct FolderTab: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(FocusablePlainButtonStyle())
         .onHover { isHovered = $0 }
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 

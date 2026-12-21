@@ -17,7 +17,7 @@ enum Surface {
     }
 
     static func tabRail(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(red: 0.071, green: 0.067, blue: 0.063) : Color(red: 0.867, green: 0.835, blue: 0.769)
+        scheme == .dark ? Color(red: 0.055, green: 0.051, blue: 0.047) : Color(red: 0.867, green: 0.835, blue: 0.769)
     }
 
     static func card(_ scheme: ColorScheme) -> Color {

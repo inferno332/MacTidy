@@ -70,7 +70,7 @@ struct LeftoverRow: View {
         let rule = Surface.edge(scheme)
 
         HStack(alignment: .top, spacing: 12) {
-            LedgerCheckbox(isChecked: $selection[contains: item.id])
+            LedgerCheckbox(isChecked: $selection[contains: item.id], label: item.summary)
                 .padding(.top, 2)
             VStack(alignment: .leading, spacing: 2) {
                 Text((item.path as NSString).abbreviatingWithTildeInPath)

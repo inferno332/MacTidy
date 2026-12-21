@@ -22,7 +22,7 @@ struct HistoryView: View {
                         LedgerSearchField(text: $query, prompt: String(localized: "Search by path"), width: 220)
                     }
                     if !history.emptied.isEmpty {
-                        Button("Remove Emptied", systemImage: "text.badge.minus", action: history.forgetEmptied)
+                        Button("Clear Unavailable", systemImage: "text.badge.minus", action: history.forgetEmptied)
                             .ledgerButton()
                             .help("Remove entries whose files are no longer in the Trash")
                     }
@@ -60,6 +60,18 @@ struct HistoryView: View {
                 }
                 .disabled(restoring != nil)
                 .overlay { if days.isEmpty { ContentUnavailableView.search(text: query) } }
+
+                HStack {
+                    Text("Items stay recoverable here until you empty the macOS Trash.")
+                    Spacer()
+                }
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 24)
+                .padding(.vertical, 10)
+                .overlay(alignment: .top) {
+                    Rectangle().fill(Color.primary.opacity(0.12)).frame(height: 1)
+                }
             }
         }
         .onAppear(perform: history.checkTrash)

@@ -3,7 +3,7 @@ import SwiftUI
 import RolyArt
 
 enum Page: String, CaseIterable, Identifiable {
-    case status, clean, apps, disk, history, processes, startup, updates, maintenance, tools
+    case status, clean, apps, disk, processes, updates, startup, maintenance, tools, history
     var id: Self { self }
 
     static let groups: [(title: String?, pages: [Page])] = [

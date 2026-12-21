@@ -82,34 +82,13 @@ struct OverviewHero: View {
 
                 HStack(spacing: 10) {
                     if let first = advice.first, let page = first.page, page != .status {
-                        Button { open(page) } label: {
-                            Text(String(localized: "Open \(page.title) →"))
-                                .font(.system(size: 12.5, weight: .bold))
-                                .foregroundStyle(paper)
-                                .padding(.horizontal, 15)
-                                .padding(.vertical, 8)
-                                .background(ink)
-                        }
-                        .buttonStyle(.plain)
-                        Button { open(.clean) } label: {
-                            Text("Find Clutter")
-                                .font(.system(size: 12.5, weight: .semibold))
-                                .foregroundStyle(ink)
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 8)
-                                .overlay { Rectangle().strokeBorder(strongRule, lineWidth: 1.3) }
-                        }
-                        .buttonStyle(.plain)
+                        Button(String(localized: "Open \(page.title) →")) { open(page) }
+                            .ledgerPrimaryButton()
+                        Button("Find Clutter") { open(.clean) }
+                            .ledgerButton(compact: false)
                     } else {
-                        Button { open(.clean) } label: {
-                            Text(String(localized: "Find Clutter →"))
-                                .font(.system(size: 12.5, weight: .bold))
-                                .foregroundStyle(paper)
-                                .padding(.horizontal, 15)
-                                .padding(.vertical, 8)
-                                .background(ink)
-                        }
-                        .buttonStyle(.plain)
+                        Button(String(localized: "Find Clutter →")) { open(.clean) }
+                            .ledgerPrimaryButton()
                     }
                 }
                 .padding(.top, 20)
@@ -123,12 +102,7 @@ struct OverviewHero: View {
                         Text(verbatim: uptimeText(uptime).uppercased())
                     }
                     if let battery = metrics?.battery {
-                        let health = status?.batteries?.first?.capacity
-                        if let health {
-                            Text(verbatim: "BAT \(battery.percent)% · \(health)%")
-                        } else {
-                            Text(verbatim: "BAT \(battery.percent)%")
-                        }
+                        Text(verbatim: "BAT \(battery.percent)%")
                     }
                 }
                 .font(.system(size: 10.5, weight: .medium, design: .monospaced))
@@ -183,7 +157,7 @@ struct OverviewHero: View {
         let percent = { (value: Double?) in value.map { "\(Int($0.rounded()))%" } ?? "–" }
         return [
             (String(localized: "CPU"), percent(metrics?.cpuPercent)),
-            (String(localized: "Memory"), metrics?.memory.map { bytes($0.used) } ?? "–"),
+            (String(localized: "Memory"), metrics?.memory.map { memoryBytes($0.used) } ?? "–"),
             (String(localized: "Disk"), metrics?.disk.map { String(localized: "\(bytes($0.free)) free") } ?? "–"),
         ]
     }

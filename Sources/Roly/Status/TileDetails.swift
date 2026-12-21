@@ -2,27 +2,42 @@
 import SwiftUI
 import RolyCore
 
-/// Makes a tile a button that opens more readings. It owns the open state, so
-/// new live values redraw the content and leave the popover alone.
+/// Makes a flat editorial ledger cell clickable to open detailed readings without lifting it
+/// out of the 1 pt ruled grid.
 struct TileButton<Label: View, Details: View>: View {
     let title: String
     @ViewBuilder let label: Label
     @ViewBuilder let details: Details
     @State private var isOpen = false
+    @State private var isHovered = false
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        Button { isOpen.toggle() } label: { label.contentShape(.rect(cornerRadius: 10)) }
-            .buttonStyle(.pressable)
-            .hoverLift(3)
-            .accessibilityHint("Shows details")
-            .popover(isPresented: $isOpen, arrowEdge: .bottom) {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(title).font(.headline)
-                    details
+        Button { isOpen.toggle() } label: {
+            label
+                .background(isHovered || isOpen ? Surface.ink(scheme).opacity(0.045) : Color.clear)
+                .overlay(alignment: .bottomTrailing) {
+                    if isHovered || isOpen {
+                        Image(systemName: "arrow.up.right")
+                            .font(.system(size: 8.5, weight: .bold))
+                            .foregroundStyle(Surface.muted(scheme))
+                            .padding(.trailing, 8)
+                            .padding(.bottom, 6)
+                    }
                 }
-                .padding(16)
-                .frame(width: 320, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(FocusablePlainButtonStyle())
+        .onHover { isHovered = $0 }
+        .accessibilityHint("Shows details")
+        .popover(isPresented: $isOpen, arrowEdge: .bottom) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(title).font(.headline)
+                details
             }
+            .padding(16)
+            .frame(width: 320, alignment: .leading)
+        }
     }
 }
 

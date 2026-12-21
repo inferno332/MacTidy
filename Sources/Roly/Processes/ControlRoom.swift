@@ -19,7 +19,7 @@ struct ControlRoom: View {
             SceneItem(
                 id: group.name,
                 title: group.name,
-                detail: "\(Int(group.cpu.rounded()))% · \(bytes(group.memory))",
+                detail: "\(Int(group.cpu.rounded()))% · \(shortMemory(group.memory))",
                 weight: min(max(group.cpu / 100.0, 0), 1),
                 selected: activeName.caseInsensitiveCompare(group.name) == .orderedSame ? 1 : 0,
                 extra: Double(group.memory) / Double(maxMem)

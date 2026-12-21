@@ -38,7 +38,7 @@ struct DiskStart: View {
                                 .foregroundStyle(muted)
                         }
 
-                        Text("See what is filling your disk")
+                        Text("See what is filling your disk.")
                             .font(.system(size: 32, weight: .heavy))
                             .tracking(-0.9)
                             .lineSpacing(-2)
@@ -56,7 +56,7 @@ struct DiskStart: View {
 
                         Spacer(minLength: 14)
 
-                        HStack(spacing: 6) {
+                        HStack(spacing: 8) {
                             Button { model.start(at: .homeDirectory) } label: {
                                 HStack(spacing: 5) {
                                     Text("Scan Home Folder")
@@ -64,19 +64,6 @@ struct DiskStart: View {
                                 }
                             }
                             .startAction()
-
-                            LedgerMenuButton(title: String(localized: "More Places"), compact: false) {
-                                Button("Whole Disk") { model.start(at: URL(filePath: "/")) }
-                                ForEach(volumes) { volume in
-                                    Button(volume.name) { model.start(at: volume.url) }
-                                }
-                                if !model.recent.paths.isEmpty {
-                                    Divider()
-                                    ForEach(model.recent.paths, id: \.self) { path in
-                                        Button((path as NSString).abbreviatingWithTildeInPath) { model.start(at: URL(filePath: path)) }
-                                    }
-                                }
-                            }
 
                             Button("Choose Folder…", action: model.chooseFolder)
                                 .ledgerButton(compact: false)

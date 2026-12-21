@@ -13,7 +13,7 @@ struct CleanScreenCard: View {
         ToolCard(title: String(localized: "Clean Screen"), note: String(localized: "Blacks out the screen and locks the keys so you can wipe them. Hold Esc to exit."),
                  symbol: "display", color: .softBlue) {
             Button("Start") { CleanScreen.shared.start() }
-                .ledgerPrimaryButton(compact: true)
+                .ledgerButton()
         } content: {
             HStack(spacing: 10) {
                 Text("Ends after")
@@ -30,7 +30,7 @@ struct CleanScreenCard: View {
             HStack {
                 Text(isAllowed
                      ? "Brightness, volume and function keys are locked too."
-                     : "Brightness, volume and function keys stay active while the screen is black.")
+                     : "Allow Accessibility to also lock brightness, volume and function keys.")
                     .font(.system(size: 11.5))
                     .foregroundStyle(muted)
                 Spacer()

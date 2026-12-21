@@ -134,7 +134,7 @@ struct LeftoversView: View {
                             .font(.system(size: 20, weight: .heavy))
                             .tracking(-0.4)
                             .foregroundStyle(ink)
-                        Text("Click a suitcase above or an app on the left to review its data. Hold ⌘ to choose several apps.")
+                        Text("Click a suitcase, an app below, or any row on the left to review its data. Hold ⌘ to choose several apps.")
                             .font(.system(size: 12))
                             .foregroundStyle(muted)
                             .fixedSize(horizontal: false, vertical: true)

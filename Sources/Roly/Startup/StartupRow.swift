@@ -9,6 +9,7 @@ struct StartupRow: View {
     let isNew: Bool
     var runtime: StartupRuntime?
     var indented: Bool = false
+    var reserveChevron: Bool = false
     var remove: (() -> Void)?
     let toggle: () -> Void
     @State private var showsDetails = false
@@ -23,6 +24,9 @@ struct StartupRow: View {
         let warnFg = Surface.warnText(scheme)
 
         HStack(spacing: 12) {
+            if reserveChevron && !indented {
+                Color.clear.frame(width: 12, height: 1)
+            }
             AppIcon(url: item.appURL, fallback: "gearshape.2", size: 24)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 7) {

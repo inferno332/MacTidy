@@ -247,7 +247,9 @@ final class CleanModel {
         skipped = nil
         isMoving = true
         defer { isMoving = false }
-        let title = String(localized: "Clean up \(chosen.count) items")
+        let title = chosen.count == 1
+            ? String(localized: "Clean up \(chosen[0].title)")
+            : String(localized: "Clean up \(chosen.count) groups")
         let outcome = await OperationGate.shared.run(title) {
             await history.remove(chosen.flatMap(\.requests).map(\.removal), title: title) {
                 // An app may have opened after the files were selected.

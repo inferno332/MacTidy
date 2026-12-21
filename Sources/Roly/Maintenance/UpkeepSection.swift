@@ -20,10 +20,18 @@ struct UpkeepSection: View {
             LedgerSectionHeader(title: String(localized: "Checks"), horizontalPadding: 24)
                 .padding(.top, 8)
             row("magnifyingglass", title: "Spotlight", note: spotlightNote) {
-                if spotlight == false { copyButton("sudo mdutil -i on /") }
+                if spotlight == false {
+                    CopyCommandButton(command: "sudo mdutil -i on /")
+                } else if spotlight == true {
+                    statusStamp(String(localized: "On"))
+                }
             }
             row("touchid", title: "Touch ID for administrator passwords", note: touchIDNote) {
-                if !touchID { copyButton("mo touchid enable") }
+                if !touchID {
+                    CopyCommandButton(command: "mo touchid enable")
+                } else {
+                    statusStamp(String(localized: "On"))
+                }
             }
             row("arrow.down.circle", title: "Download history", note: downloadNote, error: clearError) {
                 if isClearing { ProgressView().controlSize(.small) }
@@ -94,6 +102,7 @@ struct UpkeepSection: View {
                     .font(.system(size: 12))
                     .foregroundStyle(muted)
                     .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 620, alignment: .leading)
                 if let error { ErrorBanner(message: error) }
             }
             Spacer(minLength: 12)
@@ -104,9 +113,15 @@ struct UpkeepSection: View {
         .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
     }
 
-    private func copyButton(_ command: String) -> some View {
-        Button("Copy Command", systemImage: "doc.on.doc") { Clipboard.copy(command) }.ledgerButton()
-            .help(command)
+    private func statusStamp(_ text: String) -> some View {
+        let ok = Surface.ok(scheme)
+        return Text(text.uppercased())
+            .font(.system(size: 9.5, weight: .heavy, design: .monospaced))
+            .tracking(0.5)
+            .foregroundStyle(ok)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .overlay { Rectangle().strokeBorder(ok, lineWidth: 1) }
     }
 
     private func refresh() async {

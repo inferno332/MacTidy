@@ -13,7 +13,7 @@ struct RolyApp: App {
     var body: some Scene {
         Window("Roly", id: "main") {
             RootView()
-                .frame(minWidth: 1080, minHeight: 700)
+                .frame(minWidth: 860, minHeight: 680)
                 .environment(delegate.tools)
                 .environment(delegate.history)
                 .environment(delegate.live)

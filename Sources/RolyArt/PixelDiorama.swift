@@ -433,12 +433,13 @@ private struct TornPaperCurtain: View {
     var body: some View {
         Canvas { ctx, size in
             let H = size.height
-            let step: CGFloat = 6
+            let step: CGFloat = 5
             var pts: [CGPoint] = []
             var y: CGFloat = 0
             var i = 0
             while y <= H + step {
-                let jitter = (sin(Double(i) * 1.13) * 5.0 + cos(Double(i) * 2.37) * 3.0).rounded()
+                let d = Double(i)
+                let jitter = (sin(d * 0.52) * 5.0 + cos(d * 1.19) * 3.0 + sin(d * 2.41) * 1.8).rounded()
                 let x = (width + CGFloat(jitter) - 4).rounded()
                 pts.append(CGPoint(x: x, y: y))
                 y += step

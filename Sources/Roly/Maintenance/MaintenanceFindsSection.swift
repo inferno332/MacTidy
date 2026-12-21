@@ -96,7 +96,7 @@ struct MaintenanceFindsSection: View {
             if isExpanded.wrappedValue {
                 ForEach(finds) { find in
                     HStack(spacing: 12) {
-                        LedgerCheckbox(isChecked: $model.chosenFiles[contains: find.id])
+                        LedgerCheckbox(isChecked: $model.chosenFiles[contains: find.id], label: find.name)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(find.name)
                                 .font(.system(size: 12.5, weight: .medium))
@@ -135,31 +135,34 @@ struct MaintenanceFindsSection: View {
 
         if let images = model.images, !images.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
-                Button { showImages.toggle() } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(muted)
-                            .rotationEffect(.degrees(showImages ? 90 : 0))
-                        Text("Disk images nobody is using (\(images.count))")
-                            .font(.system(size: 12.5, weight: .semibold))
-                            .foregroundStyle(ink)
-                        Spacer()
-                        Button("Eject Selected…", systemImage: "eject") { isEjecting = true }
-                            .ledgerButton()
-                            .disabled(model.chosenImages.isEmpty || model.isWorking)
+                HStack(spacing: 8) {
+                    Button { showImages.toggle() } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 10, weight: .bold))
+                                .foregroundStyle(muted)
+                                .rotationEffect(.degrees(showImages ? 90 : 0))
+                            Text("Disk images nobody is using (\(images.count))")
+                                .font(.system(size: 12.5, weight: .semibold))
+                                .foregroundStyle(ink)
+                            Spacer()
+                        }
+                        .contentShape(Rectangle())
                     }
-                    .padding(.horizontal, 24)
-                    .padding(.vertical, 10)
-                    .contentShape(Rectangle())
+                    .buttonStyle(.plain)
+
+                    Button("Eject Selected…", systemImage: "eject") { isEjecting = true }
+                        .ledgerButton()
+                        .disabled(model.chosenImages.isEmpty || model.isWorking)
                 }
-                .buttonStyle(.plain)
+                .padding(.horizontal, 24)
+                .padding(.vertical, 10)
                 .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
 
                 if showImages {
                     ForEach(images) { image in
                         HStack(spacing: 12) {
-                            LedgerCheckbox(isChecked: $model.chosenImages[contains: image.id])
+                            LedgerCheckbox(isChecked: $model.chosenImages[contains: image.id], label: image.name)
                             Text(image.name)
                                 .font(.system(size: 12.5, weight: .medium))
                                 .foregroundStyle(ink)

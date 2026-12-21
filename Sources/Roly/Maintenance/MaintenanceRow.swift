@@ -28,6 +28,7 @@ struct MaintenanceRow: View {
                     .font(.system(size: 12))
                     .foregroundStyle(muted)
                     .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 620, alignment: .leading)
                 if let lastRun {
                     Text("Last run \(lastRun.formatted(.relative(presentation: .named)))")
                         .font(.system(size: 10.5, design: .monospaced))
@@ -59,11 +60,10 @@ struct MaintenanceRow: View {
                 }
             }
             if let command = task.adminCommand {
-                Button("Copy Command", systemImage: "doc.on.doc") {
-                    Clipboard.copy(command)
-                }
-                .ledgerButton()
-                .help("Copy the command that restarts the resolver. Run it in Terminal.")
+                CopyCommandButton(
+                    command: command,
+                    helpText: String(localized: "Copy the command that restarts the resolver. Run it in Terminal.")
+                )
             }
             Button("Run") { if task.needsConfirmation { isAsking = true } else { run() } }
                 .ledgerButton()

@@ -45,8 +45,8 @@ struct AppUsageRow: View, Equatable {
                 Spacer(minLength: 0)
                 // Close to its number, so it does not read as memory.
                 FillBar(value: group.cpu / 100, color: isBusy ? .orange : .softBlue, height: 4).frame(width: 48)
-                Text(group.cpu.formatted(.number.precision(.fractionLength(1))))
-                    .fontWeight(isBusy ? .semibold : .regular).frame(width: 44, alignment: .trailing)
+                Text(verbatim: "\(group.cpu.formatted(.number.precision(.fractionLength(1))))%")
+                    .fontWeight(isBusy ? .semibold : .regular).frame(width: 52, alignment: .trailing)
             }
             .frame(width: Self.cpuWidth)
             Text(verbatim: group.power.map { "\($0.formatted(.number.precision(.fractionLength(2)))) W" } ?? "–")
