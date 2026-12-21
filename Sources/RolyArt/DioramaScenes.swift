@@ -429,6 +429,20 @@ public struct InteractiveStationScene: View {
                     staticSnapshot(dark: dark, W: W, H: H, g: g, s: s, waiting: waiting, waitingCenters: waitingCenters, leaving: leaving, leavingCenters: leavingCenters, halX: halX)
                 }
 
+                // Subtle editorial affordance tag when platform is empty so Hal & the departure stage are immediately clear
+                if liveStage && leaving.isEmpty && !isMoving && !waiting.isEmpty {
+                    Text(verbatim: "CLICK A SUITCASE TO STAGE")
+                        .font(.system(size: 9, weight: .bold, design: .monospaced))
+                        .tracking(0.6)
+                        .foregroundStyle(DioramaPalette.tagText(dark, highlighted: false).opacity(0.86))
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(DioramaPalette.tagFill(dark, highlighted: false))
+                        .overlay { Rectangle().strokeBorder(DioramaPalette.tagBorder(dark, highlighted: false), lineWidth: 1) }
+                        .position(x: DioramaLayout.clampedTagX((platformLeft + platformRight) * 0.5, tagWidth: 150, in: W, margin: 12), y: min(H - 14, g.platformY + 18))
+                        .allowsHitTesting(false)
+                }
+
                 // Crisp Retina floor & platform nameplates
                 ForEach(Array(zip(waiting, waitingCenters).enumerated()), id: \.element.0.id) { _, pair in
                     DioramaNameplate(

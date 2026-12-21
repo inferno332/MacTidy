@@ -157,7 +157,7 @@ struct LedgerPageStripTitle: View {
 struct LedgerSearchField: View {
     @Binding var text: String
     let prompt: String
-    var width: CGFloat = 216
+    var width: CGFloat? = 216
     @FocusState private var isFocused: Bool
     @Environment(\.colorScheme) private var scheme
 
@@ -190,6 +190,7 @@ struct LedgerSearchField: View {
             }
         }
         .padding(.horizontal, 8)
+        .frame(maxWidth: width == nil ? .infinity : nil)
         .frame(width: width, height: 26)
         .background(Surface.card(scheme))
         .overlay { Rectangle().strokeBorder(border, lineWidth: 1) }

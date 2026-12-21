@@ -18,10 +18,17 @@ struct BatchUninstallView: View {
                 Departures(model: model)
 
                 VStack(alignment: .leading, spacing: 5) {
-                    Text("\(model.selectedIDs.count) apps selected")
-                        .font(.system(size: 20, weight: .heavy))
-                        .tracking(-0.4)
-                        .foregroundStyle(ink)
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("\(model.selectedIDs.count) apps selected")
+                            .font(.system(size: 20, weight: .heavy))
+                            .tracking(-0.4)
+                            .foregroundStyle(ink)
+                        Spacer()
+                        Button("Clear selection", systemImage: "xmark") {
+                            model.selectedIDs.removeAll()
+                        }
+                        .ledgerGhostButton(compact: true)
+                    }
                     Text("Only data named after each app is included. To choose other data, select one app at a time.")
                         .font(.system(size: 12.5))
                         .foregroundStyle(muted)
