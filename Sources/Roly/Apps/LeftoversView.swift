@@ -29,11 +29,18 @@ struct LeftoversView: View {
                 HStack(spacing: 14) {
                     AppIcon(url: app.url, fallback: "app", size: 46)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(app.displayName)
-                            .font(.system(size: 18, weight: .heavy))
-                            .tracking(-0.3)
-                            .foregroundStyle(ink)
-                            .lineLimit(1)
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Text(app.displayName)
+                                .font(.system(size: 18, weight: .heavy))
+                                .tracking(-0.3)
+                                .foregroundStyle(ink)
+                                .lineLimit(1)
+                            if !app.version.isEmpty {
+                                Text(verbatim: "v\(app.version)")
+                                    .font(.system(size: 11, weight: .medium, design: .monospaced))
+                                    .foregroundStyle(muted)
+                            }
+                        }
                         Text(app.url.path)
                             .font(.system(size: 11.5, design: .monospaced))
                             .foregroundStyle(muted)
@@ -46,6 +53,12 @@ struct LeftoversView: View {
                         .font(.system(size: 16, weight: .bold, design: .monospaced))
                         .monospacedDigit()
                         .foregroundStyle(ink)
+                    Button("Clear selection", systemImage: "xmark") {
+                        model.selectedIDs.removeAll()
+                    }
+                    .labelStyle(.iconOnly)
+                    .ledgerGhostButton(compact: true)
+                    .help("Return to app overview")
                 }
                 .padding(.horizontal, 24)
                 .padding(.vertical, 18)
@@ -120,8 +133,17 @@ struct LeftoversView: View {
         let muted = Surface.muted(scheme)
         let rule = Surface.edge(scheme)
         let strongRule = Surface.strongEdge(scheme)
-        let largest = largestApps
-        let topBytes = max(largest.first.flatMap { model.size(of: $0) } ?? 1, 1)
+        let sizedDesc = model.apps.filter { model.size(of: $0) != nil }
+            .sorted { (model.size(of: $0) ?? 0) > (model.size(of: $1) ?? 0) }
+        let stationIDs = Set(sizedDesc.prefix(5).map(\.id))
+        let unused = Array(
+            sizedDesc.filter { $0.usage(isRunning: model.isRunning($0)) == .unused }.prefix(6)
+        )
+        let unusedIDs = Set(unused.map(\.id))
+        let otherLarge = Array(
+            sizedDesc.filter { !stationIDs.contains($0.id) && !unusedIDs.contains($0.id) }.prefix(8)
+        )
+        let topBytes = max(sizedDesc.first.flatMap { model.size(of: $0) } ?? 1, 1)
 
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
@@ -134,7 +156,7 @@ struct LeftoversView: View {
                             .font(.system(size: 20, weight: .heavy))
                             .tracking(-0.4)
                             .foregroundStyle(ink)
-                        Text("Click a suitcase, an app below, or any row on the left to review its data. Hold ⌘ to choose several apps.")
+                        Text("Click a suitcase above, a suggestion below, or any row on the left to review its data. Hold ⌘ to select several.")
                             .font(.system(size: 12))
                             .foregroundStyle(muted)
                             .fixedSize(horizontal: false, vertical: true)
@@ -147,30 +169,50 @@ struct LeftoversView: View {
                     Rectangle().fill(strongRule).frame(height: 1.5)
                 }
 
-                // Full-bleed Largest Apps quick-pick list
-                if !largest.isEmpty {
-                    HStack {
-                        Text("LARGEST APPS")
-                            .font(.system(size: 10.5, weight: .heavy, design: .monospaced))
-                            .tracking(0.8)
-                            .foregroundStyle(ink)
-                        Spacer()
-                        Text("\(largest.count)")
-                            .font(.system(size: 10.5, weight: .medium, design: .monospaced))
-                            .foregroundStyle(muted)
-                    }
-                    .padding(.horizontal, 24)
-                    .padding(.vertical, 10)
-                    .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
-
-                    ForEach(largest) { app in
+                // 1. High-value cleanup candidates: apps unused for 6+ months
+                if !unused.isEmpty {
+                    quickSectionHeader(
+                        title: String(localized: "Not used in 6 months"),
+                        count: unused.count,
+                        ink: ink,
+                        muted: muted,
+                        rule: rule
+                    )
+                    ForEach(unused) { app in
                         let appSize = model.size(of: app) ?? 0
-                        LargestAppQuickRow(
+                        QuickPickAppRow(
                             app: app,
+                            subtitle: quickSubtitle(for: app),
+                            isRunning: model.isRunning(app),
+                            isUnused: true,
                             size: model.size(of: app),
                             fraction: Double(appSize) / Double(topBytes)
-                        ) {
-                            model.selectedIDs = [app.id]
+                        ) { commandPressed in
+                            selectQuickPick(app.id, commandPressed: commandPressed)
+                        }
+                    }
+                }
+
+                // 2. Other large apps not already standing as suitcases on the station floor
+                if !otherLarge.isEmpty {
+                    quickSectionHeader(
+                        title: String(localized: "More large apps"),
+                        count: otherLarge.count,
+                        ink: ink,
+                        muted: muted,
+                        rule: rule
+                    )
+                    ForEach(otherLarge) { app in
+                        let appSize = model.size(of: app) ?? 0
+                        QuickPickAppRow(
+                            app: app,
+                            subtitle: quickSubtitle(for: app),
+                            isRunning: model.isRunning(app),
+                            isUnused: false,
+                            size: model.size(of: app),
+                            fraction: Double(appSize) / Double(topBytes)
+                        ) { commandPressed in
+                            selectQuickPick(app.id, commandPressed: commandPressed)
                         }
                     }
                 }
@@ -178,18 +220,60 @@ struct LeftoversView: View {
         }
     }
 
-    private var largestApps: [InstalledApp] {
-        let sized = model.apps.filter { model.size(of: $0) != nil }
-        let source = sized.isEmpty ? model.apps : sized
-        return Array(source.sorted { (model.size(of: $0) ?? 0) > (model.size(of: $1) ?? 0) }.prefix(8))
+    private func quickSectionHeader(title: String, count: Int, ink: Color, muted: Color, rule: Color) -> some View {
+        HStack {
+            Text(title.uppercased())
+                .font(.system(size: 10.5, weight: .heavy, design: .monospaced))
+                .tracking(0.8)
+                .foregroundStyle(ink)
+            Spacer()
+            Text("\(count)")
+                .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+                .foregroundStyle(muted)
+        }
+        .padding(.horizontal, 24)
+        .padding(.vertical, 10)
+        .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+    }
+
+    private func selectQuickPick(_ id: InstalledApp.ID, commandPressed: Bool) {
+        if commandPressed {
+            if model.selectedIDs.contains(id) { model.selectedIDs.remove(id) }
+            else { model.selectedIDs.insert(id) }
+        } else {
+            model.selectedIDs = [id]
+        }
+    }
+
+    private func quickSubtitle(for app: InstalledApp) -> String {
+        var parts: [String] = []
+        if model.isRunning(app) {
+            parts.append(String(localized: "Open now"))
+        } else {
+            switch app.lastSeen {
+            case .opened(let date):
+                parts.append(String(localized: "Opened \(date.formatted(.relative(presentation: .named)))"))
+            case .activity(let date):
+                parts.append(String(localized: "Last activity \(date.formatted(.relative(presentation: .named)))"))
+            case .unknown:
+                parts.append(String(localized: "Last use unknown"))
+            }
+        }
+        if app.isHomebrew { parts.append(String(localized: "Homebrew")) }
+        else if app.isAppStore { parts.append(String(localized: "App Store")) }
+        else if app.isExternal { parts.append(String(localized: "Other disk")) }
+        return parts.joined(separator: " · ")
     }
 }
 
-private struct LargestAppQuickRow: View {
+private struct QuickPickAppRow: View {
     let app: InstalledApp
+    let subtitle: String
+    let isRunning: Bool
+    let isUnused: Bool
     let size: Int64?
     let fraction: Double
-    let action: () -> Void
+    let action: (_ commandPressed: Bool) -> Void
     @State private var isHovered = false
     @Environment(\.colorScheme) private var scheme
 
@@ -198,25 +282,38 @@ private struct LargestAppQuickRow: View {
         let muted = Surface.muted(scheme)
         let rule = Surface.edge(scheme)
 
-        Button(action: action) {
+        Button {
+            action(NSEvent.modifierFlags.contains(.command))
+        } label: {
             HStack(spacing: 12) {
                 AppIcon(url: app.url, fallback: "app", size: 22)
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(app.displayName)
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(ink)
                         .lineLimit(1)
-                    Text((app.url.path as NSString).abbreviatingWithTildeInPath)
-                        .font(.system(size: 10.5, design: .monospaced))
-                        .foregroundStyle(muted)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
+                    HStack(spacing: 5) {
+                        if isRunning {
+                            Rectangle()
+                                .fill(Surface.ok(scheme))
+                                .frame(width: 5, height: 5)
+                        } else if isUnused {
+                            Image(systemName: "clock.badge.exclamationmark")
+                                .font(.system(size: 9.5, weight: .semibold))
+                                .foregroundStyle(Surface.warn(scheme))
+                        }
+                        Text(subtitle)
+                            .font(.system(size: 11))
+                            .foregroundStyle(isUnused ? Surface.warn(scheme) : (isRunning ? Surface.ok(scheme) : muted))
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                    }
                 }
                 Spacer(minLength: 10)
                 ZStack(alignment: .leading) {
                     Rectangle().fill(rule)
                     Rectangle()
-                        .fill(ink)
+                        .fill(isUnused ? Surface.warn(scheme) : ink)
                         .frame(width: max(3, 84 * CGFloat(max(0, min(1, fraction)))))
                 }
                 .frame(width: 84, height: 6)
@@ -226,6 +323,10 @@ private struct LargestAppQuickRow: View {
                     .monospacedDigit()
                     .foregroundStyle(ink)
                     .frame(width: 72, alignment: .trailing)
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 9.5, weight: .bold))
+                    .foregroundStyle(isHovered ? ink : muted.opacity(0.65))
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 10)
@@ -233,7 +334,7 @@ private struct LargestAppQuickRow: View {
             .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(FocusablePlainButtonStyle())
         .onHover { isHovered = $0 }
     }
 }

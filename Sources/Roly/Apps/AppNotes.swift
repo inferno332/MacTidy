@@ -22,6 +22,7 @@ struct AppNotes: View {
                 Label(blocker.advice, systemImage: "lock.fill")
                 Spacer()
                 Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([app.url]) }
+                    .ledgerButton()
             }
         }
         if app.traits.contains(.systemExtension) {

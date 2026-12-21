@@ -1004,6 +1004,16 @@
         }
       }
     },
+    "%lld of %lld apps": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld / %2$lld ứng dụng"
+          }
+        }
+      }
+    },
     "%lld of %lld selected": {
       "localizations": {
         "vi": {
@@ -2507,6 +2517,16 @@
         }
       }
     },
+    "Clear selection": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bỏ chọn"
+          }
+        }
+      }
+    },
     "Clear the download history?": {
       "localizations": {
         "vi": {
@@ -2527,12 +2547,12 @@
         }
       }
     },
-    "Click a suitcase, an app below, or any row on the left to review its data. Hold ⌘ to choose several apps.": {
+    "Click a suitcase above, a suggestion below, or any row on the left to review its data. Hold ⌘ to select several.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nhấn vào một chiếc vali, một ứng dụng bên dưới hoặc một dòng ở bên trái để xem dữ liệu. Giữ ⌘ để chọn nhiều ứng dụng."
+            "value": "Nhấn vào một chiếc vali ở trên, một gợi ý bên dưới hoặc một dòng ở bên trái để xem dữ liệu. Giữ ⌘ để chọn nhiều ứng dụng."
           }
         }
       }
@@ -4558,16 +4578,6 @@
         }
       }
     },
-    "LARGEST APPS": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ỨNG DỤNG LỚN NHẤT"
-          }
-        }
-      }
-    },
     "Large Files": {
       "localizations": {
         "vi": {
@@ -4604,6 +4614,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dùng gần nhất"
+          }
+        }
+      }
+    },
+    "Last activity %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoạt động gần nhất %@"
           }
         }
       }
@@ -5164,6 +5184,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Thêm"
+          }
+        }
+      }
+    },
+    "More large apps": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ứng dụng lớn khác"
           }
         }
       }
@@ -5792,6 +5822,16 @@
         }
       }
     },
+    "Not used in 6 months": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa dùng trong 6 tháng"
+          }
+        }
+      }
+    },
     "Not yet": {
       "localizations": {
         "vi": {
@@ -6290,12 +6330,32 @@
         }
       }
     },
+    "Open now": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang mở"
+          }
+        }
+      }
+    },
     "Open this folder": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Mở thư mục này"
+          }
+        }
+      }
+    },
+    "Opened %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở lần cuối %@"
           }
         }
       }
@@ -7240,6 +7300,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Thử lại"
+          }
+        }
+      }
+    },
+    "Return to app overview": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quay lại tổng quan ứng dụng"
           }
         }
       }
@@ -10351,16 +10421,6 @@
         }
       }
     },
-    "last activity %@": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "hoạt động gần nhất %@"
-          }
-        }
-      }
-    },
     "macOS could not set %@ (error %d).": {
       "localizations": {
         "vi": {
@@ -10561,16 +10621,6 @@
         }
       }
     },
-    "opened %@": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "đã mở %@"
-          }
-        }
-      }
-    },
     "starts a program inside the app": {
       "localizations": {
         "vi": {
@@ -10631,16 +10681,6 @@
         }
       }
     },
-    "· ": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "· "
-          }
-        }
-      }
-    },
     "· %@": {
       "localizations": {
         "vi": {
@@ -10657,26 +10697,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "· %@ dữ liệu"
-          }
-        }
-      }
-    },
-    "· last use unknown": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "· chưa rõ lần dùng gần nhất"
-          }
-        }
-      }
-    },
-    "· open now": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "· đang mở"
           }
         }
       }

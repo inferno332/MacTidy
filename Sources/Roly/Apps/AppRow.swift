@@ -9,22 +9,36 @@ struct AppRow: View {
     let dataSize: Int64?
     let isRunning: Bool
     let clearData: () -> Void
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
+        let ink = Surface.ink(scheme)
+        let muted = Surface.muted(scheme)
+        let isHeavy = (size ?? 0) >= 500_000_000
+
         HStack(spacing: 12) {
             AppIcon(url: app.url, fallback: "app")
-            VStack(alignment: .leading) {
-                Text(app.displayName).lineLimit(1)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(app.displayName)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(ink)
+                    .lineLimit(1)
                 HStack(spacing: 4) {
-                    Text(app.version)
                     lastSeen
                     if let source { Text("· \(source)") }
                     if let dataSize, dataSize > 0 { Text("· \(bytes(dataSize)) data") }
                 }
-                .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                .font(.system(size: 11))
+                .foregroundStyle(muted)
+                .lineLimit(1)
             }
-            Spacer()
-            if let size { Text(bytes(size)).monospacedDigit().foregroundStyle(.secondary) }
+            Spacer(minLength: 8)
+            if let size {
+                Text(bytes(size))
+                    .font(.system(size: 11.5, weight: isHeavy ? .bold : .medium, design: .monospaced))
+                    .monospacedDigit()
+                    .foregroundStyle(isHeavy ? ink : muted)
+            }
         }
         .padding(.vertical, 4)
         .contextMenu {
@@ -47,23 +61,33 @@ struct AppRow: View {
 
     @ViewBuilder private var lastSeen: some View {
         if isRunning {
-            Text("· open now")
+            HStack(spacing: 5) {
+                Rectangle()
+                    .fill(Surface.ok(scheme))
+                    .frame(width: 5, height: 5)
+                Text("Open now")
+                    .foregroundStyle(Surface.ok(scheme))
+            }
         } else {
             switch app.lastSeen {
-            case .opened(let date): old { Text("opened \(date, format: .relative(presentation: .named))") }
-            case .activity(let date): old { Text("last activity \(date, format: .relative(presentation: .named))") }
-            case .unknown: Text("· last use unknown")
+            case .opened(let date): old { Text("Opened \(date, format: .relative(presentation: .named))") }
+            case .activity(let date): old { Text("Last activity \(date, format: .relative(presentation: .named))") }
+            case .unknown: Text("Last use unknown")
             }
         }
     }
 
-    /// Past six months the text turns orange and gains a symbol, so colour is not the only sign.
+    /// Past six months the text turns terracotta and gains a symbol, so colour is not the only sign.
     @ViewBuilder private func old(@ViewBuilder _ text: () -> some View) -> some View {
         if app.usage(isRunning: false) == .unused {
-            Label { text() } icon: { Image(systemName: "clock.badge.exclamationmark") }
-                .foregroundStyle(.orange)
+            HStack(spacing: 4) {
+                Image(systemName: "clock.badge.exclamationmark")
+                    .font(.system(size: 10, weight: .semibold))
+                text()
+            }
+            .foregroundStyle(Surface.warn(scheme))
         } else {
-            HStack(spacing: 0) { Text("· "); text() }
+            text()
         }
     }
 }

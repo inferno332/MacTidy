@@ -8,8 +8,8 @@ struct AppsView: View {
     @Environment(\.colorScheme) private var scheme
     @Bindable var model: AppsModel
     @State private var search = ""
-    @AppStorage("appsOrder") private var order = AppOrder.name
-    @AppStorage("appsAscending") private var ascending = true
+    @AppStorage("appsOrder") private var order = AppOrder.size
+    @AppStorage("appsAscending") private var ascending = false
     @State private var filter = AppFilter.all
     @State private var showsTools = false
 
@@ -21,29 +21,40 @@ struct AppsView: View {
             if let command = HomebrewRecord.uninstallCommand(model.staleCasks) { HomebrewNotice(command: command).padding([.horizontal, .top], 20) }
             if let message = model.message { ErrorBanner(message: message).padding([.horizontal, .top], 20) }
             HSplitView {
-                List(selection: $model.selectedIDs) {
-                    rows(filter == .unused ? apps.filter { usage($0) == .unused } : apps)
-                    if !unknown.isEmpty {
-                        Section("Last use unknown") { rows(unknown) }
+                VStack(spacing: 0) {
+                    leftColumnControls
+                    ScrollViewReader { proxy in
+                        List(selection: $model.selectedIDs) {
+                            rows(filter == .unused ? apps.filter { usage($0) == .unused } : apps)
+                            if !unknown.isEmpty {
+                                Section("Last use unknown") { rows(unknown) }
+                            }
+                        }
+                        .listStyle(.plain)
+                        .scrollContentBackground(.hidden)
+                        .disabled(model.isMoving)
+                        .onChange(of: model.selectedIDs) { _, ids in
+                            guard ids.count == 1, let id = ids.first else { return }
+                            withAnimation(.easeOut(duration: 0.2)) {
+                                proxy.scrollTo(id, anchor: .center)
+                            }
+                        }
                     }
-                }
-                .listStyle(.plain)
-                .scrollContentBackground(.hidden)
-                .disabled(model.isMoving)
-                .frame(minWidth: 300, idealWidth: 340, maxWidth: 420)
-                .overlay {
-                    if model.isLoading && model.apps.isEmpty {
-                        ProgressView()
-                    } else if apps.isEmpty && !search.isEmpty {
-                        ContentUnavailableView.search(text: search)
-                    } else if apps.isEmpty && filter != .all && !model.apps.isEmpty {
-                        ContentUnavailableView {
-                            Label("No apps in “\(filter.title)”", systemImage: "line.3.horizontal.decrease.circle")
-                        } actions: {
-                            Button("Show All") { filter = .all }.ledgerButton()
+                    .overlay {
+                        if model.isLoading && model.apps.isEmpty {
+                            ProgressView()
+                        } else if apps.isEmpty && !search.isEmpty {
+                            ContentUnavailableView.search(text: search)
+                        } else if apps.isEmpty && filter != .all && !model.apps.isEmpty {
+                            ContentUnavailableView {
+                                Label("No apps in “\(filter.title)”", systemImage: "line.3.horizontal.decrease.circle")
+                            } actions: {
+                                Button("Show All") { filter = .all }.ledgerButton()
+                            }
                         }
                     }
                 }
+                .frame(minWidth: 320, idealWidth: 356, maxWidth: 440)
                 // An overlay has no size of its own, so a new selection cannot move the divider.
                 Color.clear
                     .frame(minWidth: 320, maxWidth: .infinity, maxHeight: .infinity)
@@ -80,22 +91,44 @@ struct AppsView: View {
     private func topStrip(count: Int) -> some View {
         LedgerPageStrip(icon: .box, title: String(localized: "Uninstall Apps"), subtitle: subtitle(count: count)) {
             HStack(spacing: 8) {
-                LedgerSearchField(text: $search, prompt: String(localized: "Search apps"), width: 184)
+                Button("Command Line Tools", systemImage: "terminal") { showsTools = true }
+                    .ledgerGhostButton(compact: true)
+                    .help("Show the tools installed with Homebrew")
 
+                LedgerRefreshButton(
+                    title: String(localized: "Refresh"),
+                    isEnabled: !model.isLoading && !model.isMoving
+                ) { Task { await model.load(refresh: true) } }
+            }
+        }
+    }
+
+    /// Scoped directly above the left app list so search, filter and sort sit over the rows they control.
+    private var leftColumnControls: some View {
+        let rule = Surface.edge(scheme)
+
+        return VStack(spacing: 8) {
+            LedgerSearchField(text: $search, prompt: String(localized: "Search apps"), width: nil)
+
+            HStack(spacing: 6) {
                 LedgerMenuButton(title: filter.title, systemImage: "line.3.horizontal.decrease") {
                     ForEach(AppFilter.allCases) { item in
+                        let matchingCount = filterCount(for: item)
                         Button {
                             filter = item
                         } label: {
+                            let labelText = "\(item.title) (\(matchingCount))"
                             if item == filter {
-                                Label(item.title, systemImage: "checkmark")
+                                Label(labelText, systemImage: "checkmark")
                             } else {
-                                Text(item.title)
+                                Text(labelText)
                             }
                         }
                     }
                 }
                 .help("Show only some of the apps")
+
+                Spacer(minLength: 4)
 
                 HStack(spacing: -1) {
                     LedgerMenuButton(title: order.title) {
@@ -124,17 +157,16 @@ struct AppsView: View {
                     .help("Reverse the order of the app list")
                     .accessibilityLabel(ascending ? String(localized: "Ascending") : String(localized: "Descending"))
                 }
-
-                Button("Command Line Tools", systemImage: "terminal") { showsTools = true }
-                    .ledgerButton()
-                    .help("Show the tools installed with Homebrew")
-
-                LedgerRefreshButton(
-                    title: String(localized: "Refresh"),
-                    isEnabled: !model.isLoading && !model.isMoving
-                ) { Task { await model.load(refresh: true) } }
             }
         }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(Surface.page(scheme))
+        .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+    }
+
+    private func filterCount(for item: AppFilter) -> Int {
+        model.apps.count { item.matches($0, isRunning: model.isRunning($0)) }
     }
 
     private func rows(_ apps: [InstalledApp]) -> some View {
@@ -142,12 +174,17 @@ struct AppsView: View {
             AppRow(app: app, size: model.size(of: app), dataSize: model.dataSize(of: app), isRunning: model.isRunning(app)) {
                 model.selectDataOnly(app)
             }
+            .id(app.id)
             .listRowBackground(Color.clear)
         }
     }
 
     private func subtitle(count: Int) -> String {
         guard !model.apps.isEmpty else { return String(localized: "Searching…") }
+        let isFiltered = count != model.apps.count
+        if isFiltered {
+            return String(localized: "\(count) of \(model.apps.count) apps")
+        }
         guard let total = model.totalSize else { return String(localized: "\(count) apps") }
         return String(localized: "\(count) apps, \(bytes(total))")
     }
