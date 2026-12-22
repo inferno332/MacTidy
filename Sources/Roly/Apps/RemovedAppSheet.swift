@@ -48,7 +48,7 @@ struct RemovedAppSheet: View {
                          question: String(localized: "Remove the data of \(removed.app.displayName)?")) { await model.trash(removed) }
             }
         }
-        .background(Surface.page(scheme))
+        .cottonSheetBackground()
         .frame(width: 620)
         .interactiveDismissDisabled(model.isMoving)
     }

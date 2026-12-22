@@ -49,6 +49,6 @@ struct AwakeMenu: View {
             }
         }
         .padding(16)
-        .background(Surface.page(scheme))
+        .cottonSheetBackground()
     }
 }

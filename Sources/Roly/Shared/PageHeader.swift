@@ -46,8 +46,9 @@ struct PageStart<Actions: View>: View {
             HStack(alignment: .center, spacing: 32) {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 8) {
-                        PixelBadgeView(icon: page.artObject)
-                            .frame(width: 16, height: 16)
+                        RoundedRectangle(cornerRadius: 2, style: .continuous)
+                            .fill(page.accent(scheme))
+                            .frame(width: 7, height: 7)
                         Text(page.title.uppercased())
                             .font(.system(size: 10.5, weight: .bold, design: .monospaced))
                             .tracking(0.8)
@@ -72,10 +73,6 @@ struct PageStart<Actions: View>: View {
                         .padding(.top, 20)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-
-                RolyView(page.startPose, animates: true)
-                    .frame(width: 148, height: 112)
-                    .padding(.trailing, 12)
             }
             .padding(.horizontal, 28)
             .padding(.vertical, 32)
@@ -134,18 +131,17 @@ extension View {
 struct PageProgress: View {
     let message: String
     var cancel: (() -> Void)?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         VStack(spacing: 14) {
-            RolyView(.working).frame(width: 176, height: 128)
-            HStack(spacing: 8) {
-                if reduceMotion { ProgressView().controlSize(.small) }
-                Text(message)
-                    .font(.system(size: 13))
-                    .foregroundStyle(Surface.muted(scheme))
-            }
+            ProgressView()
+                .controlSize(.regular)
+            Text(message)
+                .font(.system(size: 13))
+                .foregroundStyle(Surface.muted(scheme))
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 24)
             if let cancel { Button("Stop", action: cancel).ledgerButton().keyboardShortcut(.cancelAction) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

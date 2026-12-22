@@ -17,7 +17,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/overview-dark.jpg">
-    <img src="docs/screenshots/overview.jpg" width="860" alt="The Overview page with live CPU, GPU, memory, disk, and fan readings beside Roly's interactive office scene">
+    <img src="docs/screenshots/overview.jpg" width="860" alt="The Overview page on a torn cold-press cotton sheet with live CPU, GPU, memory, disk, and fan readings beside Roly's studio scene">
   </picture>
 </p>
 
@@ -26,13 +26,13 @@
     <td>
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/clean-up-dark.jpg">
-        <img src="docs/screenshots/clean-up.jpg" alt="The Clean Up page with Roly's workshop scene before a scan">
+        <img src="docs/screenshots/clean-up.jpg" alt="The Clean Up page with interactive parcel tags on Roly's cutting mat">
       </picture>
     </td>
     <td>
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/uninstall-apps-dark.jpg">
-        <img src="docs/screenshots/uninstall-apps.jpg" alt="The Uninstall Apps page with the departure station scene and quick picks">
+        <img src="docs/screenshots/uninstall-apps.jpg" alt="The Uninstall Apps page with quick picks and byte-weighted parcel pins">
       </picture>
     </td>
   </tr>
@@ -44,13 +44,13 @@
     <td>
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/disk-usage-dark.jpg">
-        <img src="docs/screenshots/disk-usage.jpg" alt="The Disk Usage page with the warehouse scene and quick-scan locations">
+        <img src="docs/screenshots/disk-usage.jpg" alt="The Disk Usage page with the 7-layer sculpted torn-paper cenote well and quick-scan locations">
       </picture>
     </td>
     <td>
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/processes-dark.jpg">
-        <img src="docs/screenshots/processes.jpg" alt="The Processes page with the boiler control room scene and app usage list">
+        <img src="docs/screenshots/processes.jpg" alt="The Processes page expanded into a wide multi-column table with Roly peeking from the torn right margin">
       </picture>
     </td>
   </tr>
@@ -62,13 +62,13 @@
     <td>
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/updates-dark.jpg">
-        <img src="docs/screenshots/updates.jpg" alt="The Updates page with the postal dock scene and available app and CLI updates">
+        <img src="docs/screenshots/updates.jpg" alt="The Updates page with available app and CLI updates beside Roly's parcel table">
       </picture>
     </td>
     <td>
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/startup-items-dark.jpg">
-        <img src="docs/screenshots/startup-items.jpg" alt="The Startup Items page with the clockwork switchboard scene">
+        <img src="docs/screenshots/startup-items.jpg" alt="The Startup Items page beside Roly's walnut-and-brass instrument workbench">
       </picture>
     </td>
   </tr>
@@ -80,13 +80,13 @@
     <td>
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/maintenance-dark.jpg">
-        <img src="docs/screenshots/maintenance.jpg" alt="The Maintenance page with the workshop tune-up bench scene">
+        <img src="docs/screenshots/maintenance.jpg" alt="The Maintenance page with quick repairs beside Roly's instrument bench">
       </picture>
     </td>
     <td>
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/tools-dark.jpg">
-        <img src="docs/screenshots/tools.jpg" alt="The Tools page with the gadget workbench scene and network speed test">
+        <img src="docs/screenshots/tools.jpg" alt="The Tools page with network speed test and local utilities beside Roly's workbench">
       </picture>
     </td>
   </tr>
@@ -96,7 +96,7 @@
   </tr>
 </table>
 
-Roly never deletes anything permanently. Files go to the Trash only after you preview, select and confirm them, and the History page can put them back. Each page features an interactive 16-bit SpriteKit workshop scene that pauses automatically when Roly is in the background or Reduce Motion is enabled.
+Roly never deletes anything permanently. Files go to the Trash only after you preview, select and confirm them, and the History page can put them back. Each page sits on a continuous cold-press cotton sheet (or matte charcoal rag in Dark Mode) with real-data interactive gouache studio stages and a sliding sheet toggle for wide multi-column tables.
 
 ## Contents
 
@@ -146,7 +146,7 @@ Roly never deletes anything permanently. Files go to the Trash only after you pr
 3. Optional: check the download against the `.sha256` file from the same release.
 
    ```bash
-   shasum -a 256 -c Roly-0.4.0.sha256
+   shasum -a 256 -c Roly-0.5.0.sha256
    ```
 
 ## First launch
@@ -238,7 +238,7 @@ Store that file somewhere safe and never commit it.
 
 ```
 Sources/RolyCore     Models, Mole CLI calls and system metrics. No UI, so it can be tested.
-Sources/RolyArt      16-bit pixel art and SpriteKit diorama scenes. No app logic.
+Sources/RolyArt      Torn cotton studio plates and interactive stages. No app logic.
 Sources/Roly         SwiftUI views.
 Tests/               Swift Testing and XCTest suites.
 Localization/        Localizable.xcstrings with the Vietnamese translation.

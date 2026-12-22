@@ -164,7 +164,6 @@ struct AppsView: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
-        .background(Surface.page(scheme))
         .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1) }
     }
 

@@ -3,20 +3,14 @@
   <channel>
     <title>Roly</title>
     <item>
-      <title>Roly 0.4.0</title>
-      <pubDate>Mon, 21 Dec 2026 16:47:56 +0000</pubDate>
-      <sparkle:version>6</sparkle:version>
-      <sparkle:shortVersionString>0.4.0</sparkle:shortVersionString>
+      <title>Roly 0.5.0</title>
+      <pubDate>Tue, 22 Dec 2026 14:27:57 +0000</pubDate>
+      <sparkle:version>7</sparkle:version>
+      <sparkle:shortVersionString>0.5.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
       <sparkle:fullReleaseNotesLink>https://github.com/inferno332/Roly/releases</sparkle:fullReleaseNotesLink>
-      <description><![CDATA[<p><strong>Roly 0.4.0</strong> adds interactive 16-bit SpriteKit scenes across every page, warm tactile paper styling, and UI/UX polish throughout the app:</p>
-<ul>
-  <li><strong>Interactive 16-bit SpriteKit scenes across all 10 tabs</strong>: GPU-accelerated workshop dioramas on Overview, Clean Up, Uninstall Apps, Disk Usage, Processes, Updates, Startup Items, Maintenance, Tools, and History, plus a living companion header in the Menu Bar panel and Welcome screen. Characters react to hover and clicks, and scenes pause automatically at ~0% CPU when backgrounded, occluded, or when Reduce Motion is enabled.</li>
-  <li><strong>Warm tactile archival paper UI</strong>: rounded controls with subtle bottom press rims, pixel icons and per-tab color accents in the folder-tab bar, tri-state group checkboxes in Clean Up, and unified Light and Dark palettes across banners, dialogs, and sheets.</li>
-  <li><strong>Uninstall Apps &amp; Overview refinements</strong>: quick picks for apps unused in 6+ months and large apps, scoped filter counts, cleaner idle-helper memory warnings, and standard grouped-form switches in Settings.</li>
-  <li><strong>Layout &amp; polish fixes</strong>: unclipped diorama nameplates, rounded hint tags, cleaner prop placement on Updates and Startup Items, and fixed Sparkle KVO concurrency warning.</li>
-</ul>]]></description>
-      <enclosure url="https://github.com/inferno332/Roly/releases/download/v0.4.0/Roly-0.4.0.zip" type="application/octet-stream" sparkle:edSignature="uXXTJr2BvV0edh9kCkiJIt7mMlsGKekXJavB2Stsw49TIGX/w0D8Rovh42TOl0ee7fLVljJR4fkjmMhe/UD6Dg==" length="8036337"/>
+      <description><![CDATA[<p><a href="https://github.com/inferno332/Roly/releases/tag/v0.5.0">See what is new in Roly 0.5.0</a></p>]]></description>
+      <enclosure url="https://github.com/inferno332/Roly/releases/download/v0.5.0/Roly-0.5.0.zip" type="application/octet-stream" sparkle:edSignature="T/tkCX3rQ4n61rJCIAdwhJajUl1+UOmV/55bxtdtwBO8Y1xSn48NN/oYKnjSIjdWw2o36L+qh+x8bjHrdN0MDQ==" length="13058978"/>
     </item>
   </channel>
 </rss>

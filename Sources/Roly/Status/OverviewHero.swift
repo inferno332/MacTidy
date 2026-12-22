@@ -83,7 +83,9 @@ struct OverviewHero: View {
         return "\(tag) · \(Self.chip.uppercased())"
     }
 
-    private func strain(_ advice: [HealthAdvice]) -> OfficeScene.Strain {
+    private enum Strain { case none, heat, memory, disk }
+
+    private func strain(_ advice: [HealthAdvice]) -> Strain {
         for item in advice {
             switch item {
             case .overheating, .busyProcess: return .heat

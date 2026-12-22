@@ -116,7 +116,6 @@ private struct WorkshopTopNav: View {
     private static let systemPages: Set<Page> = [.startup, .maintenance, .tools]
 
     var body: some View {
-        let railBg = Surface.tabRail(scheme)
         let pageBg = Surface.page(scheme)
         let rule = Surface.hairline(scheme)
         let ink = Surface.ink(scheme)
@@ -256,7 +255,7 @@ private struct WorkshopTopNav: View {
             .frame(width: geo.size.width, height: geo.size.height)
             .background {
                 ZStack(alignment: .bottom) {
-                    railBg
+                    Color.black.opacity(scheme == .dark ? 0.24 : 0.042)
                     Rectangle().fill(rule).frame(height: 1)
                 }
             }
@@ -304,16 +303,10 @@ private struct WorkshopTopNav: View {
             .frame(maxHeight: .infinity)
             .background {
                 if isSelected {
-                    activeShape
-                        .fill(pageBg)
+                    CottonPaperFill()
+                        .clipShape(activeShape)
                         .padding(.top, 5)
                         .padding(.bottom, -1.5)
-                        .overlay(alignment: .bottom) {
-                            Rectangle()
-                                .fill(pageBg)
-                                .frame(height: 3)
-                                .offset(y: 1.5)
-                        }
                         .overlay(alignment: .top) {
                             Rectangle()
                                 .fill(accent)
@@ -456,16 +449,10 @@ private struct FolderTab: View {
         Button(action: action) {
             HStack(spacing: 5) {
                 if showIcon {
-                    Group {
-                        if page == .status {
-                            PixelBadgeView(roly: .idle)
-                        } else {
-                            PixelBadgeView(icon: page.artObject)
-                        }
-                    }
-                    .frame(width: 14, height: 14)
-                    .opacity(isSelected ? 1.0 : (isHovered ? 0.92 : 0.72))
-                    .accessibilityHidden(true)
+                    Image(systemName: page.symbol)
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundStyle(isSelected ? ink : muted)
+                        .accessibilityHidden(true)
                 }
                 Text(label)
                     .font(.system(size: 12, weight: isSelected ? .bold : .medium))
@@ -489,17 +476,11 @@ private struct FolderTab: View {
             .frame(maxHeight: .infinity)
             .background {
                 if isSelected {
-                    // Seamless rounded folder tab that melts straight into the page paper with zero box stroke.
-                    activeShape
-                        .fill(pageBg)
+                    // Seamless rounded folder tab cut from the exact same cotton paper sheet as the page below.
+                    CottonPaperFill()
+                        .clipShape(activeShape)
                         .padding(.top, 5)
                         .padding(.bottom, -1.5)
-                        .overlay(alignment: .bottom) {
-                            Rectangle()
-                                .fill(pageBg)
-                                .frame(height: 3)
-                                .offset(y: 1.5)
-                        }
                         .overlay(alignment: .top) {
                             Rectangle()
                                 .fill(accent)

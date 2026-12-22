@@ -19,7 +19,6 @@ struct MenuBarView: View {
         let isAlert = firstAdvice != nil
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
-        let paper = Surface.page(scheme)
         let warn = Surface.warn(scheme)
         let warnFg = Surface.warnText(scheme)
         let ok = Surface.ok(scheme)
@@ -142,11 +141,11 @@ struct MenuBarView: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
-            .background(Surface.tabRail(scheme))
+            .background(Color.black.opacity(scheme == .dark ? 0.16 : 0.032))
         }
         .frame(width: 388)
         .fixedSize(horizontal: false, vertical: true)
-        .background(paper)
+        .background { CottonPaperFill() }
         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 8, style: .continuous)

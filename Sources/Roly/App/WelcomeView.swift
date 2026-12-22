@@ -58,7 +58,7 @@ struct WelcomeView: View {
             }
             .padding(28)
         }
-        .background(Surface.page(scheme))
+        .cottonSheetBackground()
         .frame(width: 520)
     }
 

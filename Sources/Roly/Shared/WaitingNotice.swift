@@ -22,7 +22,7 @@ struct WaitingNotice: View {
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 10)
-            .background(Surface.tabRail(scheme))
+            .background(Color.black.opacity(scheme == .dark ? 0.16 : 0.032))
             .overlay(alignment: .bottom) {
                 Rectangle().fill(Surface.edge(scheme)).frame(height: 1)
             }
