@@ -6,6 +6,7 @@ import RolyCore
 
 struct RootView: View {
     @SceneStorage("page") private var page = Page.status
+    @SceneStorage("lastAppsPage") private var lastAppsPage = Page.apps
     @SceneStorage("lastSystemPage") private var lastSystemPage = Page.maintenance
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
@@ -33,6 +34,7 @@ struct RootView: View {
         VStack(spacing: 0) {
             WorkshopTopNav(
                 selection: $page,
+                lastAppsPage: lastAppsPage,
                 lastSystemPage: lastSystemPage,
                 cleanSize: clean.totalSize,
                 updatesCount: updates.pendingCount,
@@ -43,12 +45,12 @@ struct RootView: View {
                 switch page {
                 case .status: StatusView(model: status, startup: startup, processes: processes, clean: clean, updates: updates) { page = $0 }
                 case .clean: CleanView(model: clean)
-                case .apps: AppsView(model: apps)
+                case .apps: AppsView(model: apps, page: $page, updatesCount: updates.pendingCount)
                 case .disk: DiskView(model: disk)
                 case .history: HistoryView()
                 case .processes: ProcessesView(model: processes, startup: startup.items)
                 case .startup: StartupView(model: startup, page: $page)
-                case .updates: UpdatesView(model: updates)
+                case .updates: UpdatesView(model: updates, page: $page)
                 case .maintenance: MaintenanceView(model: maintenance, page: $page)
                 case .tools: ToolsView(page: $page)
                 }
@@ -83,6 +85,9 @@ struct RootView: View {
             welcomeShown = true
         }
         .onChange(of: page) { _, next in
+            if [.apps, .updates].contains(next) {
+                lastAppsPage = next
+            }
             if [.startup, .maintenance, .tools].contains(next) {
                 lastSystemPage = next
             }
@@ -95,10 +100,11 @@ struct RootView: View {
     }
 }
 
-/// Distilled horizontal top bar: 7 calm primary tabs (grouping Startup, Maintenance, and Tools
-/// under System), trailing History button, and borderless live telemetry stamp.
+/// Distilled horizontal top bar: 6 calm primary tabs (grouping Installed and Updates under Apps,
+/// and Startup, Maintenance, and Tools under System), trailing History button, and borderless live telemetry stamp.
 private struct WorkshopTopNav: View {
     @Binding var selection: Page
+    let lastAppsPage: Page
     let lastSystemPage: Page
     let cleanSize: Int64
     let updatesCount: Int
@@ -106,7 +112,7 @@ private struct WorkshopTopNav: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.appearsActive) private var appearsActive
 
-    private static let primaryPages: [Page] = [.status, .clean, .apps, .disk, .processes, .updates]
+    private static let appsPages: Set<Page> = [.apps, .updates]
     private static let systemPages: Set<Page> = [.startup, .maintenance, .tools]
 
     var body: some View {
@@ -116,8 +122,10 @@ private struct WorkshopTopNav: View {
         let ink = Surface.ink(scheme)
 
         GeometryReader { geo in
-            let compactTabs = geo.size.width < 940
+            let compactTabs = geo.size.width < 880
             let showStamp = geo.size.width >= 820
+            let isAppsActive = Self.appsPages.contains(selection)
+            let activeAppsPage = isAppsActive ? selection : lastAppsPage
             let isSystemActive = Self.systemPages.contains(selection)
             let activeSystemPage = isSystemActive ? selection : lastSystemPage
 
@@ -147,21 +155,71 @@ private struct WorkshopTopNav: View {
                     }
                     .buttonStyle(FocusablePlainButtonStyle())
 
-                    // 2. Distilled 7-tab strip (all 10 shortcuts ⌘1–⌘0 & ⌃Tab remain active)
+                    // 2. Distilled 6-tab strip (all 10 shortcuts ⌘1–⌘0 & ⌃Tab remain active)
                     HStack(spacing: compactTabs ? 1 : 2) {
-                        ForEach(Self.primaryPages) { tab in
-                            FolderTab(
-                                page: tab,
-                                label: Self.shortTitle(tab),
-                                isSelected: selection == tab,
-                                showIcon: selection == tab,
-                                compact: compactTabs,
-                                badgeText: badgeText(for: tab),
-                                badgeIsAlert: tab == .updates,
-                                pageBg: pageBg
-                            ) {
-                                selection = tab
-                            }
+                        FolderTab(
+                            page: .status,
+                            label: Self.shortTitle(.status),
+                            isSelected: selection == .status,
+                            showIcon: selection == .status,
+                            compact: compactTabs,
+                            badgeText: nil,
+                            badgeIsAlert: false,
+                            pageBg: pageBg
+                        ) {
+                            selection = .status
+                        }
+
+                        FolderTab(
+                            page: .clean,
+                            label: Self.shortTitle(.clean),
+                            isSelected: selection == .clean,
+                            showIcon: selection == .clean,
+                            compact: compactTabs,
+                            badgeText: cleanSize > 0 ? bytes(cleanSize) : nil,
+                            badgeIsAlert: false,
+                            pageBg: pageBg
+                        ) {
+                            selection = .clean
+                        }
+
+                        FolderTab(
+                            page: activeAppsPage,
+                            label: String(localized: "Apps"),
+                            isSelected: isAppsActive,
+                            showIcon: isAppsActive,
+                            compact: compactTabs,
+                            badgeText: updatesCount > 0 ? "\(updatesCount)" : nil,
+                            badgeIsAlert: true,
+                            pageBg: pageBg
+                        ) {
+                            selection = activeAppsPage
+                        }
+
+                        FolderTab(
+                            page: .disk,
+                            label: Self.shortTitle(.disk),
+                            isSelected: selection == .disk,
+                            showIcon: selection == .disk,
+                            compact: compactTabs,
+                            badgeText: nil,
+                            badgeIsAlert: false,
+                            pageBg: pageBg
+                        ) {
+                            selection = .disk
+                        }
+
+                        FolderTab(
+                            page: .processes,
+                            label: Self.shortTitle(.processes),
+                            isSelected: selection == .processes,
+                            showIcon: selection == .processes,
+                            compact: compactTabs,
+                            badgeText: nil,
+                            badgeIsAlert: false,
+                            pageBg: pageBg
+                        ) {
+                            selection = .processes
                         }
 
                         FolderTab(
@@ -284,15 +342,6 @@ private struct WorkshopTopNav: View {
         case .updates: String(localized: "Updates")
         case .maintenance: String(localized: "Maintenance")
         case .tools: String(localized: "Tools")
-        }
-    }
-
-    private func badgeText(for page: Page) -> String? {
-        switch page {
-        case .clean: cleanSize > 0 ? bytes(cleanSize) : nil
-        case .updates: updatesCount > 0 ? "\(updatesCount)" : nil
-        case .startup: newStartupCount > 0 ? "\(newStartupCount)" : nil
-        default: nil
         }
     }
 }

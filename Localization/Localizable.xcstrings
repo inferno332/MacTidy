@@ -1109,34 +1109,6 @@
         }
       }
     },
-    "%lld updates · Checked %@": {
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld update · Checked %@"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld updates · Checked %@"
-                }
-              }
-            }
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld bản cập nhật · Đã kiểm tra %@"
-          }
-        }
-      }
-    },
     "%lld%%": {
       "shouldTranslate": false
     },
@@ -4559,6 +4531,16 @@
         }
       }
     },
+    "Last checked %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã kiểm tra %@"
+          }
+        }
+      }
+    },
     "Last measured %@": {
       "localizations": {
         "vi": {
@@ -6627,6 +6609,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tiện ích nhanh"
+          }
+        }
+      }
+    },
+    "Quick-scan locations": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vị trí quét nhanh"
           }
         }
       }
@@ -10508,16 +10500,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "“%@” sẽ luôn được bỏ qua"
-          }
-        }
-      }
-    },
-    "Quick-scan locations": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vị trí quét nhanh"
           }
         }
       }

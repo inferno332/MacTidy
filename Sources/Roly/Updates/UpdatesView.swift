@@ -9,6 +9,7 @@ struct UpdatesView: View {
     }
 
     let model: UpdatesModel
+    @Binding var page: Page
     @State private var isAskingAll = false
     @State private var quitting: AppUpdate?
     @State private var filter = Filter.all
@@ -135,10 +136,12 @@ struct UpdatesView: View {
     }
 
     private var topStrip: some View {
-        LedgerPageStrip(icon: .parcel, title: String(localized: "Updates"), subtitle: subtitle) {
+        LedgerPageStrip {
+            AppsSubPicker(page: $page, updatesCount: model.pendingCount, subtitle: subtitle)
+        } trailing: {
             HStack(spacing: 8) {
                 if hasList {
-                    LedgerSearchField(text: $search, prompt: String(localized: "Search updates"), width: 176)
+                    LedgerSearchField(text: $search, prompt: String(localized: "Search updates"), width: 164)
 
                     LedgerSegmentedControl(
                         selection: $filter,
@@ -223,8 +226,9 @@ struct UpdatesView: View {
         if let batch = model.batch { return String(localized: "Updating \(batch.done + 1) of \(batch.total)") }
         guard model.hasChecked, let date = model.checkedAt else { return String(localized: "Not checked yet") }
         let ago = date.formatted(.relative(presentation: .numeric, unitsStyle: .abbreviated))
-        return model.pendingCount == 0 ? String(localized: "Everything is up to date · Checked \(ago)")
-            : String(localized: "\(model.pendingCount) updates · Checked \(ago)")
+        return model.pendingCount == 0
+            ? String(localized: "Everything is up to date · Checked \(ago)")
+            : String(localized: "Last checked \(ago)")
     }
 
     @ViewBuilder private func section(_ title: String, _ updates: [AppUpdate]) -> some View {
