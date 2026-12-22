@@ -118,7 +118,6 @@ struct LedgerPageStrip<Leading: View, Trailing: View>: View {
         .padding(.horizontal, 24)
         .frame(height: 44)
         .frame(maxWidth: .infinity)
-        .background(Surface.page(scheme))
     }
 }
 
@@ -146,10 +145,8 @@ struct LedgerPageStripTitle: View {
             RoundedRectangle(cornerRadius: 1.5, style: .continuous)
                 .fill(pageTint)
                 .frame(width: 3, height: 14)
-            PixelBadgeView(icon: icon)
-                .frame(width: 17, height: 17)
             Text(title)
-                .font(.system(size: 13.5, weight: .bold))
+                .font(.system(size: 14, weight: .bold))
                 .foregroundStyle(Surface.ink(scheme))
                 .lineLimit(1)
             if let subtitle, !subtitle.isEmpty {

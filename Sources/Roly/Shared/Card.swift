@@ -17,35 +17,43 @@ enum Radius {
     static let tab: CGFloat = 6
 }
 
-/// Warm archival studio paper palette: newsprint cream in light mode, matte espresso-charcoal
-/// in dark mode (zero cold blue SaaS cast).
+/// Warm archival studio cotton paper palette: 300gsm cold-press cotton (#ECE6DA) in light mode,
+/// matte Charcoal Cotton Rag (#22201D) in dark mode — calibrated 1:1 to `CottonStudioArt` margins.
 enum Surface {
     static func page(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(red: 0.098, green: 0.094, blue: 0.086) : Color(red: 0.918, green: 0.890, blue: 0.835)
+        CottonStudioArt.paperColor(scheme)
     }
 
     static func tabRail(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(red: 0.059, green: 0.055, blue: 0.049) : Color(red: 0.863, green: 0.831, blue: 0.769)
+        scheme == .dark
+            ? Color(.sRGB, red: 0.102, green: 0.096, blue: 0.088, opacity: 1)
+            : Color(.sRGB, red: 0.882, green: 0.858, blue: 0.808, opacity: 1)
     }
 
     static func card(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(red: 0.137, green: 0.129, blue: 0.118) : Color(red: 0.961, green: 0.937, blue: 0.894)
+        scheme == .dark
+            ? Color(.sRGB, red: 0.165, green: 0.156, blue: 0.143, opacity: 1)
+            : Color(.sRGB, red: 0.962, green: 0.945, blue: 0.908, opacity: 1)
     }
 
     static func ink(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(red: 0.929, green: 0.906, blue: 0.855) : Color(red: 0.106, green: 0.094, blue: 0.082)
+        scheme == .dark
+            ? Color(.sRGB, red: 0.945, green: 0.922, blue: 0.875, opacity: 1)
+            : Color(.sRGB, red: 0.114, green: 0.098, blue: 0.084, opacity: 1)
     }
 
     static func muted(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(red: 0.620, green: 0.588, blue: 0.537) : Color(red: 0.361, green: 0.333, blue: 0.294)
+        scheme == .dark
+            ? Color(.sRGB, red: 0.645, green: 0.615, blue: 0.565, opacity: 1)
+            : Color(.sRGB, red: 0.376, green: 0.348, blue: 0.304, opacity: 1)
     }
 
     static func hairline(_ scheme: ColorScheme) -> Color {
-        ink(scheme).opacity(scheme == .dark ? 0.055 : 0.065)
+        ink(scheme).opacity(scheme == .dark ? 0.10 : 0.095)
     }
 
     static func edge(_ scheme: ColorScheme) -> Color {
-        ink(scheme).opacity(scheme == .dark ? 0.085 : 0.095)
+        ink(scheme).opacity(scheme == .dark ? 0.13 : 0.12)
     }
 
     static func strongEdge(_ scheme: ColorScheme) -> Color {
@@ -73,14 +81,13 @@ enum Surface {
     }
 }
 
-/// Flat matte archival paper backing — crisp, zero-noise, and zero per-frame Canvas overhead.
+/// Continuous photographic cotton / Charcoal Rag paper backing — zero color-space seam across panes.
 struct DotGridBackdrop: View {
     var spacing: CGFloat = 18
     var opacityScale: Double = 1.0
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        Surface.page(scheme)
+        CottonPaperFill()
             .ignoresSafeArea()
     }
 }

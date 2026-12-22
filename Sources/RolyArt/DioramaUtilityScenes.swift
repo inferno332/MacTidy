@@ -573,13 +573,11 @@ public struct HistoryArchiveScene: View {
 
 // MARK: - 6. Menu Bar Living Companion Vignette
 
-/// Compact zero-overhead workshop backdrop with 2-frame breathing Roly for the menu bar HUD.
-/// Uses `RolyView` (low-frequency periodic frame swap, zero SKView overhead when closed).
+/// Compact 3-ply torn cotton corner peel header for the Menu Bar Companion HUD.
 public struct MenuBarCompanionHeader<Content: View>: View {
     let pose: RolyPose
     @ViewBuilder let content: Content
     @Environment(\.colorScheme) private var scheme
-    @State private var hopCount = 0
 
     public init(pose: RolyPose, @ViewBuilder content: () -> Content) {
         self.pose = pose
@@ -587,42 +585,21 @@ public struct MenuBarCompanionHeader<Content: View>: View {
     }
 
     public var body: some View {
-        let dark = scheme == .dark
         ZStack(alignment: .leading) {
-            OfficeInteriorStripBackdrop()
-                .opacity(dark ? 0.34 : 0.24)
-            LinearGradient(
-                colors: [
-                    DioramaPalette.paper(dark).opacity(0.95),
-                    DioramaPalette.paper(dark).opacity(0.76),
-                    DioramaPalette.paper(dark).opacity(0.62),
-                ],
-                startPoint: .leading,
-                endPoint: .trailing
-            )
+            CottonStudioArt.paperColor(scheme)
+
+            CottonCornerPeelView(thermalFraction: pose == .worried ? 0.85 : 0.25)
+                .frame(width: 214, height: 112)
+                .frame(maxWidth: .infinity, alignment: .topTrailing)
 
             HStack(spacing: 10) {
-                Button {
-                    hopCount += 1
-                } label: {
-                    RolyView(pose, animates: true)
-                        .frame(width: 56, height: 42)
-                        .keyframeAnimator(initialValue: CGFloat(0), trigger: hopCount) { view, hop in
-                            view.offset(y: -hop)
-                        } keyframes: { _ in
-                            KeyframeTrack {
-                                CubicKeyframe(5, duration: 0.10)
-                                SpringKeyframe(0, duration: 0.22, spring: .snappy)
-                            }
-                        }
-                }
-                .buttonStyle(.plain)
-                .help("Roly")
                 content
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
+            .padding(.leading, 16)
+            .padding(.trailing, 152)
+            .padding(.vertical, 14)
         }
+        .frame(minHeight: 96)
     }
 }
 

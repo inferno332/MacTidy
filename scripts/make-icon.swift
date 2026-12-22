@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Draws Resources/AppIcon.icns and Resources/AppIcon.png: curled Roly on warm archival paper.
+// Draws Resources/AppIcon.icns and Resources/AppIcon.png: circular torn-cotton peephole with curled sleeping Roly.
 // Run from the project folder: swift scripts/make-icon.swift
 import AppKit
 import ImageIO
@@ -13,11 +13,11 @@ func hex(_ value: UInt32, alpha: CGFloat = 1) -> NSColor {
     )
 }
 
-let spriteURL = URL(fileURLWithPath: "Sources/RolyArt/Pixel/roly-resting.png")
-guard let source = CGImageSourceCreateWithURL(spriteURL as CFURL, nil),
-      let sprite = CGImageSourceCreateImageAtIndex(source, 0, nil)
+let artURL = URL(fileURLWithPath: "Sources/RolyArt/Cotton/cotton-app-icon.jpg")
+guard let source = CGImageSourceCreateWithURL(artURL as CFURL, nil),
+      let artwork = CGImageSourceCreateImageAtIndex(source, 0, nil)
 else {
-    fputs("Missing sprite at \(spriteURL.path)\n", stderr)
+    fputs("Missing icon artwork at \(artURL.path)\n", stderr)
     exit(1)
 }
 
@@ -33,49 +33,27 @@ func draw(_ pixels: Int) -> Data {
     let tileRect = NSRect(x: 100, y: 100, width: 824, height: 824)
     let tile = NSBezierPath(roundedRect: tileRect, xRadius: 186, yRadius: 186)
 
-    // Soft macOS dock shadow under the tile.
+    // Soft macOS Dock shadow under the cotton squircle tile.
     context.saveGState()
     context.setShadow(
         offset: CGSize(width: 0, height: -14), blur: 28,
         color: NSColor.black.withAlphaComponent(0.24).cgColor
     )
-    hex(0xEDE6D8).setFill()
+    hex(0xEFEADE).setFill()
     tile.fill()
     context.restoreGState()
 
     context.saveGState()
     tile.addClip()
-
-    // Warm archival newsprint paper surface.
-    NSGradient(colors: [hex(0xF5EFE2), hex(0xE7DFCE)])!.draw(in: tileRect, angle: -90)
-
-    // Quiet Field-Notes pixel dot grid (omitted at tiny sizes so 16–32 px icons stay crisp).
-    if pixels >= 64 {
-        hex(0xCFC6B4, alpha: 0.72).setFill()
-        for gx in stride(from: 144, through: 880, by: 48) {
-            for gy in stride(from: 144, through: 880, by: 48) {
-                NSBezierPath(rect: NSRect(x: gx - 3, y: gy - 3, width: 6, height: 6)).fill()
-            }
-        }
-        let inset = NSBezierPath(roundedRect: tileRect.insetBy(dx: 28, dy: 28), xRadius: 162, yRadius: 162)
-        inset.lineWidth = 4
-        hex(0x2A1E1A, alpha: 0.13).setStroke()
-        inset.stroke()
-    }
-
-    // Curled Roly pixel sprite centered at integer 8x scale (592×600 in 1024 space).
-    context.interpolationQuality = pixels >= 128 ? .none : .high
-    let spriteScale: CGFloat = 8
-    let width = CGFloat(sprite.width) * spriteScale
-    let height = CGFloat(sprite.height) * spriteScale
-    context.draw(sprite, in: CGRect(x: 512 - width / 2, y: 506 - height / 2, width: width, height: height))
-
+    context.interpolationQuality = .high
+    // Slight 2% bleed inset ensures the cropped studio artwork fills 100% of the continuous squircle cleanly.
+    context.draw(artwork, in: tileRect.insetBy(dx: -12, dy: -12))
     context.restoreGState()
 
-    // Subtle outer hairline so the cream tile reads cleanly on both light and dark surfaces.
+    // Subtle outer hairline so the warm cotton tile reads crisply on both light and dark surfaces.
     let border = NSBezierPath(roundedRect: tileRect.insetBy(dx: 2, dy: 2), xRadius: 184, yRadius: 184)
     border.lineWidth = 4
-    hex(0x2A1E1A, alpha: 0.16).setStroke()
+    hex(0x2A1E1A, alpha: 0.14).setStroke()
     border.stroke()
 
     return rep.representation(using: .png, properties: [:])!

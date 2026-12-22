@@ -8,6 +8,7 @@ enum DiskLayout: String { case map, list, files }
 
 struct DiskView: View {
     @Environment(HistoryStore.self) private var history
+    @Environment(LiveModel.self) private var live
     @Environment(\.colorScheme) private var scheme
     let model: DiskModel
     @AppStorage("diskLayout") private var layout = DiskLayout.map
@@ -15,34 +16,69 @@ struct DiskView: View {
     @State private var previewed: URL?
     @State private var isReviewing = false
     @State private var usage: [String: Date] = [:]
+    @State private var hoveredStratum: Int?
     /// Shows only large files of this kind.
     @State private var kind: FileKind?
     @AppStorage("largeFilesByAge") private var groupsByAge = false
 
+    private static let mineralSwatches: [Color] = [
+        Color(.sRGB, red: 0.11, green: 0.24, blue: 0.27, opacity: 1),
+        Color(.sRGB, red: 0.18, green: 0.36, blue: 0.39, opacity: 1),
+        Color(.sRGB, red: 0.32, green: 0.50, blue: 0.53, opacity: 1),
+        Color(.sRGB, red: 0.48, green: 0.64, blue: 0.65, opacity: 1),
+        Color(.sRGB, red: 0.64, green: 0.75, blue: 0.73, opacity: 1),
+        Color(.sRGB, red: 0.76, green: 0.81, blue: 0.77, opacity: 1),
+    ]
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if model.isScanning || model.report != nil {
-                topStrip
-            }
-            if let error = model.error { ErrorBanner(message: error).padding([.horizontal, .top], 20) }
-            if model.isMoleMissing && model.report == nil { MissingMoleNotice(forDisk: true).padding([.horizontal, .top], 20) }
-            if let result = model.result { RemovalSummary(result: result, dismiss: model.dismissResult).padding([.horizontal, .top], 20) }
+        Group {
             if model.isScanning {
-                PageProgress(message: scanning, cancel: model.cancel)
+                SlidingCottonSheet(mode: .split) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        topStrip
+                        notices
+                        PageProgress(message: scanning, cancel: model.cancel)
+                    }
+                } wideStage: {
+                    CottonCenoteStage(usedFraction: usedFraction, drillDepth: max(0, model.trail.count - 1))
+                }
             } else if let report = model.report {
-                DiskSummary(report: report, trail: model.trail, growth: model.growth, open: model.go)
-                if !model.entries.isEmpty { Warehouse(model: model) }
-                content(report)
-                let moving = model.selection.toMove
-                if !moving.isEmpty {
-                    TrashBar(count: moving.count, size: model.selection.size, isWorking: model.isMoving,
-                             question: String(localized: "Move \(moving.count) items to the Trash?"),
-                             review: { isReviewing = true }) {
-                        await model.trash(moving, using: history)
+                let sheetMode: CottonSheetMode = (layout == .map) ? .split : .expandedTable
+                SlidingCottonSheet(mode: sheetMode) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        topStrip
+                        notices
+                        DiskSummary(report: report, trail: model.trail, growth: model.growth, open: model.go)
+                        content(report)
+                        let moving = model.selection.toMove
+                        if !moving.isEmpty {
+                            TrashBar(
+                                count: moving.count,
+                                size: model.selection.size,
+                                isWorking: model.isMoving,
+                                question: String(localized: "Move \(moving.count) items to the Trash?"),
+                                review: { isReviewing = true }
+                            ) {
+                                await model.trash(moving, using: history)
+                            }
+                        }
+                    }
+                } wideStage: {
+                    CottonCenoteStage(
+                        usedFraction: usedFraction,
+                        drillDepth: max(0, model.trail.count - 1),
+                        highlightedStratum: hoveredStratum
+                    ) {
+                        if let topDir = model.entries.sorted(by: { $0.size > $1.size }).first(where: \.isDir) {
+                            model.open(topDir)
+                        }
                     }
                 }
             } else {
-                DiskStart(model: model)
+                VStack(alignment: .leading, spacing: 0) {
+                    notices
+                    DiskStart(model: model)
+                }
             }
         }
         .disabled(model.isMoving)
@@ -59,6 +95,16 @@ struct DiskView: View {
         } message: { entry in
             Text("\(bytes(entry.size)) at \(entry.path)")
         }
+    }
+
+    private var usedFraction: Double {
+        (live.metrics?.disk?.percent ?? 55) / 100.0
+    }
+
+    @ViewBuilder private var notices: some View {
+        if let error = model.error { ErrorBanner(message: error).padding([.horizontal, .top], 20) }
+        if model.isMoleMissing && model.report == nil { MissingMoleNotice(forDisk: true).padding([.horizontal, .top], 20) }
+        if let result = model.result { RemovalSummary(result: result, dismiss: model.dismissResult).padding([.horizontal, .top], 20) }
     }
 
     private var topStrip: some View {
@@ -81,11 +127,11 @@ struct DiskView: View {
                 LedgerPageStripTitle(icon: .drawer, title: String(localized: "Disk Usage"), subtitle: subtitle)
             }
         } trailing: {
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 LedgerSegmentedControl(
                     selection: $layout,
                     options: [
-                        .init(value: .map, label: String(localized: "Map"), symbol: "square.grid.2x2"),
+                        .init(value: .map, label: String(localized: "Map"), symbol: "circle.dashed"),
                         .init(value: .list, label: String(localized: "List"), symbol: "list.bullet"),
                         .init(value: .files, label: String(localized: "Large Files"), symbol: "doc.text.magnifyingglass"),
                     ]
@@ -93,10 +139,12 @@ struct DiskView: View {
                 .accessibilityLabel("View as")
                 .help("View as a map, a list or the largest files")
 
-                Button("Choose Folder…", systemImage: "folder", action: model.chooseFolder)
-                    .ledgerButton()
-                    .help("Choose another folder to scan (⌘O)")
-                    .keyboardShortcut("o")
+                if layout != .map {
+                    Button("Choose Folder…", systemImage: "folder", action: model.chooseFolder)
+                        .ledgerButton()
+                        .help("Choose another folder to scan (⌘O)")
+                        .keyboardShortcut("o")
+                }
 
                 LedgerRefreshButton(
                     title: String(localized: "Scan Again"),
@@ -104,6 +152,9 @@ struct DiskView: View {
                     action: model.rescan
                 )
             }
+        }
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(Surface.hairline(scheme)).frame(height: 1)
         }
     }
 
@@ -120,10 +171,7 @@ struct DiskView: View {
     @ViewBuilder private func content(_ report: DiskReport) -> some View {
         switch layout {
         case .map:
-            TreemapView(entries: model.entries, total: report.totalSize, growth: model.growth?.changes ?? [:], selected: model.selection.paths, open: model.open, trash: { pending = $0 },
-                        preview: { previewed = URL(filePath: $0.path) }, toggle: model.toggle, showList: { layout = .list })
-                .padding(.horizontal, 20)
-                .padding(.vertical, 14)
+            cenoteStrataLedger(report: report)
         case .list:
             DiskEntryList(model: model, entries: model.entries, scrollTarget: model.scrollTarget, pending: $pending, previewed: $previewed) { entry in
                 DiskRow(entry: entry, total: report.totalSize, growth: model.growth?.changes[entry.path]) { model.open(entry) }
@@ -145,6 +193,30 @@ struct DiskView: View {
         }
     }
 
+    /// Swiss mineral-dot strata index matching `gallery_2_disk_cenote_well.jpg`, driving the live 7-layer cenote ring.
+    private func cenoteStrataLedger(report: DiskReport) -> some View {
+        let sorted = model.entries.sorted { $0.size > $1.size }
+        return DiskEntryList(model: model, entries: sorted, scrollTarget: model.scrollTarget, pending: $pending, previewed: $previewed) { entry in
+            let rank = sorted.firstIndex(where: { $0.path == entry.path }) ?? 5
+            let swatch = Self.mineralSwatches[min(rank, Self.mineralSwatches.count - 1)]
+            HStack(spacing: 10) {
+                Circle()
+                    .fill(swatch)
+                    .frame(width: 9, height: 9)
+                DiskRow(entry: entry, total: report.totalSize, growth: model.growth?.changes[entry.path], compact: true) {
+                    model.open(entry)
+                }
+            }
+            .onHover { inside in
+                if inside {
+                    hoveredStratum = min(rank, 6)
+                } else if hoveredStratum == min(rank, 6) {
+                    hoveredStratum = nil
+                }
+            }
+        }
+    }
+
     private func ages(of files: [DiskReport.Entry]) -> [DiskEntryList<LargeFileRow>.Heading] {
         FileAge.group(files, lastUsed: usage).map { age, files in
             .init(title: "\(age.title), \(bytes(files.reduce(0) { $0 + $1.size }))", entries: files)
@@ -161,8 +233,8 @@ struct DiskView: View {
         return String(localized: "Move “\(name)” to the Trash?")
     }
 
-    private var subtitle: String {
-        guard let folder = model.trail.last else { return String(localized: "Not scanned yet") }
-        return model.isScanning ? scanning : folder.lastPathComponent
+    private var subtitle: String? {
+        guard let report = model.report else { return nil }
+        return "\(model.entries.count) · \(bytes(report.totalSize))"
     }
 }

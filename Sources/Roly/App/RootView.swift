@@ -161,7 +161,7 @@ private struct WorkshopTopNav: View {
                             page: .status,
                             label: Self.shortTitle(.status),
                             isSelected: selection == .status,
-                            showIcon: selection == .status,
+                            showIcon: false,
                             compact: compactTabs,
                             badgeText: nil,
                             badgeIsAlert: false,
@@ -174,7 +174,7 @@ private struct WorkshopTopNav: View {
                             page: .clean,
                             label: Self.shortTitle(.clean),
                             isSelected: selection == .clean,
-                            showIcon: selection == .clean,
+                            showIcon: false,
                             compact: compactTabs,
                             badgeText: cleanSize > 0 ? bytes(cleanSize) : nil,
                             badgeIsAlert: false,
@@ -187,7 +187,7 @@ private struct WorkshopTopNav: View {
                             page: activeAppsPage,
                             label: String(localized: "Apps"),
                             isSelected: isAppsActive,
-                            showIcon: isAppsActive,
+                            showIcon: false,
                             compact: compactTabs,
                             badgeText: updatesCount > 0 ? "\(updatesCount)" : nil,
                             badgeIsAlert: true,
@@ -200,7 +200,7 @@ private struct WorkshopTopNav: View {
                             page: .disk,
                             label: Self.shortTitle(.disk),
                             isSelected: selection == .disk,
-                            showIcon: selection == .disk,
+                            showIcon: false,
                             compact: compactTabs,
                             badgeText: nil,
                             badgeIsAlert: false,
@@ -213,7 +213,7 @@ private struct WorkshopTopNav: View {
                             page: .processes,
                             label: Self.shortTitle(.processes),
                             isSelected: selection == .processes,
-                            showIcon: selection == .processes,
+                            showIcon: false,
                             compact: compactTabs,
                             badgeText: nil,
                             badgeIsAlert: false,
@@ -226,7 +226,7 @@ private struct WorkshopTopNav: View {
                             page: activeSystemPage,
                             label: String(localized: "System"),
                             isSelected: isSystemActive,
-                            showIcon: isSystemActive,
+                            showIcon: false,
                             compact: compactTabs,
                             badgeText: newStartupCount > 0 ? "\(newStartupCount)" : nil,
                             badgeIsAlert: true,
@@ -283,8 +283,9 @@ private struct WorkshopTopNav: View {
         } label: {
             HStack(spacing: 5) {
                 if isSelected {
-                    PixelBadgeView(icon: .ledger)
-                        .frame(width: 14, height: 14)
+                    Image(systemName: Page.history.symbol)
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundStyle(ink)
                         .accessibilityHidden(true)
                     Text(Page.history.title)
                         .font(.system(size: 11.5, weight: .bold))
@@ -347,11 +348,14 @@ private struct WorkshopTopNav: View {
 }
 
 private struct BrandRolyBadge: View {
-    @Environment(LiveModel.self) private var live
-
     var body: some View {
-        PixelBadgeView(roly: live.advice().first != nil ? .worried : .idle)
-            .frame(width: 22, height: 17)
+        if let cg = CottonStudioArt.appIcon() {
+            Image(decorative: cg, scale: 1)
+                .resizable()
+                .interpolation(.high)
+                .frame(width: 20, height: 20)
+                .clipShape(RoundedRectangle(cornerRadius: 4.5, style: .continuous))
+        }
     }
 }
 

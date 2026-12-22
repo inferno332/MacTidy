@@ -15,35 +15,29 @@ struct UpdatesView: View {
     @State private var filter = Filter.all
     @State private var search = ""
     @State private var isHiddenExpanded = false
+    @AppStorage("updatesTableExpanded") private var isTableExpanded = false
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        VStack(spacing: 0) {
-            topStrip
-            if model.isChecking {
-                updatesHero(
-                    title: String(localized: "Checking for Updates…"),
-                    message: String(localized: "Asking Homebrew, the App Store and each app's website…"),
-                    isChecking: true
-                )
-            } else if model.updates.isEmpty && !model.hasCoverage {
-                updatesHero(title: startTitle, message: startMessage, isChecking: false)
-            } else {
-                UpdatesDockScene(
-                    items: sceneItems,
-                    isChecking: false,
-                    isUpdating: model.isBusy,
-                    hasChecked: model.hasChecked
-                ) { id in
-                    search = search.caseInsensitiveCompare(id) == .orderedSame ? "" : id
+        let hasItems = !model.isChecking && (!model.updates.isEmpty || model.hasCoverage)
+        SlidingCottonSheet(mode: (hasItems && isTableExpanded) ? .expandedTable : .split) {
+            VStack(spacing: 0) {
+                topStrip
+                if model.isChecking {
+                    updatesHero(
+                        title: String(localized: "Checking for Updates…"),
+                        message: String(localized: "Asking Homebrew, the App Store and each app's website…"),
+                        isChecking: true
+                    )
+                } else if model.updates.isEmpty && !model.hasCoverage {
+                    updatesHero(title: startTitle, message: startMessage, isChecking: false)
+                } else {
+                    list
                 }
-                .dioramaQuietStage()
-                .frame(height: 108)
-                .frame(maxWidth: .infinity)
-                .overlay(alignment: .bottom) {
-                    Rectangle().fill(Surface.hairline(scheme)).frame(height: 1)
-                }
-                list
+            }
+        } wideStage: {
+            CottonKnollingStage(parcels: hasItems ? sceneItems : []) { id in
+                search = search.caseInsensitiveCompare(id) == .orderedSame ? "" : id
             }
         }
         .onAppear(perform: model.dropSettled)
@@ -76,25 +70,15 @@ struct UpdatesView: View {
     }
 
     private func updatesHero(title: String, message: String, isChecking: Bool) -> some View {
-        let paper = Surface.page(scheme)
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
 
         return VStack(alignment: .leading, spacing: 0) {
-            ZStack(alignment: .topLeading) {
-                UpdatesDockScene(
-                    items: [],
-                    isChecking: isChecking,
-                    isUpdating: false,
-                    hasChecked: model.hasChecked,
-                    reserve: 452,
-                    paperOverride: paper
-                )
-
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: 8) {
-                        PixelBadgeView(icon: .parcel)
-                            .frame(width: 15, height: 15)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 8) {
+                        RoundedRectangle(cornerRadius: 2)
+                            .fill(Page.updates.accent(scheme))
+                            .frame(width: 7, height: 7)
                         Text(String(localized: "Updates").uppercased())
                             .font(.system(size: 10.5, weight: .bold, design: .monospaced))
                             .tracking(0.8)
@@ -120,12 +104,10 @@ struct UpdatesView: View {
                         .padding(.top, 18)
                     }
                 }
-                .frame(width: 400, alignment: .leading)
-                .padding(.leading, 28)
+                .padding(.horizontal, 28)
                 .padding(.top, 24)
                 .padding(.bottom, 22)
-            }
-            .frame(height: 212)
+
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -164,6 +146,8 @@ struct UpdatesView: View {
                             .disabled(model.isBusy)
                             .help("Update the \(model.automatic.count) apps and tools that Homebrew can update. For the rest, open the App Store or the app.")
                     }
+
+                    CottonSheetSlideButton(isTableExpanded: $isTableExpanded)
                 }
 
                 LedgerRefreshButton(
@@ -171,6 +155,9 @@ struct UpdatesView: View {
                     isEnabled: !model.isChecking && !model.isBusy
                 ) { Task { await model.check() } }
             }
+        }
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(Surface.hairline(scheme)).frame(height: 1)
         }
     }
 

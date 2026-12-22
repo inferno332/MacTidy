@@ -7,6 +7,7 @@ struct DiskRow: View {
     let entry: DiskReport.Entry
     let total: Int64
     let growth: Int64?
+    var compact = false
     let open: () -> Void
     @Environment(\.colorScheme) private var scheme
 
@@ -21,17 +22,19 @@ struct DiskRow: View {
                 .lineLimit(1)
                 .truncationMode(.middle)
             Spacer()
-            if let growth {
+            if !compact, let growth {
                 Text("\(growth > 0 ? "+" : "−")\(bytes(abs(growth)))")
                     .font(.callout).monospacedDigit()
                     .foregroundStyle(muted)
                     .help("Change since the earlier scan")
             }
-            FillBar(value: total > 0 ? min(Double(entry.size) / Double(total), 1) : 0, color: Page.disk.accent(scheme), height: 6)
-                .frame(width: 120).accessibilityHidden(true)
-            Text(entry.sizeText).foregroundStyle(ink).monospacedDigit().frame(width: 100, alignment: .trailing).help(entry.sizeHelp)
-            Text(DiskShare.percentText(entry.size, of: total)).monospacedDigit().foregroundStyle(muted)
-                .frame(width: 40, alignment: .trailing)
+            FillBar(value: total > 0 ? min(Double(entry.size) / Double(total), 1) : 0, color: Page.disk.accent(scheme), height: compact ? 4 : 6)
+                .frame(width: compact ? 68 : 120).accessibilityHidden(true)
+            Text(entry.sizeText).foregroundStyle(ink).monospacedDigit().frame(width: compact ? 82 : 100, alignment: .trailing).help(entry.sizeHelp)
+            if !compact {
+                Text(DiskShare.percentText(entry.size, of: total)).monospacedDigit().foregroundStyle(muted)
+                    .frame(width: 40, alignment: .trailing)
+            }
             Button(action: open) {
                 Label("Open", systemImage: "chevron.right").frame(width: 28, height: 24).contentShape(.rect)
             }

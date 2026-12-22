@@ -10,6 +10,7 @@ struct AppUsageRow: View, Equatable {
     let startup: [StartupItem]
     let isExpandedValue: Bool
     let isPinnedValue: Bool
+    var compactColumns = false
     /// Nil for a process shown inside its group: it has nothing to expand.
     var isExpanded: Binding<Bool>?
     var isMember = false
@@ -24,6 +25,7 @@ struct AppUsageRow: View, Equatable {
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.group == rhs.group
             && lhs.isMember == rhs.isMember
+            && lhs.compactColumns == rhs.compactColumns
             && lhs.isExpandedValue == rhs.isExpandedValue
             && lhs.isPinnedValue == rhs.isPinnedValue
             && lhs.startup.count == rhs.startup.count
@@ -44,16 +46,20 @@ struct AppUsageRow: View, Equatable {
             HStack(spacing: 8) {
                 Spacer(minLength: 0)
                 // Close to its number, so it does not read as memory.
-                FillBar(value: group.cpu / 100, color: isBusy ? .orange : .softBlue, height: 4).frame(width: 48)
+                if !compactColumns {
+                    FillBar(value: group.cpu / 100, color: isBusy ? .orange : .softBlue, height: 4).frame(width: 48)
+                }
                 Text(verbatim: "\(group.cpu.formatted(.number.precision(.fractionLength(1))))%")
                     .fontWeight(isBusy ? .semibold : .regular).frame(width: 52, alignment: .trailing)
             }
-            .frame(width: Self.cpuWidth)
-            Text(verbatim: group.power.map { "\($0.formatted(.number.precision(.fractionLength(2)))) W" } ?? "–")
-                .foregroundStyle(group.power == nil ? .tertiary : .primary)
-                .frame(width: Self.powerWidth, alignment: .trailing)
-            Text("\(group.main.pid, format: .number.grouping(.never))").foregroundStyle(.secondary)
-                .frame(width: Self.pidWidth, alignment: .trailing)
+            .frame(width: compactColumns ? 64 : Self.cpuWidth)
+            if !compactColumns {
+                Text(verbatim: group.power.map { "\($0.formatted(.number.precision(.fractionLength(2)))) W" } ?? "–")
+                    .foregroundStyle(group.power == nil ? .tertiary : .primary)
+                    .frame(width: Self.powerWidth, alignment: .trailing)
+                Text("\(group.main.pid, format: .number.grouping(.never))").foregroundStyle(.secondary)
+                    .frame(width: Self.pidWidth, alignment: .trailing)
+            }
             Menu { menu } label: { Image(systemName: "ellipsis").frame(width: Self.menuWidth, height: 22).contentShape(.rect) }
                 .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
                 .frame(width: Self.menuWidth)

@@ -18,197 +18,273 @@ struct LeftoversView: View {
     private func selectedDetail(_ app: InstalledApp) -> some View {
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
+        let rule = Surface.hairline(scheme)
 
-        return ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                Departures(model: model)
+        return GeometryReader { geo in
+            let sideBySide = geo.size.width >= 640
+            let leftW = min(380, floor(geo.size.width * 0.43))
 
-                // App identity header
-                HStack(spacing: 14) {
-                    AppIcon(url: app.url, fallback: "app", size: 46)
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            Text(app.displayName)
-                                .font(.system(size: 18, weight: .heavy))
-                                .tracking(-0.3)
-                                .foregroundStyle(ink)
-                                .lineLimit(1)
-                            if !app.version.isEmpty {
-                                Text(verbatim: "v\(app.version)")
-                                    .font(.system(size: 11, weight: .medium, design: .monospaced))
-                                    .foregroundStyle(muted)
-                            }
+            if sideBySide {
+                ZStack(alignment: .leading) {
+                    CottonKnollingStage(parcels: selectedParcelItems) { path in
+                        toggleLeftoverParcel(path)
+                    }
+                    .environment(\.cottonReservedLeftWidth, leftW)
+                    .frame(width: geo.size.width, height: geo.size.height)
+
+                    selectedChecklistColumn(app: app, ink: ink, muted: muted)
+                        .frame(width: leftW, height: geo.size.height)
+                }
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        CottonKnollingStage(parcels: selectedParcelItems) { path in
+                            toggleLeftoverParcel(path)
                         }
-                        Text(app.url.path)
-                            .font(.system(size: 11.5, design: .monospaced))
-                            .foregroundStyle(muted)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                            .textSelection(.enabled)
+                        .frame(height: 230)
+                        .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+
+                        selectedChecklistBody(app: app, ink: ink, muted: muted)
                     }
-                    Spacer(minLength: 10)
-                    Text(model.size(of: app).map(bytes) ?? "…")
-                        .font(.system(size: 16, weight: .bold, design: .monospaced))
-                        .monospacedDigit()
-                        .foregroundStyle(ink)
-                    Button("Clear selection", systemImage: "xmark") {
-                        model.selectedIDs.removeAll()
-                    }
-                    .labelStyle(.iconOnly)
-                    .ledgerGhostButton(compact: true)
-                    .help("Return to app overview")
                 }
-                .padding(.horizontal, 24)
-                .padding(.vertical, 18)
-                .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1) }
-
-                // Mode selector + contextual app notes
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack {
-                        Text("What to remove")
-                            .font(.system(size: 11.5, weight: .semibold))
-                            .foregroundStyle(muted)
-                        Spacer()
-                        LedgerSegmentedControl(
-                            selection: $model.keepsApp,
-                            options: [
-                                (false, String(localized: "App and its data")),
-                                (true, String(localized: "Data only")),
-                            ]
-                        )
-                    }
-
-                    AppNotes(app: app, blocker: model.blocker, isRunning: model.isSelectedRunning)
-                        .font(.system(size: 12))
-                        .foregroundStyle(muted)
-                }
-                .padding(.horizontal, 24)
-                .padding(.vertical, 14)
-
-                if model.isFindingLeftovers {
-                    HStack(spacing: 10) {
-                        ProgressView().controlSize(.small)
-                        Text("Looking for related data…")
-                            .font(.system(size: 12.5))
-                            .foregroundStyle(muted)
-                    }
-                    .padding(.horizontal, 24)
-                    .padding(.vertical, 20)
-                } else if let skipped = model.skippedSearch {
-                    Label(skipped.explanation, systemImage: "info.circle")
-                        .font(.system(size: 12.5))
-                        .foregroundStyle(muted)
-                        .padding(.horizontal, 24)
-                        .padding(.vertical, 18)
-                } else if model.leftovers.isEmpty {
-                    Text("No other data found for this app.")
-                        .font(.system(size: 12.5))
-                        .foregroundStyle(muted)
-                        .padding(.horizontal, 24)
-                        .padding(.vertical, 18)
-                }
-
-                LeftoverSection(
-                    title: String(localized: "App data"),
-                    note: nil,
-                    items: model.leftovers.filter(\.isCertain),
-                    selection: $model.chosenLeftovers
-                )
-                LeftoverSection(
-                    title: String(localized: "Possibly related"),
-                    note: String(localized: "Same name, or shared with another app. Select only if you are sure."),
-                    items: model.leftovers.filter { !$0.isCertain },
-                    selection: $model.chosenLeftovers
-                )
-                SystemFilesList(paths: model.systemFiles[app.id] ?? [])
             }
+        }
+    }
+
+    private func selectedChecklistColumn(app: InstalledApp, ink: Color, muted: Color) -> some View {
+        ScrollView {
+            selectedChecklistBody(app: app, ink: ink, muted: muted)
+        }
+    }
+
+    private func selectedChecklistBody(app: InstalledApp, ink: Color, muted: Color) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 14) {
+                AppIcon(url: app.url, fallback: "app", size: 44)
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(app.displayName)
+                            .font(.system(size: 20, weight: .heavy))
+                            .tracking(-0.4)
+                            .foregroundStyle(ink)
+                            .lineLimit(1)
+                        if !app.version.isEmpty {
+                            Text(verbatim: "v\(app.version)")
+                                .font(.system(size: 11, weight: .medium, design: .monospaced))
+                                .foregroundStyle(muted)
+                        }
+                    }
+                    Text(app.url.path)
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundStyle(muted)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .textSelection(.enabled)
+                }
+                Spacer(minLength: 8)
+                Text(model.size(of: app).map(bytes) ?? "…")
+                    .font(.system(size: 15, weight: .bold, design: .monospaced))
+                    .monospacedDigit()
+                    .foregroundStyle(ink)
+                Button("Clear selection", systemImage: "xmark") {
+                    model.selectedIDs.removeAll()
+                }
+                .labelStyle(.iconOnly)
+                .ledgerGhostButton(compact: true)
+                .help("Return to app overview")
+            }
+            .padding(.horizontal, 24)
+            .padding(.vertical, 18)
+            .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1) }
+
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Text("What to remove")
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundStyle(muted)
+                    Spacer()
+                    LedgerSegmentedControl(
+                        selection: $model.keepsApp,
+                        options: [
+                            (false, String(localized: "App and its data")),
+                            (true, String(localized: "Data only")),
+                        ]
+                    )
+                }
+
+                AppNotes(app: app, blocker: model.blocker, isRunning: model.isSelectedRunning)
+                    .font(.system(size: 12))
+                    .foregroundStyle(muted)
+            }
+            .padding(.horizontal, 24)
+            .padding(.vertical, 14)
+
+            if model.isFindingLeftovers {
+                HStack(spacing: 10) {
+                    ProgressView().controlSize(.small)
+                    Text("Looking for related data…")
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(muted)
+                }
+                .padding(.horizontal, 24)
+                .padding(.vertical, 20)
+            } else if let skipped = model.skippedSearch {
+                Label(skipped.explanation, systemImage: "info.circle")
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(muted)
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 18)
+            } else if model.leftovers.isEmpty {
+                Text("No other data found for this app.")
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(muted)
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 18)
+            }
+
+            LeftoverSection(
+                title: String(localized: "App data"),
+                note: nil,
+                items: model.leftovers.filter(\.isCertain),
+                selection: $model.chosenLeftovers
+            )
+            LeftoverSection(
+                title: String(localized: "Possibly related"),
+                note: String(localized: "Same name, or shared with another app. Select only if you are sure."),
+                items: model.leftovers.filter { !$0.isCertain },
+                selection: $model.chosenLeftovers
+            )
+            SystemFilesList(paths: model.systemFiles[app.id] ?? [])
+        }
+    }
+
+    private var selectedParcelItems: [SceneItem] {
+        let sorted = model.leftovers.sorted { $0.size > $1.size }.prefix(4)
+        let largest = max(sorted.first?.size ?? 1, 1)
+        return sorted.map { item in
+            SceneItem(
+                id: item.id,
+                title: (item.path as NSString).lastPathComponent,
+                detail: bytes(item.size),
+                weight: Double(item.size) / Double(largest),
+                selected: model.chosenLeftovers.contains(item.id) ? 1 : 0
+            )
+        }
+    }
+
+    private func toggleLeftoverParcel(_ id: String) {
+        if model.chosenLeftovers.contains(id) {
+            model.chosenLeftovers.remove(id)
+        } else {
+            model.chosenLeftovers.insert(id)
         }
     }
 
     private var emptyDetail: some View {
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
+        let rule = Surface.hairline(scheme)
         let sizedDesc = model.apps.filter { model.size(of: $0) != nil }
             .sorted { (model.size(of: $0) ?? 0) > (model.size(of: $1) ?? 0) }
         let unused = Array(
             sizedDesc.filter { $0.usage(isRunning: model.isRunning($0)) == .unused }.prefix(6)
         )
         let topBytes = max(sizedDesc.first.flatMap { model.size(of: $0) } ?? 1, 1)
+        let candidatePins = Array((unused.isEmpty ? sizedDesc : unused).prefix(4)).map { app -> SceneItem in
+            let sz = model.size(of: app) ?? 0
+            return SceneItem(
+                id: app.id,
+                title: app.displayName,
+                detail: sz > 0 ? bytes(sz) : app.displayName,
+                weight: Double(sz) / Double(topBytes),
+                selected: model.selectedIDs.contains(app.id) ? 1 : 0
+            )
+        }
 
-        return ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                Departures(model: model)
+        return GeometryReader { geo in
+            let sideBySide = geo.size.width >= 640
+            let leftW = min(360, floor(geo.size.width * 0.42))
 
-                // Compact editorial intro below the quiet departure station
-                HStack(alignment: .center, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Choose an app")
-                            .font(.system(size: 20, weight: .heavy))
-                            .tracking(-0.4)
-                            .foregroundStyle(ink)
-                        Text("Click a suitcase above, a suggestion below, or any row on the left to review its data. Hold ⌘ to select several.")
-                            .font(.system(size: 12))
-                            .foregroundStyle(muted)
-                            .fixedSize(horizontal: false, vertical: true)
+            if sideBySide {
+                ZStack(alignment: .leading) {
+                    CottonKnollingStage(parcels: candidatePins) { id in
+                        selectQuickPick(id, commandPressed: NSEvent.modifierFlags.contains(.command))
                     }
-                    Spacer(minLength: 0)
+                    .environment(\.cottonReservedLeftWidth, leftW)
+                    .frame(width: geo.size.width, height: geo.size.height)
+
+                    emptyChecklistColumn(ink: ink, muted: muted, rule: rule, unused: unused, topBytes: topBytes)
+                        .frame(width: leftW, height: geo.size.height)
                 }
-                .padding(.horizontal, 24)
-                .padding(.vertical, 16)
-
-                // High-signal cleanup candidates only: apps unused for 6+ months (no duplicate "More large apps")
-                if !unused.isEmpty {
+            } else {
+                ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        HStack {
-                            Text(String(localized: "Not used in 6 months"))
-                                .font(.system(size: 12, weight: .bold))
-                                .foregroundStyle(muted)
-                            Spacer()
-                            Text("\(unused.count)")
-                                .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
-                                .foregroundStyle(muted)
+                        CottonKnollingStage(parcels: candidatePins) { id in
+                            selectQuickPick(id, commandPressed: NSEvent.modifierFlags.contains(.command))
                         }
-                        .padding(.horizontal, 18)
-                        .padding(.top, 14)
-                        .padding(.bottom, 6)
+                        .frame(height: 230)
+                        .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
 
-                        ForEach(unused) { app in
-                            let appSize = model.size(of: app) ?? 0
-                            QuickPickAppRow(
-                                app: app,
-                                subtitle: quickSubtitle(for: app),
-                                isRunning: model.isRunning(app),
-                                isUnused: true,
-                                size: model.size(of: app),
-                                fraction: Double(appSize) / Double(topBytes)
-                            ) { commandPressed in
-                                selectQuickPick(app.id, commandPressed: commandPressed)
-                            }
-                        }
+                        emptyChecklistBody(ink: ink, muted: muted, rule: rule, unused: unused, topBytes: topBytes)
                     }
-                    .padding(.bottom, 6)
-                    .background(Surface.card(scheme), in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-                    .padding(.horizontal, 24)
-                    .padding(.bottom, 20)
                 }
             }
         }
     }
 
-    private func quickSectionHeader(title: String, count: Int, ink: Color, muted: Color, rule: Color) -> some View {
-        HStack {
-            Text(title.uppercased())
-                .font(.system(size: 10.5, weight: .heavy, design: .monospaced))
-                .tracking(0.8)
-                .foregroundStyle(ink)
-            Spacer()
-            Text("\(count)")
-                .font(.system(size: 10.5, weight: .medium, design: .monospaced))
-                .foregroundStyle(muted)
+    private func emptyChecklistColumn(ink: Color, muted: Color, rule: Color, unused: [InstalledApp], topBytes: Int64) -> some View {
+        ScrollView {
+            emptyChecklistBody(ink: ink, muted: muted, rule: rule, unused: unused, topBytes: topBytes)
         }
-        .padding(.horizontal, 24)
-        .padding(.vertical, 10)
-        .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+    }
+
+    private func emptyChecklistBody(ink: Color, muted: Color, rule: Color, unused: [InstalledApp], topBytes: Int64) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Choose an app")
+                    .font(.system(size: 26, weight: .heavy))
+                    .tracking(-0.7)
+                    .foregroundStyle(ink)
+                Text("Click a suitcase above, a suggestion below, or any row on the left to review its data. Hold ⌘ to select several.")
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, 24)
+            .padding(.vertical, 22)
+            .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1).padding(.horizontal, 24) }
+
+            if !unused.isEmpty {
+                HStack {
+                    Text(String(localized: "Not used in 6 months").uppercased())
+                        .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                        .tracking(0.7)
+                        .foregroundStyle(muted)
+                    Spacer()
+                    Text("\(unused.count)")
+                        .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(muted)
+                }
+                .padding(.horizontal, 24)
+                .padding(.top, 16)
+                .padding(.bottom, 6)
+
+                ForEach(unused) { app in
+                    let appSize = model.size(of: app) ?? 0
+                    QuickPickAppRow(
+                        app: app,
+                        subtitle: quickSubtitle(for: app),
+                        isRunning: model.isRunning(app),
+                        isUnused: true,
+                        size: model.size(of: app),
+                        fraction: Double(appSize) / Double(topBytes)
+                    ) { commandPressed in
+                        selectQuickPick(app.id, commandPressed: commandPressed)
+                    }
+                }
+                .padding(.bottom, 18)
+            }
+        }
     }
 
     private func selectQuickPick(_ id: InstalledApp.ID, commandPressed: Bool) {
@@ -255,7 +331,7 @@ private struct QuickPickAppRow: View {
     var body: some View {
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
-        let rule = Surface.edge(scheme)
+        let rule = Surface.hairline(scheme)
 
         Button {
             action(NSEvent.modifierFlags.contains(.command))
@@ -284,29 +360,20 @@ private struct QuickPickAppRow: View {
                             .truncationMode(.tail)
                     }
                 }
-                Spacer(minLength: 10)
-                let barShape = RoundedRectangle(cornerRadius: 3, style: .continuous)
-                ZStack(alignment: .leading) {
-                    barShape.fill(rule)
-                    barShape
-                        .fill(isUnused ? Surface.warn(scheme) : Page.apps.accent(scheme))
-                        .frame(width: max(4, 84 * CGFloat(max(0, min(1, fraction)))))
-                }
-                .frame(width: 84, height: 6)
-
+                Spacer(minLength: 8)
                 Text(size.map(bytes) ?? "…")
                     .font(.system(size: 11.5, weight: .semibold, design: .monospaced))
                     .monospacedDigit()
                     .foregroundStyle(ink)
-                    .frame(width: 72, alignment: .trailing)
 
                 Image(systemName: "chevron.right")
                     .font(.system(size: 9.5, weight: .bold))
                     .foregroundStyle(isHovered ? ink : muted.opacity(0.65))
             }
-            .padding(.horizontal, 18)
-            .padding(.vertical, 10)
-            .background(isHovered ? ink.opacity(0.04) : Color.clear, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
+            .padding(.horizontal, 24)
+            .padding(.vertical, 11)
+            .background(isHovered ? ink.opacity(0.035) : Color.clear)
+            .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1).padding(.horizontal, 24) }
             .contentShape(Rectangle())
         }
         .buttonStyle(FocusablePlainButtonStyle())

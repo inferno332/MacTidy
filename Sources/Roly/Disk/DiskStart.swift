@@ -10,53 +10,35 @@ struct DiskStart: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let paper = Surface.page(scheme)
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
+        let rule = Surface.hairline(scheme)
+        let usedFrac = (live.metrics?.disk?.percent ?? 55) / 100.0
 
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                // 1. Full-bleed Living 16-bit Archive Warehouse Diorama (Ottilie + Roly + real disk fullness)
-                ZStack(alignment: .topLeading) {
-                    WarehouseScene(
-                        containers: [],
-                        diskPercent: live.metrics?.disk?.percent ?? 0,
-                        isScanning: false,
-                        reserve: 500,
-                        paperOverride: paper
-                    ) { _ in
-                        model.start(at: .homeDirectory)
-                    }
-
+        SlidingCottonSheet(mode: .split) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
                     VStack(alignment: .leading, spacing: 0) {
-                        HStack(spacing: 8) {
-                            PixelBadgeView(icon: .drawer)
-                                .frame(width: 16, height: 14)
-                            Text(kickerText)
-                                .font(.system(size: 10.5, weight: .bold, design: .monospaced))
-                                .tracking(0.8)
-                                .foregroundStyle(muted)
-                        }
+                        Text(kickerText)
+                            .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                            .tracking(0.8)
+                            .foregroundStyle(Page.disk.accent(scheme))
 
                         Text("See what is filling your disk.")
-                            .font(.system(size: 32, weight: .heavy))
-                            .tracking(-0.9)
+                            .font(.system(size: 34, weight: .heavy))
+                            .tracking(-1.0)
                             .lineSpacing(-2)
                             .foregroundStyle(ink)
-                            .lineLimit(2)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.top, 12)
-
-                        Text("Bigger tiles take more space. macOS may ask for permission to read some folders during the scan.")
-                            .font(.system(size: 13))
-                            .foregroundStyle(muted)
-                            .lineLimit(3)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.top, 10)
 
-                        Spacer(minLength: 14)
+                        Text("Bigger tiles take more space. macOS may ask for permission to read some folders during the scan.")
+                            .font(.system(size: 13.5))
+                            .foregroundStyle(muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 8)
 
-                        HStack(spacing: 8) {
+                        HStack(spacing: 10) {
                             Button { model.start(at: .homeDirectory) } label: {
                                 HStack(spacing: 5) {
                                     Text("Scan Home Folder")
@@ -69,46 +51,45 @@ struct DiskStart: View {
                                 .ledgerButton(compact: false)
                                 .keyboardShortcut("o")
                         }
+                        .padding(.top, 18)
                     }
-                    .frame(width: 444, alignment: .leading)
-                    .padding(.leading, 28)
-                    .padding(.top, 24)
+                    .padding(.horizontal, 28)
+                    .padding(.top, 26)
                     .padding(.bottom, 22)
-                }
-                .frame(height: 252)
 
-                // 2. Clean floating live disk usage card
-                liveDiskStrip
-                    .background(Surface.card(scheme), in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-                    .padding(.horizontal, 24)
-                    .padding(.top, 8)
+                    Rectangle().fill(rule).frame(height: 1).padding(.horizontal, 28)
 
-                // 3. Clean floating Quick-Scan Locations card
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack {
-                        Text(String(localized: "Quick-scan locations"))
-                            .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(muted)
-                        Spacer()
-                        Text("\(quickTargets.count)")
-                            .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
-                            .foregroundStyle(muted)
-                    }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 14)
-                    .padding(.bottom, 6)
+                    liveDiskStrip
 
-                    ForEach(quickTargets) { target in
-                        DiskLocationRow(title: target.title, subtitle: target.subtitle) {
-                            model.start(at: target.url)
+                    Rectangle().fill(rule).frame(height: 1).padding(.horizontal, 28)
+
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack {
+                            Text(String(localized: "Quick-scan locations").uppercased())
+                                .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                                .tracking(0.7)
+                                .foregroundStyle(muted)
+                            Spacer()
+                            Text("\(quickTargets.count)")
+                                .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+                                .foregroundStyle(muted)
+                        }
+                        .padding(.horizontal, 28)
+                        .padding(.top, 16)
+                        .padding(.bottom, 6)
+
+                        ForEach(quickTargets) { target in
+                            DiskLocationRow(title: target.title, subtitle: target.subtitle) {
+                                model.start(at: target.url)
+                            }
                         }
                     }
+                    .padding(.bottom, 24)
                 }
-                .padding(.bottom, 6)
-                .background(Surface.card(scheme), in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-                .padding(.horizontal, 24)
-                .padding(.top, 14)
-                .padding(.bottom, 24)
+            }
+        } wideStage: {
+            CottonCenoteStage(usedFraction: usedFrac, drillDepth: 0) {
+                model.start(at: .homeDirectory)
             }
         }
         .task {
@@ -133,9 +114,9 @@ struct DiskStart: View {
 
         if let disk = live.metrics?.disk {
             let isTight = disk.percent >= 90
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 9) {
                 HStack(alignment: .firstTextBaseline) {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    HStack(alignment: .firstTextBaseline, spacing: 7) {
                         Text(bytes(disk.used))
                             .font(.system(size: 24, weight: .heavy))
                             .tracking(-0.5)
@@ -147,14 +128,14 @@ struct DiskStart: View {
                     }
                     Spacer()
                     Text("\(bytes(disk.free)) available")
-                        .font(.system(size: 12, weight: .bold, design: .monospaced))
+                        .font(.system(size: 11.5, weight: .bold, design: .monospaced))
                         .monospacedDigit()
                         .foregroundStyle(isTight ? warn : ok)
                 }
 
                 GeometryReader { geo in
                     let fraction = max(0, min(1, disk.percent / 100))
-                    let barShape = RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    let barShape = RoundedRectangle(cornerRadius: 3, style: .continuous)
                     ZStack(alignment: .leading) {
                         barShape.fill(rule)
                         barShape
@@ -162,12 +143,13 @@ struct DiskStart: View {
                             .frame(width: geo.size.width * fraction)
                     }
                 }
-                .frame(height: 10)
+                .frame(height: 6)
 
-                HStack(spacing: 16) {
+                HStack(spacing: 10) {
                     Text("\(Int(disk.percent.rounded()))% used")
                     Text(verbatim: "·")
                     Text("Click any folder below to inspect space immediately")
+                        .lineLimit(1)
                 }
                 .font(.system(size: 11, design: .monospaced))
                 .monospacedDigit()
@@ -196,26 +178,11 @@ struct DiskStart: View {
 
     private var quickTargets: [QuickTarget] {
         var targets: [QuickTarget] = [
-            QuickTarget(
-                id: "home",
-                title: String(localized: "Home Folder"),
-                subtitle: NSHomeDirectory(),
-                url: .homeDirectory
-            ),
-            QuickTarget(
-                id: "root",
-                title: String(localized: "Whole Disk"),
-                subtitle: "/",
-                url: URL(filePath: "/")
-            ),
+            QuickTarget(id: "home", title: String(localized: "Home Folder"), subtitle: NSHomeDirectory(), url: .homeDirectory),
+            QuickTarget(id: "root", title: String(localized: "Whole Disk"), subtitle: "/", url: URL(filePath: "/")),
         ]
         for volume in volumes {
-            targets.append(QuickTarget(
-                id: "vol-\(volume.url.path)",
-                title: volume.name,
-                subtitle: volume.url.path,
-                url: volume.url
-            ))
+            targets.append(QuickTarget(id: "vol-\(volume.url.path)", title: volume.name, subtitle: volume.url.path, url: volume.url))
         }
         let known = Set(targets.map { $0.url.path })
         for path in model.recent.paths where !known.contains(path) {
@@ -241,13 +208,11 @@ private struct DiskLocationRow: View {
     var body: some View {
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
-        let rule = Surface.edge(scheme)
+        let rule = Surface.hairline(scheme)
         let strongRule = Surface.strongEdge(scheme)
 
         Button(action: action) {
-            HStack(spacing: 14) {
-                PixelBadgeView(icon: .drawer)
-                    .frame(width: 18, height: 16)
+            HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .font(.system(size: 13.5, weight: .semibold))
@@ -258,7 +223,7 @@ private struct DiskLocationRow: View {
                         .lineLimit(1)
                         .truncationMode(.middle)
                 }
-                Spacer(minLength: 12)
+                Spacer(minLength: 10)
                 let btnShape = RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
                 Text("Scan →")
                     .font(.system(size: 11.5, weight: .semibold))
@@ -266,12 +231,12 @@ private struct DiskLocationRow: View {
                     .padding(.horizontal, 10)
                     .padding(.vertical, 4)
                     .background(isHovered ? ink.opacity(0.08) : Surface.card(scheme), in: btnShape)
-                    .overlay { btnShape.strokeBorder(strongRule.opacity(0.45), lineWidth: 1) }
+                    .overlay { btnShape.strokeBorder(strongRule.opacity(0.42), lineWidth: 1) }
             }
             .padding(.horizontal, 28)
-            .padding(.vertical, 13)
-            .background(isHovered ? ink.opacity(0.04) : Color.clear)
-            .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+            .padding(.vertical, 12)
+            .background(isHovered ? ink.opacity(0.035) : Color.clear)
+            .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1).padding(.horizontal, 28) }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
