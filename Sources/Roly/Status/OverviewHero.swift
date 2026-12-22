@@ -3,9 +3,8 @@ import SwiftUI
 import RolyArt
 import RolyCore
 
-/// Editorial Ledger (Direction 1) top spread: raw paper ticket copy on the left, hand-torn
-/// 16-bit workshop art seamlessly blended on the right, separated from the ledger below by
-/// one crisp 1.5 pt rule. Zero rounded cards, drop shadows or glowing borders.
+/// Left-sheet editorial lead for `StatusView`: calm Swiss display typography printed directly
+/// on the cold-press cotton / Charcoal Rag sheet while Roly's full-height torn studio sits beside it.
 struct OverviewHero: View {
     @Environment(LiveModel.self) private var live
     @Environment(\.colorScheme) private var scheme
@@ -15,101 +14,62 @@ struct OverviewHero: View {
     let open: (Page) -> Void
 
     var body: some View {
-        let advice = live.advice(batteryCapacity: status?.batteries?.first?.capacity,
-                                 brokenStartupItems: brokenStartupItems, newStartupItems: newStartupItems)
-        let metrics = live.metrics
-        let paper = Surface.page(scheme)
+        let advice = live.advice(
+            batteryCapacity: status?.batteries?.first?.capacity,
+            brokenStartupItems: brokenStartupItems,
+            newStartupItems: newStartupItems
+        )
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
         let warn = Surface.warn(scheme)
         let ok = Surface.ok(scheme)
         let hasIssue = !advice.isEmpty
 
-        ZStack(alignment: .topLeading) {
-            OfficeScene(
-                cpu: ((metrics?.cpuPercent ?? 0) / 5).rounded() * 5,
-                memory: ((metrics?.memory?.percent ?? 0) / 5).rounded() * 5,
-                disk: (metrics?.disk?.percent ?? 0).rounded(),
-                fanRpm: live.details?.fans.max() ?? 0,
-                labels: labels(metrics),
-                health: health(advice),
-                strain: strain(advice),
-                reserve: 460,
-                paperOverride: paper
-            ) { part in
-                switch part {
-                case .cpu, .memory:
-                    open(.processes)
-                case .disk:
-                    open(.disk)
-                case .roly:
-                    if let first = advice.first, let page = first.page, page != .status {
-                        open(page)
-                    } else {
-                        open(.clean)
-                    }
-                }
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                RoundedRectangle(cornerRadius: 2, style: .continuous)
+                    .fill(hasIssue ? warn : ok)
+                    .frame(width: 7.5, height: 7.5)
+                Text(kicker(advice))
+                    .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                    .tracking(0.8)
+                    .foregroundStyle(hasIssue ? warn : muted)
             }
 
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 8) {
-                    Rectangle()
-                        .fill(hasIssue ? warn : ok)
-                        .frame(width: 7, height: 7)
-                    Text(kicker(advice))
-                        .font(.system(size: 10.5, weight: .bold, design: .monospaced))
-                        .tracking(0.8)
-                        .foregroundStyle(muted)
+            Text(headline(advice))
+                .font(.system(size: 34, weight: .heavy))
+                .tracking(-1.0)
+                .lineSpacing(-2)
+                .foregroundStyle(ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 10)
+
+            Text(detail(advice))
+                .font(.system(size: 13.5))
+                .foregroundStyle(muted)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 8)
+
+            HStack(spacing: 10) {
+                if let first = advice.first, let page = first.page, page != .status {
+                    Button(String(localized: "Open \(page.title) →")) { open(page) }
+                        .ledgerPrimaryButton()
+                    Button("Find Clutter") { open(.clean) }
+                        .ledgerButton(compact: false)
+                } else {
+                    Button(String(localized: "Find Clutter →")) { open(.clean) }
+                        .ledgerPrimaryButton()
+                    Button(Page.processes.title) { open(.processes) }
+                        .ledgerButton(compact: false)
                 }
-
-                Text(headline(advice))
-                    .font(.system(size: 30, weight: .heavy))
-                    .tracking(-0.8)
-                    .lineSpacing(-2)
-                    .foregroundStyle(ink)
-                    .lineLimit(2)
-                    .frame(maxWidth: 380, alignment: .leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 10)
-
-                Text(detail(advice))
-                    .font(.system(size: 13))
-                    .foregroundStyle(muted)
-                    .lineLimit(2)
-                    .padding(.top, 8)
-
-                HStack(spacing: 10) {
-                    if let first = advice.first, let page = first.page, page != .status {
-                        Button(String(localized: "Open \(page.title) →")) { open(page) }
-                            .ledgerPrimaryButton()
-                        Button("Find Clutter") { open(.clean) }
-                            .ledgerButton(compact: false)
-                    } else {
-                        Button(String(localized: "Find Clutter →")) { open(.clean) }
-                            .ledgerPrimaryButton()
-                    }
-                }
-                .padding(.top, 18)
-
-                Spacer(minLength: 0)
             }
-            .frame(width: 440, alignment: .leading)
-            .padding(.leading, 28)
-            .padding(.top, 24)
-            .padding(.bottom, 18)
-            .animation(Motion.settle, value: advice)
+            .padding(.top, 18)
         }
-        .frame(height: 224)
-    }
-
-    private var osText: String {
-        let v = ProcessInfo.processInfo.operatingSystemVersion
-        return "macOS \(v.majorVersion).\(v.minorVersion)"
-    }
-
-    private func uptimeText(_ uptime: TimeInterval) -> String {
-        let hours = Int(uptime / 3600)
-        return hours >= 48 ? "UP \(hours / 24)D \(hours % 24)H" : "UP \(hours)H"
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 28)
+        .padding(.top, 26)
+        .padding(.bottom, 20)
+        .animation(Motion.settle, value: advice)
     }
 
     private func kicker(_ advice: [HealthAdvice]) -> String {
@@ -121,21 +81,6 @@ struct OverviewHero: View {
         case .none: advice.isEmpty ? "ALL CLEAR" : "CHECK"
         }
         return "\(tag) · \(Self.chip.uppercased())"
-    }
-
-    private func labels(_ metrics: LiveMetrics?) -> [(String, String)] {
-        let percent = { (value: Double?) in value.map { "\(Int($0.rounded()))%" } ?? "–" }
-        return [
-            (String(localized: "CPU"), percent(metrics?.cpuPercent)),
-            (String(localized: "Memory"), metrics?.memory.map { memoryBytes($0.used) } ?? "–"),
-            (String(localized: "Disk"), metrics?.disk.map { String(localized: "\(bytes($0.free)) free") } ?? "–"),
-        ]
-    }
-
-    private func health(_ advice: [HealthAdvice]) -> OfficeScene.Health {
-        if live.metrics == nil { return .unknown }
-        if advice.contains(where: Self.isSerious) { return .serious }
-        return advice.isEmpty ? .fine : .advice
     }
 
     private func strain(_ advice: [HealthAdvice]) -> OfficeScene.Strain {

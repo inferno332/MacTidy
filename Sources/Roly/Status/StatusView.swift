@@ -3,8 +3,9 @@ import SwiftUI
 import RolyArt
 import RolyCore
 
-/// Calm Overview: live workshop hero, 5 borderless floating metric cards, and a single
-/// full-width Heaviest Apps card with a quiet combined system footer.
+/// Full-sheet Overview ("The Archivist's Cotton Sheet"): one unbroken cotton / Charcoal Rag page
+/// with Swiss hairline typography & live metrics on the left and Roly's full-height torn-paper
+/// studio alcove on the right — zero horizontal banner cut, zero floating rounded boxes.
 struct StatusView: View {
     @Environment(LiveModel.self) private var live
     @Environment(\.colorScheme) private var scheme
@@ -18,38 +19,68 @@ struct StatusView: View {
     var body: some View {
         let broken = startup.items.count(where: \.isProgramMissing)
         let newCount = startup.newLabels.count
-        let topCount = processes.idleHelpers.isEmpty ? 5 : 4
+        let topCount = processes.idleHelpers.isEmpty ? 4 : 3
+        let metrics = live.metrics
 
-        VStack(spacing: 0) {
-            OverviewHero(
-                status: model.status,
-                brokenStartupItems: broken,
-                newStartupItems: newCount,
-                open: open
-            )
-            if let error = model.error {
-                ErrorBanner(message: error)
-                    .padding(.horizontal, 24)
-                    .padding(.top, 10)
+        SlidingCottonSheet(mode: .split) {
+            VStack(spacing: 0) {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        OverviewHero(
+                            status: model.status,
+                            brokenStartupItems: broken,
+                            newStartupItems: newCount,
+                            open: open
+                        )
+
+                        if let error = model.error {
+                            ErrorBanner(message: error)
+                                .padding(.horizontal, 28)
+                                .padding(.bottom, 12)
+                        }
+
+                        OverviewTiles(
+                            status: model.status,
+                            brokenStartupItems: broken,
+                            newStartupItems: newCount,
+                            open: open
+                        )
+
+                        // Clean Swiss hairline Heaviest Processes list printed directly on the cotton sheet
+                        AppUsageList(
+                            model: processes,
+                            search: "",
+                            startup: startup.items,
+                            compactColumns: true,
+                            top: .init(count: topCount) { open(.processes) }
+                        )
+                        .padding(.top, 8)
+                        .padding(.bottom, 14)
+                    }
+                }
+
+                Rectangle()
+                    .fill(Surface.hairline(scheme))
+                    .frame(height: 1)
+                    .padding(.horizontal, 28)
+
+                StatusCombinedFooter(healthCapacity: model.status?.batteries?.first?.capacity)
             }
-            OverviewTiles(
-                status: model.status,
-                brokenStartupItems: broken,
-                newStartupItems: newCount,
-                open: open
-            )
-
-            // Single full-width Heaviest Apps card (zero redundant right-hand ledger column)
-            VStack(alignment: .leading, spacing: 0) {
-                AppUsageList(model: processes, search: "", startup: startup.items, top: .init(count: topCount) { open(.processes) })
+        } wideStage: {
+            CottonOverviewStage(
+                cpuPercent: metrics?.cpuPercent ?? 0,
+                memoryPercent: metrics?.memory?.percent ?? 0,
+                diskPercent: metrics?.disk?.percent ?? 0
+            ) { part in
+                switch part {
+                case .cpu, .memory:
+                    open(.processes)
+                case .disk:
+                    open(.disk)
+                case .roly:
+                    open(.clean)
+                }
             }
-            .padding(.bottom, 6)
-            .background(Surface.card(scheme), in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-            .padding(.horizontal, 24)
-            .padding(.top, 6)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-
-            StatusCombinedFooter(healthCapacity: model.status?.batteries?.first?.capacity)
         }
         .refreshCommand(String(localized: "Check Again"), isEnabled: !model.isLoading) { Task { await model.refresh() } }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in Task { await startup.load() } }
@@ -69,10 +100,10 @@ private struct StatusCombinedFooter: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        HStack(spacing: 18) {
+        HStack(spacing: 16) {
             Text(verbatim: "NETWORK · \((live.connection ?? "OFFLINE").uppercased())")
             Text(verbatim: networkSpeed)
-            Spacer(minLength: 12)
+            Spacer(minLength: 8)
             Text(verbatim: batteryLabel)
             if let healthCapacity {
                 Text(verbatim: "\(healthCapacity)% HEALTH")
@@ -80,6 +111,7 @@ private struct StatusCombinedFooter: View {
         }
         .font(.system(size: 10.5, weight: .medium, design: .monospaced))
         .monospacedDigit()
+        .lineLimit(1)
         .foregroundStyle(Surface.muted(scheme))
         .padding(.horizontal, 28)
         .padding(.vertical, 10)

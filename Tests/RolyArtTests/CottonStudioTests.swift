@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import CoreGraphics
+import SwiftUI
+import Testing
+@testable import RolyArt
+
+@MainActor
+struct CottonStudioTests {
+    @Test func everyCottonPlateLoadsAndMatchesCanonicalLeftMarginTone() {
+        for plate in CottonPlate.allCases {
+            let light = CottonStudioArt.plate(plate, dark: false)
+            #expect(light != nil, "Missing light cotton plate for \(plate.rawValue)")
+            if let light {
+                let rgb = sampleRGB(of: light, x: 4, y: light.height / 2)
+                #expect(abs(rgb.r - CottonStudioArt.lightPaperRGB.red) < 0.03)
+                #expect(abs(rgb.g - CottonStudioArt.lightPaperRGB.green) < 0.03)
+                #expect(abs(rgb.b - CottonStudioArt.lightPaperRGB.blue) < 0.03)
+            }
+
+            let dark = CottonStudioArt.plate(plate, dark: true)
+            #expect(dark != nil, "Missing dark charcoal plate for \(plate.rawValue)")
+            if let dark {
+                let rgb = sampleRGB(of: dark, x: 4, y: dark.height / 2)
+                #expect(abs(rgb.r - CottonStudioArt.darkPaperRGB.red) < 0.03)
+                #expect(abs(rgb.g - CottonStudioArt.darkPaperRGB.green) < 0.03)
+                #expect(abs(rgb.b - CottonStudioArt.darkPaperRGB.blue) < 0.03)
+            }
+        }
+        #expect(CottonStudioArt.appIcon() != nil)
+    }
+
+    @Test func allCottonGalleryStagesRenderInLightAndDark() {
+        let stages: [AnyView] = [
+            AnyView(CottonOverviewStage(cpuPercent: 36, memoryPercent: 82, diskPercent: 60)),
+            AnyView(CottonCenoteStage(usedFraction: 0.62, drillDepth: 1, highlightedStratum: 2)),
+            AnyView(CottonKnollingStage(parcels: [.init(id: "d", title: "DerivedData", detail: "28.4 GB", weight: 1.0, selected: 1)])),
+            AnyView(CottonSystemStage(isActiveGlow: true)),
+            AnyView(CottonHistoryStage(isRestoring: true)),
+            AnyView(CottonMarginStage()),
+            AnyView(CottonCornerPeelView(thermalFraction: 0.5)),
+        ]
+
+        for scheme in [ColorScheme.light, ColorScheme.dark] {
+            for stage in stages {
+                let renderer = ImageRenderer(
+                    content: stage
+                        .frame(width: 480, height: 320)
+                        .environment(\.colorScheme, scheme)
+                )
+                renderer.scale = 1
+                renderer.proposedSize = ProposedViewSize(width: 480, height: 320)
+                let cg = renderer.cgImage
+                #expect(cg != nil)
+                #expect(cg?.width == 480)
+                #expect(cg?.height == 320)
+            }
+        }
+    }
+
+    private func sampleRGB(of image: CGImage, x: Int, y: Int) -> (r: Double, g: Double, b: Double) {
+        let patch = 8
+        var buf = [UInt8](repeating: 0, count: patch * patch * 4)
+        let cs = CGColorSpace(name: CGColorSpace.sRGB)!
+        let ctx = CGContext(
+            data: &buf, width: patch, height: patch,
+            bitsPerComponent: 8, bytesPerRow: patch * 4, space: cs,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
+        )!
+        ctx.draw(image, in: CGRect(x: -x, y: -(image.height - patch - y), width: image.width, height: image.height))
+        var rs = 0.0, gs = 0.0, bs = 0.0
+        for i in 0..<(patch * patch) {
+            rs += Double(buf[i * 4]) / 255.0
+            gs += Double(buf[i * 4 + 1]) / 255.0
+            bs += Double(buf[i * 4 + 2]) / 255.0
+        }
+        let n = Double(patch * patch)
+        return (rs / n, gs / n, bs / n)
+    }
+}

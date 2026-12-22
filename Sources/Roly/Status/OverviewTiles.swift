@@ -2,8 +2,8 @@
 import SwiftUI
 import RolyCore
 
-/// Editorial Ledger (Direction 1) 5-column ruled strip replacing the old 8 rounded boxes.
-/// Every cell opens the exact same interactive detail popover when clicked.
+/// Swiss hairline metric grid printed directly onto the cotton / Charcoal Rag sheet (zero floating
+/// rounded boxes). Every cell still opens its full interactive detail popover on click.
 struct OverviewTiles: View {
     @Environment(LiveModel.self) private var live
     @Environment(\.colorScheme) private var scheme
@@ -14,21 +14,41 @@ struct OverviewTiles: View {
 
     var body: some View {
         let metrics = live.metrics, details = live.details
+        let rule = Surface.hairline(scheme)
 
-        HStack(spacing: 10) {
-            cpuCell(metrics?.cpuPercent, details)
-            gpuCell(metrics?.gpuPercent, details?.gpuTemperature)
-            memoryCell(details?.memory)
-            diskCell(metrics?.disk, details?.disk)
-            fanCell(details)
+        VStack(spacing: 0) {
+            Rectangle().fill(rule).frame(height: 1)
+
+            // Row 1: CPU  |  Memory
+            HStack(spacing: 0) {
+                cpuCell(metrics?.cpuPercent, details)
+                    .frame(maxWidth: .infinity)
+                Rectangle().fill(rule).frame(width: 1)
+                memoryCell(details?.memory)
+                    .frame(maxWidth: .infinity)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+
+            Rectangle().fill(rule).frame(height: 1)
+
+            // Row 2: Disk  |  Cooling & GPU
+            HStack(spacing: 0) {
+                diskCell(metrics?.disk, details?.disk)
+                    .frame(maxWidth: .infinity)
+                Rectangle().fill(rule).frame(width: 1)
+                fanCell(details)
+                    .frame(maxWidth: .infinity)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+
+            Rectangle().fill(rule).frame(height: 1)
+
+            // Compact single-line GPU bar below the 2x2 grid so all 5 detail popovers remain accessible
+            gpuRow(metrics?.gpuPercent, details?.gpuTemperature)
+
+            Rectangle().fill(rule).frame(height: 1)
         }
-        .padding(.horizontal, 24)
-        .padding(.vertical, 8)
-        .frame(height: 124)
-    }
-
-    private func divider(_ color: Color) -> some View {
-        Rectangle().fill(color).frame(width: 1)
+        .padding(.horizontal, 28)
     }
 
     private static let gpuCores = LiveSampler.gpuCoreCount()
@@ -38,7 +58,7 @@ struct OverviewTiles: View {
     private func cpuCell(_ load: Double?, _ details: DetailMetrics?) -> some View {
         let isWarn = (details?.cpuTemperature ?? 0) >= 95
         return TileButton(title: "CPU") {
-            LedgerCell(
+            SheetMetricCell(
                 label: "CPU",
                 tag: tempText(details?.cpuTemperature),
                 tagIsWarning: isWarn,
@@ -46,31 +66,11 @@ struct OverviewTiles: View {
                 unit: "%",
                 footnote: details?.load.map { "\(ProcessInfo.processInfo.processorCount) cores · load \($0.formatted(.number.precision(.fractionLength(1))))" }
                     ?? "\(ProcessInfo.processInfo.processorCount) cores",
-                barFraction: (load ?? 0) / 100,
-                meterColor: .softBlue,
-                coreLoads: details?.cores.map(\.load)
+                isWarning: isWarn,
+                trailingPad: true
             )
         } details: {
             CPUDetails(details: details)
-        }
-    }
-
-    private func gpuCell(_ load: Double?, _ temperature: Double?) -> some View {
-        let isWarn = (temperature ?? 0) >= 95
-        return TileButton(title: "GPU") {
-            LedgerCell(
-                label: "GPU",
-                tag: tempText(temperature),
-                tagIsWarning: isWarn,
-                value: percent(load),
-                unit: "%",
-                footnote: Self.gpuCores.map { String(localized: "\($0)-core GPU") } ?? String(localized: "Graphics"),
-                barFraction: (load ?? 0) / 100,
-                meterColor: .softViolet,
-                series: live.history[.gpu]
-            )
-        } details: {
-            GPUDetails(load: load, temperature: temperature, cores: Self.gpuCores)
         }
     }
 
@@ -81,16 +81,15 @@ struct OverviewTiles: View {
             $0.pressure == .critical ? String(localized: "OVERLOADED") : isTight ? String(localized: "TIGHT") : String(localized: "NORMAL")
         }
         return TileButton(title: String(localized: "Memory")) {
-            LedgerCell(
+            SheetMetricCell(
                 label: String(localized: "Memory"),
                 tag: tag,
                 tagIsWarning: isTight,
                 value: percent(pct),
                 unit: "%",
                 footnote: memory.map { "\(memoryBytes($0.used)) · swap \(memoryBytes($0.swapUsed))" } ?? " ",
-                barFraction: (pct ?? 0) / 100,
-                meterColor: .softRose,
-                isWarning: isTight
+                isWarning: isTight,
+                leadingPad: true
             )
         } details: {
             if let memory { MemoryDetails(memory: memory) }
@@ -101,16 +100,15 @@ struct OverviewTiles: View {
         let used = shortBytes(Double(disk?.used ?? 0)), free = shortBytes(Double(disk?.free ?? 0))
         let isWarn = (disk?.percent ?? 0) >= 90
         return TileButton(title: String(localized: "Disk")) {
-            LedgerCell(
+            SheetMetricCell(
                 label: String(localized: "Disk"),
                 tag: String(localized: "\(free.number) \(free.unit) free"),
                 tagIsWarning: isWarn,
                 value: used.number,
                 unit: String(localized: "\(used.unit) used"),
                 footnote: activity.map { "R \(shortRate($0.read)) · W \(shortRate($0.written))" } ?? " ",
-                barFraction: (disk?.percent ?? 0) / 100,
-                meterColor: .softTeal,
-                isWarning: isWarn
+                isWarning: isWarn,
+                trailingPad: true
             )
         } details: {
             if let disk { StorageDetails(disk: disk) }
@@ -124,146 +122,110 @@ struct OverviewTiles: View {
         let isWarn = state != .nominal
         let tag = state == .nominal ? String(localized: "COOL") : state == .fair ? String(localized: "WARM") : String(localized: "HOT")
         return TileButton(title: String(localized: "Cooling")) {
-            LedgerCell(
+            SheetMetricCell(
                 label: fan == nil ? String(localized: "Temperature") : String(localized: "Fan"),
                 tag: tag,
                 tagIsWarning: isWarn,
                 value: (fan.map { Int($0.rounded()) } ?? heat.map { Temperature.degrees($0) })?.formatted() ?? "–",
                 unit: fan == nil ? Temperature.unit : String(localized: "RPM"),
                 footnote: fan == 0 ? String(localized: "Fan is resting") : String(localized: "Managed by macOS"),
-                barFraction: fan.map { $0 <= 0 ? 0 : min(max($0 / 6000.0, 0.08), 1.0) } ?? ((heat ?? 0) / 105.0),
-                meterColor: .softGreen,
                 isWarning: isWarn,
-                series: fan == nil ? live.history[.heat] : nil
+                leadingPad: true
             )
         } details: {
             CoolingDetails(details: details, cpuPeak: live.cpuHeatPeak)
         }
     }
+
+    private func gpuRow(_ load: Double?, _ temperature: Double?) -> some View {
+        let ink = Surface.ink(scheme)
+        let muted = Surface.muted(scheme)
+        let coresText = Self.gpuCores.map { String(localized: "\($0)-core GPU") } ?? String(localized: "Graphics")
+        return TileButton(title: "GPU") {
+            HStack(spacing: 8) {
+                Text(verbatim: "GPU")
+                    .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                    .tracking(0.7)
+                    .foregroundStyle(muted)
+                Text(coresText)
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(muted)
+                Spacer(minLength: 8)
+                if let t = tempText(temperature) {
+                    Text(t)
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundStyle(muted)
+                }
+                Text(verbatim: "\(percent(load))%")
+                    .font(.system(size: 13, weight: .bold, design: .monospaced))
+                    .monospacedDigit()
+                    .foregroundStyle(ink)
+            }
+            .padding(.vertical, 9)
+            .contentShape(Rectangle())
+        } details: {
+            GPUDetails(load: load, temperature: temperature, cores: Self.gpuCores)
+        }
+    }
 }
 
-private struct LedgerCell: View {
+private struct SheetMetricCell: View {
     let label: String
     let tag: String?
     let tagIsWarning: Bool
     let value: String
     let unit: String
     let footnote: String
-    let barFraction: Double
-    var meterColor: Color = .brand
     var isWarning: Bool = false
-    var coreLoads: [Double]? = nil
-    var series: [Double]? = nil
+    var leadingPad: Bool = false
+    var trailingPad: Bool = false
+    @State private var isHovered = false
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
-        let rule = Surface.edge(scheme)
         let warn = Surface.warn(scheme)
-        let warnFg = Surface.warnText(scheme)
-        let activeMeter = isWarning ? warn : meterColor
-        let badgeShape = RoundedRectangle(cornerRadius: Radius.badge, style: .continuous)
 
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 6) {
-                Circle()
-                    .fill(activeMeter)
-                    .frame(width: 6, height: 6)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 5) {
                 Text(label.uppercased())
                     .font(.system(size: 10.5, weight: .bold, design: .monospaced))
-                    .tracking(0.8)
-                    .foregroundStyle(muted)
+                    .tracking(0.7)
+                    .foregroundStyle(isWarning ? warn : muted)
                 Spacer(minLength: 4)
                 if let tag {
-                    if tagIsWarning {
-                        Text(tag)
-                            .font(.system(size: 9.5, weight: .heavy, design: .monospaced))
-                            .tracking(0.4)
-                            .foregroundStyle(warnFg)
-                            .padding(.horizontal, 5.5)
-                            .padding(.vertical, 2)
-                            .background(warn, in: badgeShape)
-                    } else {
-                        Text(tag)
-                            .font(.system(size: 10.5, weight: .medium, design: .monospaced))
-                            .monospacedDigit()
-                            .foregroundStyle(muted)
-                    }
+                    Text(tag)
+                        .font(.system(size: 10, weight: tagIsWarning ? .bold : .medium, design: .monospaced))
+                        .monospacedDigit()
+                        .foregroundStyle(tagIsWarning ? warn : muted)
                 }
             }
-            .frame(height: 18)
 
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(value)
-                    .font(.system(size: 31, weight: .heavy))
-                    .tracking(-0.8)
+                    .font(.system(size: 27, weight: .heavy))
+                    .tracking(-0.7)
                     .monospacedDigit()
                     .foregroundStyle(isWarning ? warn : ink)
                 Text(unit)
-                    .font(.system(size: 12.5, weight: .semibold))
+                    .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(muted)
                 Spacer(minLength: 0)
             }
-            .padding(.top, 8)
-
-            Spacer(minLength: 6)
-
-            // Crisp color-coded tactile analog instrument meter (zero blur or glow).
-            meterView(color: activeMeter, rule: rule)
-                .frame(height: 13, alignment: .bottom)
 
             Text(footnote)
-                .font(.system(size: 11, design: .monospaced))
-                .monospacedDigit()
+                .font(.system(size: 11.5))
                 .foregroundStyle(muted)
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .padding(.top, 7)
+                .minimumScaleFactor(0.82)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 13)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Surface.card(scheme), in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-        .contentShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-    }
-
-    @ViewBuilder
-    private func meterView(color: Color, rule: Color) -> some View {
-        let barShape = RoundedRectangle(cornerRadius: 1.5, style: .continuous)
-        if let coreLoads, !coreLoads.isEmpty {
-            HStack(alignment: .bottom, spacing: coreLoads.count > 12 ? 2 : 3) {
-                ForEach(Array(coreLoads.enumerated()), id: \.offset) { _, load in
-                    let pct = max(0.16, min(1.0, load / 100.0))
-                    barShape
-                        .fill(load >= 15 ? color : rule)
-                        .frame(height: 13 * pct)
-                        .frame(maxWidth: .infinity)
-                }
-            }
-        } else if let series, series.count >= 4 {
-            let slice = Array(series.suffix(10))
-            let top = max(slice.max() ?? 100, 20)
-            HStack(alignment: .bottom, spacing: 3) {
-                ForEach(Array(slice.enumerated()), id: \.offset) { _, v in
-                    let pct = max(0.16, min(1.0, v / top))
-                    barShape
-                        .fill(color)
-                        .frame(height: 13 * pct)
-                        .frame(maxWidth: .infinity)
-                }
-            }
-        } else {
-            let total = 10
-            let lit = max(0, min(total, Int((barFraction * Double(total)).rounded())))
-            HStack(spacing: 3) {
-                ForEach(0..<total, id: \.self) { idx in
-                    barShape
-                        .fill(idx < lit ? color : rule)
-                        .frame(height: 10)
-                        .frame(maxWidth: .infinity)
-                }
-            }
-        }
+        .padding(.vertical, 12)
+        .padding(.leading, leadingPad ? 16 : 2)
+        .padding(.trailing, trailingPad ? 16 : 2)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .background(isHovered ? ink.opacity(0.035) : Color.clear)
+        .contentShape(Rectangle())
+        .onHover { isHovered = $0 }
     }
 }

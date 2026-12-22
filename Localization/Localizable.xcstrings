@@ -120,16 +120,6 @@
         }
       }
     },
-    "%@ free": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "còn trống %@"
-          }
-        }
-      }
-    },
     "%@ free of %@": {
       "localizations": {
         "vi": {
@@ -6083,16 +6073,6 @@
         }
       }
     },
-    "Open Clean Up": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mở Dọn dẹp"
-          }
-        }
-      }
-    },
     "Open Now": {
       "localizations": {
         "vi": {
@@ -7898,6 +7878,16 @@
         }
       }
     },
+    "Show Scene": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện cảnh"
+          }
+        }
+      }
+    },
     "Show a cup while Keep Mac Awake is on": {
       "localizations": {
         "vi": {
@@ -8054,6 +8044,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bỏ qua vì đang mở: %@."
+          }
+        }
+      }
+    },
+    "Slide the paper sheet left to open Roly’s studio scene": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trượt tờ giấy sang trái để mở rộng cảnh làm việc của Roly"
+          }
+        }
+      }
+    },
+    "Slide the paper sheet right for a wider multi-column table": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trượt tờ giấy sang phải để mở rộng bảng nhiều cột"
           }
         }
       }
@@ -9960,6 +9970,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sóng Wi-Fi"
+          }
+        }
+      }
+    },
+    "Wide Table": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở rộng bảng"
           }
         }
       }

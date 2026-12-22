@@ -12,48 +12,69 @@ struct CleanView: View {
     @State private var filter = CleanFilter()
     @State private var focusedID: CleanItem.ID?
     @State private var previewed: URL?
+    @AppStorage("cleanTableExpanded") private var isTableExpanded = false
     @FocusState private var isListFocused: Bool
 
     var body: some View {
-        VStack(spacing: 0) {
-            if model.hasResults {
-                resultsStrip
-            } else if model.isScanning {
-                LedgerPageStrip(icon: .dustBall, title: String(localized: "Clean Up"), subtitle: subtitle) {
-                    Button("Stop", action: model.cancel).ledgerButton()
+        let sheetMode: CottonSheetMode = (model.hasResults && isTableExpanded) ? .expandedTable : .split
+
+        SlidingCottonSheet(mode: sheetMode) {
+            VStack(spacing: 0) {
+                if model.hasResults {
+                    resultsStrip
+                } else if model.isScanning {
+                    LedgerPageStrip(icon: .dustBall, title: String(localized: "Clean Up"), subtitle: subtitle) {
+                        Button("Stop", action: model.cancel).ledgerButton()
+                    }
+                    .overlay(alignment: .bottom) {
+                        Rectangle().fill(Surface.hairline(scheme)).frame(height: 1)
+                    }
+                }
+
+                notices
+
+                if model.isScanning && !model.hasResults {
+                    scanningState
+                } else if !model.hasResults {
+                    startBroadsheet
+                } else {
+                    resultsSummaryBand
+                    if hiddenCount > 0 {
+                        Text("\(hiddenCount) selected items are hidden by the search.")
+                            .font(.system(size: 11.5, design: .monospaced))
+                            .foregroundStyle(Surface.muted(scheme))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 24)
+                            .padding(.vertical, 8)
+                            .overlay(alignment: .bottom) {
+                                Rectangle().fill(Surface.edge(scheme)).frame(height: 1)
+                            }
+                    }
+                    list
+                    let moving = model.moving
+                    TrashBar(
+                        count: moving.count,
+                        size: moving.reduce(0) { $0 + $1.size },
+                        isWorking: model.isMoving || model.isScanning,
+                        question: hiddenCount == 0
+                            ? String(localized: "Move the selected items to the Trash?")
+                            : String(localized: "Move the selected items to the Trash, including \(hiddenCount) hidden by the search?"),
+                        warning: syncWarning(moving),
+                        freeSpace: model.freeSpace
+                    ) {
+                        await model.moveSelected(using: history)
+                    }
                 }
             }
-
-            notices
-
-            if model.isScanning && !model.hasResults {
-                scanningState
-            } else if !model.hasResults {
-                startBroadsheet
-            } else {
-                resultsSummaryBand
-                if hiddenCount > 0 {
-                    Text("\(hiddenCount) selected items are hidden by the search.")
-                        .font(.system(size: 11.5, design: .monospaced))
-                        .foregroundStyle(Surface.muted(scheme))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 24)
-                        .padding(.vertical, 8)
-                        .overlay(alignment: .bottom) {
-                            Rectangle().fill(Surface.edge(scheme)).frame(height: 1)
-                        }
-                }
-                list
-                let moving = model.moving
-                TrashBar(count: moving.count, size: moving.reduce(0) { $0 + $1.size },
-                         isWorking: model.isMoving || model.isScanning, question: hiddenCount == 0 ? String(localized: "Move the selected items to the Trash?")
-                            : String(localized: "Move the selected items to the Trash, including \(hiddenCount) hidden by the search?"),
-                         warning: syncWarning(moving), freeSpace: model.freeSpace) {
-                    await model.moveSelected(using: history)
+        } wideStage: {
+            CottonKnollingStage(parcels: model.hasResults ? scenePiles : []) { id in
+                if model.hasResults && !model.isMoving {
+                    togglePile(id)
+                } else if !model.isScanning && !model.isMoving {
+                    model.scan()
                 }
             }
         }
-        // The summary arrives and leaves in place, instead of pushing the page down at once.
         .motion(Motion.settle, value: model.result == nil)
         .onAppear {
             model.checkMole()
@@ -84,70 +105,54 @@ struct CleanView: View {
         if let skipped = model.skipped { SkippedNotice(title: skipped.title, undo: model.undoSkip).padding([.horizontal, .top], 20) }
     }
 
-    // MARK: - Full-Bleed Editorial Broadsheet Start State
+    // MARK: - Editorial Cotton Sheet Start State
 
     private var startBroadsheet: some View {
-        let paper = Surface.page(scheme)
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
+        let rule = Surface.hairline(scheme)
 
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                let startPhase: WorkshopScene.Phase = if let result = model.result, !result.moved.isEmpty { .done }
-                    else if model.hasScanned { .empty } else { .idle }
-                ZStack(alignment: .topLeading) {
-                    WorkshopScene(piles: [], phase: startPhase, reserve: 468, paperOverride: paper) { _ in
-                        if !model.isScanning && !model.isMoving { model.scan() }
-                    }
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(String(localized: "Clean Up").uppercased())
+                        .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                        .tracking(0.8)
+                        .foregroundStyle(Page.clean.accent(scheme))
 
-                    VStack(alignment: .leading, spacing: 0) {
-                        HStack(spacing: 6) {
-                            PixelBadgeView(icon: .dustBall)
-                                .frame(width: 15, height: 15)
-                            Text(String(localized: "Clean Up").uppercased())
-                                .font(.system(size: 10.5, weight: .bold, design: .monospaced))
-                                .tracking(0.8)
-                                .foregroundStyle(muted)
-                        }
+                    Text(startVerse)
+                        .font(.system(size: 34, weight: .heavy))
+                        .tracking(-1.0)
+                        .lineSpacing(-2)
+                        .foregroundStyle(ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 10)
 
-                        Text(startVerse)
-                            .font(.system(size: 30, weight: .heavy))
-                            .tracking(-0.8)
-                            .lineSpacing(-2)
-                            .foregroundStyle(ink)
-                            .lineLimit(2)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.top, 12)
+                    Text(model.hasScanned
+                         ? String(localized: "Everything looks clear right now. Scan again anytime to check caches and build folders.")
+                         : String(localized: "Caches, build folders, installer files, data from removed apps and old AI sessions. Scanning only looks. Nothing moves to the Trash until you select it."))
+                        .font(.system(size: 13.5))
+                        .foregroundStyle(muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 8)
 
-                        Text(model.hasScanned
-                             ? String(localized: "Everything looks clear right now. Scan again anytime to check caches and build folders.")
-                             : String(localized: "Caches, build folders, installer files, data from removed apps and old AI sessions. Scanning only looks. Nothing moves to the Trash until you select it."))
-                            .font(.system(size: 13))
-                            .foregroundStyle(muted)
-                            .lineLimit(3)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.top, 10)
-
-                        Spacer(minLength: 14)
-
-                        HStack(spacing: 10) {
-                            Button(action: model.scan) {
-                                HStack(spacing: 5) {
-                                    Text(model.hasScanned ? "Scan Again" : "Scan Mac")
-                                    Text(verbatim: "→")
-                                }
+                    HStack(spacing: 10) {
+                        Button(action: model.scan) {
+                            HStack(spacing: 5) {
+                                Text(model.hasScanned ? "Scan Again" : "Scan Mac")
+                                Text(verbatim: "→")
                             }
-                            .startAction()
                         }
+                        .startAction()
                     }
-                    .frame(width: 404, alignment: .leading)
-                    .padding(.leading, 28)
-                    .padding(.top, 24)
-                    .padding(.bottom, 22)
+                    .padding(.top, 18)
                 }
-                .frame(height: 248)
+                .padding(.horizontal, 28)
+                .padding(.top, 26)
+                .padding(.bottom, 22)
 
                 if !history.batches.isEmpty {
+                    Rectangle().fill(rule).frame(height: 1).padding(.horizontal, 28)
                     HStack(spacing: 14) {
                         MovedSoFar()
                         Spacer(minLength: 8)
@@ -157,47 +162,24 @@ struct CleanView: View {
                         .ledgerGhostButton(compact: true)
                     }
                     .padding(.horizontal, 28)
-                    .padding(.vertical, 16)
+                    .padding(.vertical, 14)
                 }
+
+                Rectangle().fill(rule).frame(height: 1).padding(.horizontal, 28)
+                scanScopeList
             }
         }
     }
 
-    private func statColumn(label: String, value: String, detail: String, valueColor: Color? = nil) -> some View {
-        let ink = Surface.ink(scheme)
-        let muted = Surface.muted(scheme)
-        return VStack(alignment: .leading, spacing: 6) {
-            Text(label.uppercased())
-                .font(.system(size: 10, weight: .bold, design: .monospaced))
-                .tracking(0.7)
-                .foregroundStyle(muted)
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(value)
-                    .font(.system(size: 22, weight: .heavy))
-                    .tracking(-0.4)
-                    .monospacedDigit()
-                    .foregroundStyle(valueColor ?? ink)
-                    .lineLimit(1)
-                Text(detail)
-                    .font(.system(size: 11.5, design: .monospaced))
-                    .foregroundStyle(muted)
-                    .lineLimit(1)
-            }
-        }
-        .padding(.horizontal, 28)
-        .padding(.vertical, 16)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-    }
-
-    private var scanScopeGrid: some View {
-        let rule = Surface.edge(scheme)
+    private var scanScopeList: some View {
+        let rule = Surface.hairline(scheme)
         let muted = Surface.muted(scheme)
         let ink = Surface.ink(scheme)
 
         return VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text("SCAN SCOPE · 4 CATEGORIES")
-                    .font(.system(size: 10.5, weight: .heavy, design: .monospaced))
+                    .font(.system(size: 10.5, weight: .bold, design: .monospaced))
                     .tracking(0.8)
                     .foregroundStyle(ink)
                 Spacer()
@@ -206,129 +188,98 @@ struct CleanView: View {
                     .foregroundStyle(muted)
             }
             .padding(.horizontal, 28)
-            .padding(.vertical, 11)
-            .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+            .padding(.vertical, 12)
+            .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1).padding(.horizontal, 28) }
 
-            HStack(spacing: 0) {
-                scopeCell(
-                    icon: .dustBall,
-                    title: String(localized: "System & App Caches"),
-                    description: String(localized: "Browser, Xcode and app caches that rebuild safely on next launch."),
-                    tag: String(localized: "Rebuilt automatically")
-                )
-                Rectangle().fill(rule).frame(width: 1)
-                scopeCell(
-                    icon: .toolbox,
-                    title: String(localized: "Build & Dev Folders"),
-                    description: String(localized: "DerivedData, SwiftPM caches and stale project build artifacts."),
-                    tag: String(localized: "Rebuilt automatically")
-                )
-            }
-            .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+            scopeRow(
+                title: String(localized: "System & App Caches"),
+                description: String(localized: "Browser, Xcode and app caches that rebuild safely on next launch."),
+                tag: String(localized: "Rebuilt automatically")
+            )
+            scopeRow(
+                title: String(localized: "Build & Dev Folders"),
+                description: String(localized: "DerivedData, SwiftPM caches and stale project build artifacts."),
+                tag: String(localized: "Rebuilt automatically")
+            )
+            scopeRow(
+                title: String(localized: "Removed App Leftovers"),
+                description: String(localized: "Support folders and preferences left behind by deleted apps."),
+                tag: String(localized: "Review first")
+            )
+            scopeRow(
+                title: String(localized: "Installers & Old Sessions"),
+                description: String(localized: "Old disk images, package installers and aged AI coding sessions."),
+                tag: String(localized: "Review first")
+            )
 
-            HStack(spacing: 0) {
-                scopeCell(
-                    icon: .box,
-                    title: String(localized: "Removed App Leftovers"),
-                    description: String(localized: "Support folders and preferences left behind by deleted apps."),
-                    tag: String(localized: "Review first")
-                )
-                Rectangle().fill(rule).frame(width: 1)
-                scopeCell(
-                    icon: .parcel,
-                    title: String(localized: "Installers & Old Sessions"),
-                    description: String(localized: "Old disk images, package installers and aged AI coding sessions."),
-                    tag: String(localized: "Review first")
-                )
-            }
-            .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
-
-            HStack {
-                Text("System files and open apps are protected by default.")
-                    .font(.system(size: 11, design: .monospaced))
-                    .foregroundStyle(muted)
-                Spacer()
-            }
-            .padding(.horizontal, 28)
-            .padding(.vertical, 14)
+            Text("System files and open apps are protected by default.")
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundStyle(muted)
+                .padding(.horizontal, 28)
+                .padding(.vertical, 14)
         }
     }
 
-    private func scopeCell(icon: ArtObject, title: String, description: String, tag: String) -> some View {
+    private func scopeRow(title: String, description: String, tag: String) -> some View {
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
+        let rule = Surface.hairline(scheme)
 
-        return HStack(alignment: .top, spacing: 14) {
-            PixelBadgeView(icon: icon)
-                .frame(width: 24, height: 24)
-                .padding(.top, 2)
-            VStack(alignment: .leading, spacing: 5) {
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline) {
                 Text(title)
                     .font(.system(size: 13.5, weight: .bold))
                     .foregroundStyle(ink)
-                Text(description)
-                    .font(.system(size: 12))
-                    .foregroundStyle(muted)
-                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
                 Text(tag.uppercased())
                     .font(.system(size: 9.5, weight: .semibold, design: .monospaced))
                     .tracking(0.5)
                     .foregroundStyle(muted)
-                    .padding(.top, 4)
             }
-            Spacer(minLength: 0)
+            Text(description)
+                .font(.system(size: 12))
+                .foregroundStyle(muted)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 28)
-        .padding(.vertical, 24)
-        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .padding(.vertical, 13)
+        .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1).padding(.horizontal, 28) }
     }
 
-    // MARK: - Full-Bleed Scanning State (No Results Yet)
+    // MARK: - Scanning State
 
     private var scanningState: some View {
-        let paper = Surface.page(scheme)
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
 
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                ZStack(alignment: .topLeading) {
-                    WorkshopScene(piles: [], phase: .scanning, reserve: 468, paperOverride: paper)
-
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack(spacing: 6) {
-                            PixelBadgeView(icon: .dustBall)
-                                .frame(width: 15, height: 15)
-                            Text("CLEAN UP · SCANNING")
-                                .font(.system(size: 10.5, weight: .bold, design: .monospaced))
-                                .tracking(0.8)
-                                .foregroundStyle(muted)
-                        }
-                        Text(model.progress.label)
-                            .font(.system(size: 24, weight: .heavy))
-                            .tracking(-0.5)
-                            .foregroundStyle(ink)
-                            .lineLimit(2)
-                        HStack(spacing: 12) {
-                            ScanProgressBar(progress: model.progress)
-                                .frame(maxWidth: 280)
-                            Button("Stop", action: model.cancel)
-                                .ledgerButton()
-                                .keyboardShortcut(.cancelAction)
-                        }
-                        Spacer(minLength: 10)
-                        Text("Scanning only looks. Nothing moves to the Trash until you choose it.")
-                            .font(.system(size: 12))
-                            .foregroundStyle(muted)
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("CLEAN UP · SCANNING")
+                        .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                        .tracking(0.8)
+                        .foregroundStyle(muted)
+                    Text(model.progress.label)
+                        .font(.system(size: 26, weight: .heavy))
+                        .tracking(-0.6)
+                        .foregroundStyle(ink)
+                        .lineLimit(2)
+                    HStack(spacing: 12) {
+                        ScanProgressBar(progress: model.progress)
+                            .frame(maxWidth: 260)
+                        Button("Stop", action: model.cancel)
+                            .ledgerButton()
+                            .keyboardShortcut(.cancelAction)
                     }
-                    .frame(width: 404, alignment: .leading)
-                    .padding(.leading, 28)
-                    .padding(.top, 24)
-                    .padding(.bottom, 22)
+                    Text("Scanning only looks. Nothing moves to the Trash until you choose it.")
+                        .font(.system(size: 12))
+                        .foregroundStyle(muted)
+                        .padding(.top, 4)
                 }
-                .frame(height: 224)
+                .padding(.horizontal, 28)
+                .padding(.vertical, 26)
 
-                scanScopeGrid.opacity(0.6)
+                scanScopeList.opacity(0.6)
             }
         }
     }
@@ -338,19 +289,22 @@ struct CleanView: View {
     private var resultsStrip: some View {
         LedgerPageStrip(icon: .dustBall, title: String(localized: "Clean Up"), subtitle: subtitle) {
             HStack(spacing: 6) {
-                LedgerSearchField(text: $filter.search, prompt: String(localized: "Search items"), width: 200)
-                LedgerSegmentedControl(
-                    selection: $filter.order,
-                    options: [
-                        (CleanFilter.Order.size, String(localized: "Size")),
-                        (CleanFilter.Order.name, String(localized: "Name")),
-                    ]
-                )
-                .help("Change the order inside each group")
-                Button("Copy List", systemImage: "doc.on.doc", action: copyList)
-                    .ledgerButton()
-                    .disabled(model.items.isEmpty)
-                    .help("Copy the selected items, or all shown when none is selected, as a Markdown table")
+                LedgerSearchField(text: $filter.search, prompt: String(localized: "Search items"), width: isTableExpanded ? 190 : 140)
+                if isTableExpanded {
+                    LedgerSegmentedControl(
+                        selection: $filter.order,
+                        options: [
+                            (CleanFilter.Order.size, String(localized: "Size")),
+                            (CleanFilter.Order.name, String(localized: "Name")),
+                        ]
+                    )
+                    .help("Change the order inside each group")
+                    Button("Copy List", systemImage: "doc.on.doc", action: copyList)
+                        .ledgerButton()
+                        .disabled(model.items.isEmpty)
+                        .help("Copy the selected items, or all shown when none is selected, as a Markdown table")
+                }
+                CottonSheetSlideButton(isTableExpanded: $isTableExpanded)
                 LedgerRefreshButton(
                     title: model.hasScanned ? String(localized: "Scan Again") : String(localized: "Scan Mac"),
                     isEnabled: !model.isScanning && !model.isMoving,
@@ -358,52 +312,41 @@ struct CleanView: View {
                 )
             }
         }
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(Surface.hairline(scheme)).frame(height: 1)
+        }
     }
 
     private var resultsSummaryBand: some View {
-        let paper = Surface.page(scheme)
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
-        let phase: WorkshopScene.Phase = model.isMoving ? .moving : model.isScanning ? .scanning : .found
 
-        return VStack(alignment: .leading, spacing: 0) {
-            WorkshopScene(
-                piles: scenePiles,
-                phase: phase,
-                reserve: 0,
-                paperOverride: paper,
-                tap: model.isMoving ? nil : { togglePile($0) }
-            )
-            .dioramaQuietStage()
-            .frame(height: 108)
-
-            HStack(alignment: .center, spacing: 16) {
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Text(bytes(model.totalSize))
-                            .figure(bytes(model.totalSize), size: .system(size: 26, weight: .heavy))
-                            .foregroundStyle(ink)
-                        Text("can be cleaned up. Pick whole groups here, or single items below.")
-                            .font(.system(size: 12.5))
-                            .foregroundStyle(muted)
-                            .lineLimit(1)
-                    }
-                    if model.isScanning {
-                        HStack(spacing: 6) {
-                            ScanProgressBar(progress: model.progress).frame(width: 160)
-                            Text(model.progress.label).font(.system(size: 11.5)).foregroundStyle(muted).lineLimit(1)
-                            Button("Stop", action: model.cancel).ledgerButton()
-                        }
-                        .padding(.top, 4)
-                    }
+        return HStack(alignment: .center, spacing: 14) {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(bytes(model.totalSize))
+                        .figure(bytes(model.totalSize), size: .system(size: 24, weight: .heavy))
+                        .foregroundStyle(ink)
+                    Text("can be cleaned up. Pick whole groups here, or single items below.")
+                        .font(.system(size: 12))
+                        .foregroundStyle(muted)
+                        .lineLimit(1)
                 }
-                Spacer(minLength: 8)
-                selectMenu
+                if model.isScanning {
+                    HStack(spacing: 6) {
+                        ScanProgressBar(progress: model.progress).frame(width: 140)
+                        Text(model.progress.label).font(.system(size: 11.5)).foregroundStyle(muted).lineLimit(1)
+                        Button("Stop", action: model.cancel).ledgerButton()
+                    }
+                    .padding(.top, 3)
+                }
             }
-            .padding(.horizontal, 24)
-            .padding(.vertical, 12)
-            .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1) }
+            Spacer(minLength: 8)
+            selectMenu
         }
+        .padding(.horizontal, 24)
+        .padding(.vertical, 12)
+        .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1) }
     }
 
     private var scenePiles: [SceneItem] {
@@ -427,8 +370,16 @@ struct CleanView: View {
                 let items = filter.apply(to: model.items[category] ?? [])
                 let isAgeShown = category == .aiSession && model.hasScanned && !filter.isSearching
                 if !items.isEmpty || isAgeShown {
-                    CleanSection(category: category, items: items, selection: $model.selection, isSearching: filter.isSearching,
-                                 openApps: model.openApps, quit: { app in Task { await model.quit(app) } }, protect: model.protect, preview: { previewed = $0 }) {
+                    CleanSection(
+                        category: category,
+                        items: items,
+                        selection: $model.selection,
+                        isSearching: filter.isSearching,
+                        openApps: model.openApps,
+                        quit: { app in Task { await model.quit(app) } },
+                        protect: model.protect,
+                        preview: { previewed = $0 }
+                    ) {
                         if isAgeShown {
                             SessionAgeMenu(days: model.sessionDays, change: model.listSessions).disabled(model.isScanning || model.isMoving)
                         }
@@ -440,12 +391,12 @@ struct CleanView: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .overlay {
-            if filter.isSearching, managed.isEmpty, !model.items.values.joined().contains(where: filter.matches) { ContentUnavailableView.search(text: filter.search) }
+            if filter.isSearching, managed.isEmpty, !model.items.values.joined().contains(where: filter.matches) {
+                ContentUnavailableView.search(text: filter.search)
+            }
         }
-        // Moved items leave the list one row at a time instead of vanishing.
         .motion(Motion.settle, value: model.items.values.reduce(0) { $0 + $1.count })
         .focused($isListFocused)
-        // Only while the list has focus, so ⌘A still selects text in the search field.
         .background {
             Button("All Shown", action: selectShown).keyboardShortcut("a").disabled(!isListFocused)
                 .opacity(0).accessibilityHidden(true)
@@ -458,12 +409,12 @@ struct CleanView: View {
         .quickLookPreview($previewed)
     }
 
-    /// One line for the empty page: an invitation, all tidy, or what was just carried off.
     private var startVerse: String {
         if let result = model.result, !result.moved.isEmpty {
             return String(localized: "Done. \(bytes(result.movedSize)) went to the Trash.")
         }
-        return model.hasScanned ? String(localized: "All tidy. Nothing to clean up.")
+        return model.hasScanned
+            ? String(localized: "All tidy. Nothing to clean up.")
             : String(localized: "Clutter gathers where no one looks.")
     }
 
@@ -476,17 +427,19 @@ struct CleanView: View {
         .help("Recommended selects only caches that apps and tools create again")
     }
 
-    /// One group per category shown, with what can be selected in it.
     private var piles: [GroupChips.Group] {
         CleanCategory.allCases.compactMap { category in
             let shown = filter.apply(to: model.items[category] ?? [])
             guard !shown.isEmpty else { return nil }
-            return GroupChips.Group(id: "\(category)", title: category.title, size: shown.reduce(0) { $0 + $1.size },
-                              state: GroupSelection(of: selectable(in: category), in: model.selection))
+            return GroupChips.Group(
+                id: "\(category)",
+                title: category.title,
+                size: shown.reduce(0) { $0 + $1.size },
+                state: GroupSelection(of: selectable(in: category), in: model.selection)
+            )
         }
     }
 
-    /// Items of a group that are shown and not held by an open app.
     private func selectable(in category: CleanCategory) -> [CleanItem.ID] {
         filter.apply(to: model.items[category] ?? []).filter { model.openApps.owner(of: $0) == nil }.map(\.id)
     }

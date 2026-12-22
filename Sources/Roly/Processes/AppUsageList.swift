@@ -11,6 +11,8 @@ struct AppUsageList: View {
     let startup: [StartupItem]
     /// False lists every process on its own row.
     var isGrouped = true
+    /// Hides secondary Power & PID columns when the cotton sheet is in compact 46% split mode.
+    var compactColumns = false
     /// Shows only the heaviest apps, after the pinned ones, with a button that opens the whole list.
     var top: Top?
     struct Top { let count: Int; let showAll: () -> Void }
@@ -70,11 +72,13 @@ struct AppUsageList: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 header(String(localized: "Memory").uppercased(), .memory).frame(width: AppUsageRow.memoryWidth, alignment: .trailing)
                 header("CPU", .cpu, help: String(localized: "Sort by CPU. 100% is one fully busy core."))
-                    .frame(width: AppUsageRow.cpuWidth, alignment: .trailing)
-                header(String(localized: "Power").uppercased(), .power, help: String(localized: "Sort by power. macOS gives no number for processes of other users."))
-                    .frame(width: AppUsageRow.powerWidth, alignment: .trailing)
-                Group { if top == nil { header("PID", .pid) } else { Text(verbatim: "PID") } }
-                    .frame(width: AppUsageRow.pidWidth, alignment: .trailing)
+                    .frame(width: compactColumns ? 64 : AppUsageRow.cpuWidth, alignment: .trailing)
+                if !compactColumns {
+                    header(String(localized: "Power").uppercased(), .power, help: String(localized: "Sort by power. macOS gives no number for processes of other users."))
+                        .frame(width: AppUsageRow.powerWidth, alignment: .trailing)
+                    Group { if top == nil { header("PID", .pid) } else { Text(verbatim: "PID") } }
+                        .frame(width: AppUsageRow.pidWidth, alignment: .trailing)
+                }
                 Color.clear.frame(width: AppUsageRow.menuWidth, height: 1)
             }
             .font(.system(size: 10, weight: .bold, design: .monospaced))
@@ -108,7 +112,7 @@ struct AppUsageList: View {
 
     private func row(_ group: ProcessGroup, isPinned: Bool, isExpanded: Binding<Bool>? = nil, isMember: Bool = false) -> some View {
         AppUsageRow(group: group, startup: startup, isExpandedValue: isExpanded?.wrappedValue ?? false, isPinnedValue: isPinned,
-                    isExpanded: isExpanded, isMember: isMember,
+                    compactColumns: compactColumns, isExpanded: isExpanded, isMember: isMember,
                     pin: isGrouped && !isMember ? .init(isPinned: isPinned) { togglePin(group.id) } : nil) {
             request = .init(name: group.name, process: group.main, force: $0)
         }

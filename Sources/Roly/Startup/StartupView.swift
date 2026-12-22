@@ -11,6 +11,7 @@ struct StartupView: View {
     @State private var pending: StartupItem?
     @State private var query = ""
     @State private var filter = Filter.all
+    @AppStorage("systemTableExpanded") private var isTableExpanded = false
 
     private enum Filter: CaseIterable, Hashable {
         case all, on, new, broken
@@ -28,71 +29,57 @@ struct StartupView: View {
         let toggleable = shown.filter(\.canToggle)
         let viewOnly = shown.filter { !$0.canToggle }
         let muted = Surface.muted(scheme)
-        let rule = Surface.edge(scheme)
+        let rule = Surface.hairline(scheme)
 
-        VStack(spacing: 0) {
-            LedgerPageStrip {
-                SystemSubPicker(page: $page)
-            } trailing: {
-                HStack(spacing: 8) {
-                    LedgerSearchField(text: $query, prompt: String(localized: "Search startup items"), width: 200)
-                    LedgerSegmentedControl(
-                        selection: $filter,
-                        options: Filter.allCases.map { ($0, $0.title) }
-                    )
-                    LedgerRefreshButton(title: String(localized: "Refresh"), isEnabled: !model.isLoading) {
-                        Task { await model.show() }
+        SlidingCottonSheet(mode: isTableExpanded ? .expandedTable : .split) {
+            VStack(spacing: 0) {
+                LedgerPageStrip {
+                    SystemSubPicker(page: $page)
+                } trailing: {
+                    HStack(spacing: 6) {
+                        LedgerSearchField(text: $query, prompt: String(localized: "Search startup items"), width: isTableExpanded ? 190 : 138)
+                        if isTableExpanded {
+                            LedgerSegmentedControl(
+                                selection: $filter,
+                                options: Filter.allCases.map { ($0, $0.title) }
+                            )
+                        }
+                        CottonSheetSlideButton(isTableExpanded: $isTableExpanded)
+                        LedgerRefreshButton(title: String(localized: "Refresh"), isEnabled: !model.isLoading) {
+                            Task { await model.show() }
+                        }
                     }
                 }
-            }
-
-            if let error = model.error {
-                ErrorBanner(message: error)
-                    .padding(.horizontal, 24)
-                    .padding(.top, 14)
-            }
-
-            StartupClockworkScene(
-                totalCount: model.items.count,
-                enabledCount: model.items.count { $0.isEnabled },
-                newCount: model.items.count { model.newLabels.contains($0.label) },
-                brokenCount: model.items.count { $0.isProgramMissing || model.runtimes[$0.id]?.failureCode != nil },
-                activeFilter: filterKey
-            ) { id in
-                switch id {
-                case "on": filter = filter == .on ? .all : .on
-                case "new": filter = filter == .new ? .all : .new
-                case "broken": filter = filter == .broken ? .all : .broken
-                default: filter = .all
+                .overlay(alignment: .bottom) {
+                    Rectangle().fill(Surface.hairline(scheme)).frame(height: 1)
                 }
-            }
-            .dioramaQuietStage()
-            .frame(height: 104)
-            .frame(maxWidth: .infinity)
-            .overlay(alignment: .bottom) {
-                Rectangle().fill(Surface.hairline(scheme)).frame(height: 1)
-            }
 
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    LedgerSectionHeader(
-                        title: String(localized: "Run in the background at login"),
-                        detail: "\(toggleable.count)",
-                        horizontalPadding: 24
-                    )
-                    StartupGroupList(items: toggleable, model: model, pending: $pending)
-
-                    LedgerSectionHeader(
-                        title: String(localized: "System services and security software"),
-                        detail: "\(viewOnly.count)",
-                        horizontalPadding: 24
-                    )
-                    .padding(.top, 8)
-                    StartupGroupList(items: viewOnly, model: model, pending: $pending)
-                    Text("View only. System services need administrator rights. Security software is left to its vendor.")
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(muted)
+                if let error = model.error {
+                    ErrorBanner(message: error)
                         .padding(.horizontal, 24)
+                        .padding(.top, 14)
+                }
+
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        LedgerSectionHeader(
+                            title: String(localized: "Run in the background at login"),
+                            detail: "\(toggleable.count)",
+                            horizontalPadding: 24
+                        )
+                        StartupGroupList(items: toggleable, model: model, pending: $pending)
+
+                        LedgerSectionHeader(
+                            title: String(localized: "System services and security software"),
+                            detail: "\(viewOnly.count)",
+                            horizontalPadding: 24
+                        )
+                        .padding(.top, 8)
+                        StartupGroupList(items: viewOnly, model: model, pending: $pending)
+                        Text("View only. System services need administrator rights. Security software is left to its vendor.")
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(muted)
+                            .padding(.horizontal, 24)
                         .padding(.vertical, 10)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.horizontal, 24) }
@@ -137,6 +124,9 @@ struct StartupView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .disabled(model.changing != nil)
+            }
+        } wideStage: {
+            CottonSystemStage(isActiveGlow: model.items.contains(where: \.isEnabled))
         }
         .refreshCommand(String(localized: "Refresh"), isEnabled: !model.isLoading) { Task { await model.show() } }
         .task { await model.show() }

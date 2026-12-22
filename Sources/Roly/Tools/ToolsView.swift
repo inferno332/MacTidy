@@ -8,33 +8,27 @@ struct ToolsView: View {
     @Environment(ToolsModel.self) private var model
     @Environment(LiveModel.self) private var live
     @Environment(\.colorScheme) private var scheme
+    @AppStorage("systemTableExpanded") private var isTableExpanded = false
 
     var body: some View {
-        VStack(spacing: 0) {
-            LedgerPageStrip {
-                SystemSubPicker(page: $page)
-            } trailing: {
-                LedgerRefreshButton(title: String(localized: "Refresh drives and addresses"), isEnabled: true, action: model.refresh)
-            }
-            ToolsBenchScene(
-                isAwakeOn: model.awake.isOn,
-                driveCount: model.drives.count,
-                isTestingSpeed: model.isTestingSpeed,
-                isOnline: live.connection != nil
-            ) {
-                if model.awake.isOn {
-                    model.awake.stop()
-                } else {
-                    model.awake.start(minutes: nil)
+        SlidingCottonSheet(mode: isTableExpanded ? .expandedTable : .split) {
+            VStack(spacing: 0) {
+                LedgerPageStrip {
+                    SystemSubPicker(page: $page)
+                } trailing: {
+                    HStack(spacing: 6) {
+                        CottonSheetSlideButton(isTableExpanded: $isTableExpanded)
+                        LedgerRefreshButton(title: String(localized: "Refresh drives and addresses"), isEnabled: true, action: model.refresh)
+                    }
                 }
+                .overlay(alignment: .bottom) {
+                    Rectangle().fill(Surface.hairline(scheme)).frame(height: 1)
+                }
+
+                columns
             }
-            .dioramaQuietStage()
-            .frame(height: 104)
-            .frame(maxWidth: .infinity)
-            .overlay(alignment: .bottom) {
-                Rectangle().fill(Surface.hairline(scheme)).frame(height: 1)
-            }
-            columns
+        } wideStage: {
+            CottonSystemStage(isActiveGlow: model.awake.isOn || model.isTestingSpeed)
         }
         .refreshCommand(String(localized: "Refresh"), isEnabled: true, run: model.refresh)
         .onAppear(perform: model.refresh)
@@ -48,25 +42,23 @@ struct ToolsView: View {
             ScrollView {
                 Group {
                     if isWide {
-                        HStack(alignment: .top, spacing: 16) {
-                            VStack(alignment: .leading, spacing: 12) {
-                                local
-                                Spacer(minLength: 0)
-                            }
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-
-                            VStack(alignment: .leading, spacing: 12) {
+                        HStack(alignment: .top, spacing: 20) {
+                            VStack(alignment: .leading, spacing: 0) {
                                 network
-                                Spacer(minLength: 0)
                             }
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                            .frame(maxWidth: .infinity, alignment: .topLeading)
+
+                            VStack(alignment: .leading, spacing: 0) {
+                                local
+                            }
+                            .frame(maxWidth: .infinity, alignment: .topLeading)
                         }
                         .padding(.horizontal, 24)
                         .padding(.bottom, 24)
                     } else {
-                        VStack(alignment: .leading, spacing: 12) {
-                            local
+                        VStack(alignment: .leading, spacing: 0) {
                             network
+                            local
                         }
                         .padding(.horizontal, 24)
                         .padding(.bottom, 24)
@@ -77,11 +69,10 @@ struct ToolsView: View {
         }
     }
 
-    /// Below this the speed test numbers wrap, so one column is better.
-    private static let twoColumnWidth: CGFloat = 920
+    private static let twoColumnWidth: CGFloat = 760
 
     @ViewBuilder private var local: some View {
-        let cardShape = RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+        let rule = Surface.hairline(scheme)
         if let error = model.error ?? model.awake.error {
             ErrorBanner(message: error)
                 .padding(.top, 14)
@@ -91,29 +82,29 @@ struct ToolsView: View {
         ToolCard(title: String(localized: "Keep Mac Awake"), note: awakeNote, symbol: "cup.and.saucer", color: .softRose) {
             AwakeMenu(awake: model.awake)
         }
-        .background(Surface.card(scheme), in: cardShape)
+        .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
 
         CleanScreenCard()
-            .background(Surface.card(scheme), in: cardShape)
+            .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
 
         DesktopIconsCard(model: model)
-            .background(Surface.card(scheme), in: cardShape)
+            .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
 
         if !model.drives.isEmpty {
             volumes
-                .background(Surface.card(scheme), in: cardShape)
+                .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
         }
     }
 
     @ViewBuilder private var network: some View {
-        let cardShape = RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+        let rule = Surface.hairline(scheme)
         LedgerSectionHeader(title: String(localized: "Network"))
         SpeedTestCard(model: model)
-            .background(Surface.card(scheme), in: cardShape)
+            .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
         NetworkUsageCard()
-            .background(Surface.card(scheme), in: cardShape)
+            .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
         liveConnection
-            .background(Surface.card(scheme), in: cardShape)
+            .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
     }
 
     private var liveConnection: some View {
@@ -184,8 +175,12 @@ struct ToolsView: View {
     private var volumes: some View {
         let muted = Surface.muted(scheme)
 
-        return ToolCard(title: String(localized: "External Drives"), note: String(localized: "Eject before you unplug."),
-                        symbol: "externaldrive", color: .softTeal) {
+        return ToolCard(
+            title: String(localized: "External Drives"),
+            note: String(localized: "Eject before you unplug."),
+            symbol: "externaldrive",
+            color: .softTeal
+        ) {
             if model.drives.count > 1 { Button("Eject All") { Task { await model.ejectAll() } }.ledgerButton().disabled(model.ejecting != nil) }
         } content: {
             VStack(spacing: 0) {

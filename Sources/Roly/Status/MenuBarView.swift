@@ -27,13 +27,13 @@ struct MenuBarView: View {
         let strongRule = Surface.hairline(scheme)
 
         VStack(alignment: .leading, spacing: 0) {
-            // 1. Living companion workshop vignette header
+            // 1. Living companion 3-ply corner peel header
             MenuBarCompanionHeader(pose: rolyPose(advice: firstAdvice)) {
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 6) {
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack(spacing: 7) {
                         Text(verbatim: "Roly")
-                            .font(.system(size: 13.5, weight: .heavy))
-                            .tracking(-0.2)
+                            .font(.system(size: 16, weight: .heavy))
+                            .tracking(-0.3)
                             .foregroundStyle(ink)
                         let stampShape = RoundedRectangle(cornerRadius: Radius.badge, style: .continuous)
                         Text(isAlert ? "CHECK" : "HEALTHY")
@@ -41,7 +41,7 @@ struct MenuBarView: View {
                             .tracking(0.4)
                             .foregroundStyle(isAlert ? warnFg : ok)
                             .padding(.horizontal, 5.5)
-                            .padding(.vertical, 1.5)
+                            .padding(.vertical, 2)
                             .background {
                                 if isAlert {
                                     stampShape.fill(warn)
@@ -52,21 +52,12 @@ struct MenuBarView: View {
                             }
                     }
                     Text(firstAdvice?.title ?? String(localized: "Everything is running smoothly."))
-                        .font(.system(size: 11.5))
+                        .font(.system(size: 12))
                         .foregroundStyle(muted)
-                        .lineLimit(1)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                Spacer(minLength: 4)
-                Button { open(.clean) } label: {
-                    let btnShape = RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(paper)
-                        .frame(width: 28, height: 28)
-                        .background(ink, in: btnShape)
-                }
-                .buttonStyle(.pressable)
-                .help("Open Clean Up")
+                Spacer(minLength: 0)
             }
             .overlay(alignment: .top) {
                 if isAlert { Rectangle().fill(warn).frame(height: 2) }
