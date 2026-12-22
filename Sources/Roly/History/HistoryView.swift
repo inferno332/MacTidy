@@ -8,7 +8,7 @@ struct HistoryView: View {
     @Environment(\.colorScheme) private var scheme
     @State private var restoring: UUID?
     @State private var query = ""
-    @AppStorage("historyTableExpanded") private var isTableExpanded = false
+    @AppStorage("historySheetExpanded") private var isTableExpanded = true
 
     private var days: [HistoryDay] { HistoryBatch.days(of: history.batches.filter { $0.matches(query) }) }
 

@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
+import RolyArt
 import RolyCore
 
 /// Lists every app and file that uninstalling the selected apps will move.
 struct BatchUninstallView: View {
     @Bindable var model: AppsModel
+    @AppStorage("appsSheetExpanded") private var isTableExpanded = true
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -14,19 +16,28 @@ struct BatchUninstallView: View {
 
         GeometryReader { geo in
             let sideBySide = geo.size.width >= 640
-            let leftW = min(380, floor(geo.size.width * 0.43))
+            let leftW = isTableExpanded
+                ? floor(geo.size.width * 0.72)
+                : min(430, floor(geo.size.width * 0.48))
 
             if sideBySide {
                 ZStack(alignment: .leading) {
-                    Departures(model: model)
-                        .environment(\.cottonReservedLeftWidth, leftW)
-                        .frame(width: geo.size.width, height: geo.size.height)
+                    Group {
+                        if isTableExpanded {
+                            CottonMarginStage()
+                        } else {
+                            Departures(model: model)
+                        }
+                    }
+                    .environment(\.cottonReservedLeftWidth, leftW)
+                    .frame(width: geo.size.width, height: geo.size.height)
 
                     ScrollView {
                         batchChecklist(ink: ink, muted: muted)
                     }
                     .frame(width: leftW, height: geo.size.height)
                 }
+                .animation(Motion.settle, value: isTableExpanded)
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
@@ -50,6 +61,7 @@ struct BatchUninstallView: View {
                         .tracking(-0.4)
                         .foregroundStyle(ink)
                     Spacer()
+                    CottonSheetSlideButton(isTableExpanded: $isTableExpanded)
                     Button("Clear selection", systemImage: "xmark") {
                         model.selectedIDs.removeAll()
                     }

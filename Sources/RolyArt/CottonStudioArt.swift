@@ -203,7 +203,7 @@ public struct CottonSeamlessBackdrop: View {
         let defaultMinX = W - drawW
         let tearXAtDefault = defaultMinX + drawW * plate.tearStartFraction
         let pushRight = max(0, reservedLeftWidth - tearXAtDefault)
-        let maxPush = drawW * (plate == .margin ? 0.14 : 0.22)
+        let maxPush = drawW * (plate == .margin ? 0.165 : 0.22)
         let artMinX = floor(defaultMinX + min(pushRight, maxPush))
         return CGRect(x: artMinX, y: drawY, width: drawW, height: drawH)
     }

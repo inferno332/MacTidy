@@ -15,7 +15,7 @@ struct UpdatesView: View {
     @State private var filter = Filter.all
     @State private var search = ""
     @State private var isHiddenExpanded = false
-    @AppStorage("updatesTableExpanded") private var isTableExpanded = false
+    @AppStorage("updatesSheetExpanded") private var isTableExpanded = true
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
