@@ -11,7 +11,7 @@ struct StartupView: View {
     @State private var pending: StartupItem?
     @State private var query = ""
     @State private var filter = Filter.all
-    @AppStorage("systemTableExpanded") private var isTableExpanded = false
+    @AppStorage("startupSheetExpanded") private var isTableExpanded = true
 
     private enum Filter: CaseIterable, Hashable {
         case all, on, new, broken

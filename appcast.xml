@@ -4,13 +4,13 @@
     <title>Roly</title>
     <item>
       <title>Roly 0.5.0</title>
-      <pubDate>Tue, 22 Dec 2026 15:27:50 +0000</pubDate>
+      <pubDate>Tue, 22 Dec 2026 15:54:08 +0000</pubDate>
       <sparkle:version>7</sparkle:version>
       <sparkle:shortVersionString>0.5.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
       <sparkle:fullReleaseNotesLink>https://github.com/inferno332/Roly/releases</sparkle:fullReleaseNotesLink>
       <description><![CDATA[<p><a href="https://github.com/inferno332/Roly/releases/tag/v0.5.0">See what is new in Roly 0.5.0</a></p>]]></description>
-      <enclosure url="https://github.com/inferno332/Roly/releases/download/v0.5.0/Roly-0.5.0.zip" type="application/octet-stream" sparkle:edSignature="7cIfVil4elIeYAc3nU8sJzTp5VaH+54cSu4aWwGruaAd7JrrPjXH/frsmlSGDI5wPXlRVSIfzE6ShecPdCWJBA==" length="13098787"/>
+      <enclosure url="https://github.com/inferno332/Roly/releases/download/v0.5.0/Roly-0.5.0.zip" type="application/octet-stream" sparkle:edSignature="SyZEf8Cm1PZTYZiUkVxjk3/PLM9ClvWXwLlASYWY3A3PJ6LmGMVL3/rzt5c5i6Bx+GtSD1Qf6ZNuulhZqCB7BQ==" length="13104645"/>
     </item>
   </channel>
 </rss>

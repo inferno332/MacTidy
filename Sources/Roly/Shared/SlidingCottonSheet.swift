@@ -11,8 +11,8 @@ enum CottonSheetMode: String, CaseIterable {
 
     var leftFraction: CGFloat {
         switch self {
-        case .split: 0.44
-        case .expandedTable: 0.74
+        case .split: 0.48
+        case .expandedTable: 0.77
         }
     }
 }
@@ -42,7 +42,7 @@ struct SlidingCottonSheet<SheetContent: View, WideStage: View>: View {
             let W = max(1, geo.size.width)
             let H = max(1, geo.size.height)
             let hideStage = W < 740
-            let effectiveLeftFrac: CGFloat = hideStage ? 1.0 : (W < 920 && mode == .split ? 0.48 : mode.leftFraction)
+            let effectiveLeftFrac: CGFloat = hideStage ? 1.0 : (W < 920 && mode == .split ? 0.50 : mode.leftFraction)
             let leftW = floor(W * effectiveLeftFrac)
 
             ZStack(alignment: .leading) {

@@ -12,7 +12,7 @@ struct CleanView: View {
     @State private var filter = CleanFilter()
     @State private var focusedID: CleanItem.ID?
     @State private var previewed: URL?
-    @AppStorage("cleanTableExpanded") private var isTableExpanded = false
+    @AppStorage("cleanSheetExpanded") private var isTableExpanded = true
     @FocusState private var isListFocused: Bool
 
     var body: some View {
