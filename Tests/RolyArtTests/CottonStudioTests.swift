@@ -48,7 +48,20 @@ struct CottonStudioTests {
     @Test func allCottonGalleryStagesRenderInLightAndDark() {
         let stages: [AnyView] = [
             AnyView(CottonOverviewStage(cpuPercent: 36, memoryPercent: 82, diskPercent: 60)),
-            AnyView(CottonCenoteStage(usedFraction: 0.62, drillDepth: 1, highlightedStratum: 2)),
+            AnyView(
+                CottonCenoteStage(
+                    usedFraction: 0.62,
+                    drillDepth: 2,
+                    strata: [
+                        .init(id: "/Users/test/Library", title: "Library", detail: "142 GB", weight: 1.0),
+                        .init(id: "/Users/test/Applications", title: "Applications", detail: "48 GB", weight: 0.34),
+                    ],
+                    highlightedID: "/Users/test/Library",
+                    isScanning: false,
+                    currentFolderName: "Caches"
+                )
+            ),
+            AnyView(CottonCenoteStage(usedFraction: 0.70, drillDepth: 0, isScanning: true)),
             AnyView(CottonKnollingStage(parcels: [.init(id: "d", title: "DerivedData", detail: "28.4 GB", weight: 1.0, selected: 1)])),
             AnyView(CottonSystemStage(isActiveGlow: true)),
             AnyView(CottonHistoryStage(isRestoring: true)),

@@ -6,6 +6,7 @@ import RolyCore
 struct DiskStart: View {
     let model: DiskModel
     @State private var volumes: [MountedVolume] = []
+    @State private var hoveredTargetID: String?
     @Environment(LiveModel.self) private var live
     @Environment(\.colorScheme) private var scheme
 
@@ -46,6 +47,10 @@ struct DiskStart: View {
                                 }
                             }
                             .startAction()
+                            .onHover { inside in
+                                if inside { hoveredTargetID = "home" }
+                                else if hoveredTargetID == "home" { hoveredTargetID = nil }
+                            }
 
                             Button("Choose Folder…", action: model.chooseFolder)
                                 .ledgerButton(compact: false)
@@ -78,8 +83,17 @@ struct DiskStart: View {
                         .padding(.top, 16)
                         .padding(.bottom, 6)
 
-                        ForEach(quickTargets) { target in
-                            DiskLocationRow(title: target.title, subtitle: target.subtitle) {
+                        ForEach(Array(quickTargets.enumerated()), id: \.element.id) { rank, target in
+                            DiskLocationRow(
+                                title: target.title,
+                                subtitle: target.subtitle,
+                                swatch: CottonCenoteStage.mineralColor(rank: min(rank, 4), dark: scheme == .dark),
+                                isHighlighted: hoveredTargetID == target.id,
+                                onHoverChange: { inside in
+                                    if inside { hoveredTargetID = target.id }
+                                    else if hoveredTargetID == target.id { hoveredTargetID = nil }
+                                }
+                            ) {
                                 model.start(at: target.url)
                             }
                         }
@@ -88,7 +102,20 @@ struct DiskStart: View {
                 }
             }
         } wideStage: {
-            CottonCenoteStage(usedFraction: usedFrac, drillDepth: 0) {
+            CottonCenoteStage(
+                usedFraction: usedFrac,
+                drillDepth: 0,
+                strata: startStrata,
+                highlightedID: hoveredTargetID,
+                onSelectStratum: { id in
+                    if let target = quickTargets.first(where: { $0.id == id }) {
+                        model.start(at: target.url)
+                    } else {
+                        model.start(at: .homeDirectory)
+                    }
+                },
+                onHoverStratum: { hoveredTargetID = $0 }
+            ) {
                 model.start(at: .homeDirectory)
             }
         }
@@ -196,11 +223,36 @@ struct DiskStart: View {
         }
         return targets
     }
+
+    private var startStrata: [SceneItem] {
+        let disk = live.metrics?.disk
+        return Array(quickTargets.prefix(5)).enumerated().map { idx, target in
+            let detail: String
+            switch target.id {
+            case "home":
+                detail = "~"
+            case "root":
+                detail = disk.map { bytes($0.used) } ?? "/"
+            default:
+                detail = ""
+            }
+            return SceneItem(
+                id: target.id,
+                title: target.title,
+                detail: detail,
+                weight: max(0.25, 1.0 - Double(idx) * 0.18),
+                selected: hoveredTargetID == target.id ? 1 : 0
+            )
+        }
+    }
 }
 
 private struct DiskLocationRow: View {
     let title: String
     let subtitle: String
+    let swatch: Color
+    let isHighlighted: Bool
+    let onHoverChange: (Bool) -> Void
     let action: () -> Void
     @State private var isHovered = false
     @Environment(\.colorScheme) private var scheme
@@ -210,9 +262,13 @@ private struct DiskLocationRow: View {
         let muted = Surface.muted(scheme)
         let rule = Surface.hairline(scheme)
         let strongRule = Surface.strongEdge(scheme)
+        let active = isHovered || isHighlighted
 
         Button(action: action) {
             HStack(spacing: 12) {
+                Circle()
+                    .fill(swatch)
+                    .frame(width: 8, height: 8)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .font(.system(size: 13.5, weight: .semibold))
@@ -230,16 +286,19 @@ private struct DiskLocationRow: View {
                     .foregroundStyle(ink)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 4)
-                    .background(isHovered ? ink.opacity(0.08) : Surface.card(scheme), in: btnShape)
-                    .overlay { btnShape.strokeBorder(strongRule.opacity(0.42), lineWidth: 1) }
+                    .background(active ? ink.opacity(0.08) : Surface.card(scheme), in: btnShape)
+                    .overlay { btnShape.strokeBorder(strongRule.opacity(active ? 0.65 : 0.42), lineWidth: 1) }
             }
             .padding(.horizontal, 28)
             .padding(.vertical, 12)
-            .background(isHovered ? ink.opacity(0.035) : Color.clear)
+            .background(active ? ink.opacity(0.04) : Color.clear)
             .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1).padding(.horizontal, 28) }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .onHover { isHovered = $0 }
+        .onHover { inside in
+            isHovered = inside
+            onHoverChange(inside)
+        }
     }
 }
