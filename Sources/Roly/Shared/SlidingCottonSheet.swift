@@ -85,6 +85,8 @@ struct CottonSheetSlideButton: View {
                 Image(systemName: isTableExpanded ? "sidebar.trailing" : "arrow.left.and.right")
                     .font(.system(size: 10.5, weight: .semibold))
                 Text(isTableExpanded ? "Show Scene" : "Wide Table")
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
             }
         }
         .ledgerGhostButton(compact: true)

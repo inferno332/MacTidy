@@ -19,23 +19,49 @@ struct TreemapTile: View {
 
     var body: some View {
         let active = isHovered || isStageHighlighted
+        let tileW = max(size.width - 3, 0)
+        let tileH = max(size.height - 3, 0)
+
         Button(action: openFolder) {
             let tileShape = RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
             tileShape
-                .fill(color.opacity(active ? 0.62 : 0.42))
+                .fill(color.opacity(active ? 0.62 : 0.44))
                 .strokeBorder(
-                    isSelected ? Color.primary.opacity(0.92) : (active ? Color.primary.opacity(0.55) : Color.primary.opacity(0.14)),
-                    lineWidth: isSelected ? 2 : (active ? 1.5 : 1)
+                    isSelected ? Color.primary.opacity(0.92) : (active ? Color.primary.opacity(0.50) : Color.primary.opacity(0.14)),
+                    lineWidth: isSelected ? 2 : (active ? 1.4 : 1)
                 )
                 .overlay(alignment: .topLeading) {
-                    if size.width > 64, size.height > 36 {
-                        VStack(alignment: .leading) {
-                            Text(entry.name).font(.callout.weight(.semibold)).lineLimit(1).truncationMode(.middle)
-                            HStack(spacing: 6) {
-                                Text(entry.sizeText)
-                                if let growth, growth > 0 { Text(verbatim: "+\(bytes(growth))").foregroundStyle(.primary) }
+                    if tileW > 56, tileH > 32 {
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                Text(entry.name)
+                                    .font(.system(size: 12.5, weight: .semibold))
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
+                                if tileW > 135, tileH > 54, total > 0 {
+                                    Spacer(minLength: 4)
+                                    Text(DiskShare.percentText(entry.size, of: total))
+                                        .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+                                        .monospacedDigit()
+                                        .foregroundStyle(.secondary)
+                                        .lineLimit(1)
+                                }
                             }
-                            .font(.caption).monospacedDigit()
+                            if tileW > 68, tileH > 48 {
+                                HStack(spacing: 6) {
+                                    Text(entry.sizeText)
+                                        .lineLimit(1)
+                                        .fixedSize(horizontal: true, vertical: false)
+                                    if tileW > 165, let growth, growth > 0 {
+                                        Text(verbatim: "+\(bytes(growth))")
+                                            .foregroundStyle(.primary.opacity(0.85))
+                                            .lineLimit(1)
+                                            .fixedSize(horizontal: true, vertical: false)
+                                    }
+                                }
+                                .font(.system(size: 11, design: .monospaced))
+                                .monospacedDigit()
+                            }
                         }
                         .padding(8)
                     }
@@ -43,7 +69,7 @@ struct TreemapTile: View {
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .frame(width: max(size.width - 3, 0), height: max(size.height - 3, 0))
+        .frame(width: tileW, height: tileH)
         .onHover { inside in
             isHovered = inside
             onHoverChange?(inside)

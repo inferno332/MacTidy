@@ -10,6 +10,7 @@ struct DiskView: View {
     @Environment(HistoryStore.self) private var history
     @Environment(LiveModel.self) private var live
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let model: DiskModel
     @AppStorage("diskLayout") private var layout = DiskLayout.map
     @State private var pending: DiskReport.Entry?
@@ -17,10 +18,12 @@ struct DiskView: View {
     @State private var isReviewing = false
     @State private var usage: [String: Date] = [:]
     @State private var hoveredPath: String?
+    @State private var lastDepth = 1
+    @State private var drillingDeeper = true
     /// Shows only large files of this kind.
     @State private var kind: FileKind?
     @AppStorage("largeFilesByAge") private var groupsByAge = false
-    @AppStorage("diskTableExpanded") private var isTableExpanded = false
+    @AppStorage("diskSheetExpanded") private var isTableExpanded = true
 
     var body: some View {
         Group {
@@ -34,7 +37,6 @@ struct DiskView: View {
                 } wideStage: {
                     CottonCenoteStage(
                         usedFraction: usedFraction,
-                        drillDepth: max(0, model.trail.count - 1),
                         isScanning: true
                     )
                 }
@@ -62,27 +64,7 @@ struct DiskView: View {
                 } wideStage: {
                     CottonCenoteStage(
                         usedFraction: usedFraction,
-                        drillDepth: max(0, model.trail.count - 1),
-                        strata: cenoteStrata,
-                        highlightedID: hoveredPath,
-                        currentFolderName: model.trail.last?.lastPathComponent,
-                        onSelectStratum: { path in
-                            if let entry = model.entries.first(where: { $0.path == path }) {
-                                if entry.isDir {
-                                    hoveredPath = nil
-                                    model.open(entry)
-                                } else {
-                                    previewed = URL(filePath: entry.path)
-                                }
-                            }
-                        },
-                        onHoverStratum: { hoveredPath = $0 },
-                        onAscend: {
-                            if model.canGoBack {
-                                hoveredPath = nil
-                                model.up()
-                            }
-                        }
+                        focusWeight: hoveredFocusWeight(in: report)
                     ) {
                         if let topDir = model.entries.sorted(by: { $0.size > $1.size }).first(where: \.isDir) {
                             hoveredPath = nil
@@ -140,7 +122,9 @@ struct DiskView: View {
                 .background(Surface.card(scheme), in: navShape)
                 .overlay { navShape.strokeBorder(Surface.strongEdge(scheme).opacity(0.42), lineWidth: 1) }
 
-                LedgerPageStripTitle(icon: .drawer, title: String(localized: "Disk Usage"), subtitle: subtitle)
+                if isTableExpanded && !model.isScanning {
+                    LedgerPageStripTitle(icon: .drawer, title: String(localized: "Disk Usage"), subtitle: subtitle)
+                }
             }
         } trailing: {
             HStack(spacing: 6) {
@@ -155,9 +139,15 @@ struct DiskView: View {
                 .accessibilityLabel("View as")
                 .help("View as a map, a list or the largest files")
 
-                if layout != .map {
+                if isTableExpanded {
                     Button("Choose Folder…", systemImage: "folder", action: model.chooseFolder)
                         .ledgerButton()
+                        .help("Choose another folder to scan (⌘O)")
+                        .keyboardShortcut("o")
+                } else {
+                    Button("Choose Folder…", systemImage: "folder", action: model.chooseFolder)
+                        .labelStyle(.iconOnly)
+                        .ledgerGhostButton(compact: true)
                         .help("Choose another folder to scan (⌘O)")
                         .keyboardShortcut("o")
                 }
@@ -191,31 +181,46 @@ struct DiskView: View {
     @ViewBuilder private func content(_ report: DiskReport) -> some View {
         switch layout {
         case .map:
-            TreemapView(
-                entries: model.entries,
-                total: report.totalSize,
-                growth: model.growth?.changes ?? [:],
-                selected: model.selection.paths,
-                highlightedPath: hoveredPath,
-                onHoverPath: { hoveredPath = $0 },
-                open: { entry in
-                    hoveredPath = nil
-                    model.open(entry)
-                },
-                trash: { pending = $0 },
-                preview: { previewed = URL(filePath: $0.path) },
-                toggle: model.toggle,
-                showList: { layout = .list }
-            )
+            let diveTransition: AnyTransition = reduceMotion
+                ? .identity
+                : .asymmetric(
+                    insertion: .scale(scale: drillingDeeper ? 0.95 : 1.05).combined(with: .opacity),
+                    removal: .opacity
+                )
+            ZStack {
+                TreemapView(
+                    entries: model.entries,
+                    total: report.totalSize,
+                    growth: model.growth?.changes ?? [:],
+                    selected: model.selection.paths,
+                    highlightedPath: hoveredPath,
+                    onHoverPath: { hoveredPath = $0 },
+                    open: { entry in
+                        hoveredPath = nil
+                        model.open(entry)
+                    },
+                    trash: { pending = $0 },
+                    preview: { previewed = URL(filePath: $0.path) },
+                    toggle: model.toggle,
+                    showList: { layout = .list }
+                )
+                .id(report.path)
+                .transition(diveTransition)
+            }
+            .animation(reduceMotion ? nil : Animation.spring(duration: 0.28, bounce: 0.04), value: report.path)
+            .onChange(of: model.trail.count) { oldCount, newCount in
+                drillingDeeper = newCount >= oldCount
+                lastDepth = newCount
+            }
             .padding(16)
         case .list:
             let sorted = model.entries.sorted { $0.size > $1.size }
             DiskEntryList(model: model, entries: sorted, scrollTarget: model.scrollTarget, pending: $pending, previewed: $previewed) { entry in
-                let rank = sorted.firstIndex(where: { $0.path == entry.path }) ?? 5
+                let rank = sorted.firstIndex(where: { $0.path == entry.path }) ?? 0
                 HStack(spacing: 10) {
                     Circle()
-                        .fill(rank < 5 ? CottonCenoteStage.mineralColor(rank: rank, dark: scheme == .dark) : Surface.muted(scheme).opacity(0.35))
-                        .frame(width: 8, height: 8)
+                        .fill(entry.isDir ? CottonCenoteStage.mineralColor(rank: rank, dark: scheme == .dark) : Surface.muted(scheme).opacity(0.4))
+                        .frame(width: 7, height: 7)
                     DiskRow(entry: entry, total: report.totalSize, growth: model.growth?.changes[entry.path], compact: !isTableExpanded) {
                         hoveredPath = nil
                         model.open(entry)
@@ -246,18 +251,13 @@ struct DiskView: View {
         }
     }
 
-    private var cenoteStrata: [SceneItem] {
-        let sorted = model.entries.sorted { $0.size > $1.size }
-        let topSize = max(sorted.first?.size ?? 1, 1)
-        return Array(sorted.prefix(5)).map { entry in
-            SceneItem(
-                id: entry.path,
-                title: entry.name,
-                detail: entry.sizeText,
-                weight: Double(entry.size) / Double(topSize),
-                selected: model.selection.paths.contains(entry.path) ? 1 : 0
-            )
+    private func hoveredFocusWeight(in report: DiskReport) -> Double? {
+        guard let hoveredPath,
+              report.totalSize > 0,
+              let entry = model.entries.first(where: { $0.path == hoveredPath }) else {
+            return nil
         }
+        return min(1.0, max(0.08, Double(entry.size) / Double(report.totalSize)))
     }
 
     private func ages(of files: [DiskReport.Entry]) -> [DiskEntryList<LargeFileRow>.Heading] {

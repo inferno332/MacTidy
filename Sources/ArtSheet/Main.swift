@@ -43,7 +43,7 @@ private struct CottonContactSheet: View {
             CottonOverviewStage(cpuPercent: 42, memoryPercent: 68, diskPercent: 61)
                 .environment(\.cottonReservedLeftWidth, 420)
                 .frame(width: 1080, height: 340)
-            CottonCenoteStage(usedFraction: 0.64, drillDepth: 1, highlightedStratum: 2)
+            CottonCenoteStage(usedFraction: 0.64, focusWeight: 0.72)
                 .environment(\.cottonReservedLeftWidth, 420)
                 .frame(width: 1080, height: 340)
             CottonKnollingStage(parcels: [
