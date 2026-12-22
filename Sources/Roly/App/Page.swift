@@ -3,13 +3,13 @@ import SwiftUI
 import RolyArt
 
 enum Page: String, CaseIterable, Identifiable {
-    case status, clean, apps, disk, processes, updates, startup, maintenance, tools, history
+    case status, clean, apps, updates, disk, processes, startup, maintenance, tools, history
     var id: Self { self }
 
     static let groups: [(title: String?, pages: [Page])] = [
         (nil, [.status]),
-        (String(localized: "Free Up Space"), [.clean, .apps, .disk, .history]),
-        (String(localized: "System"), [.processes, .startup, .updates, .maintenance, .tools]),
+        (String(localized: "Free Up Space"), [.clean, .apps, .updates, .disk, .history]),
+        (String(localized: "System"), [.processes, .startup, .maintenance, .tools]),
     ]
 
     /// Command-1 to Command-9, then Command-0.

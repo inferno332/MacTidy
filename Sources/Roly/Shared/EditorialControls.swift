@@ -224,6 +224,7 @@ struct LedgerSegmentedControl<T: Hashable>: View {
         let value: T
         let label: String
         var symbol: String? = nil
+        var badge: String? = nil
         var id: T { value }
     }
 
@@ -286,6 +287,18 @@ struct LedgerSegmentedControl<T: Hashable>: View {
                         Text(option.label)
                             .font(.system(size: compact ? 11.5 : 12, weight: isSelected ? .bold : .medium))
                             .lineLimit(1)
+                    }
+                    if let badge = option.badge, !badge.isEmpty {
+                        Text(badge)
+                            .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                            .monospacedDigit()
+                            .foregroundStyle(isSelected ? paper : muted)
+                            .padding(.horizontal, 4.5)
+                            .padding(.vertical, 1)
+                            .background(
+                                isSelected ? paper.opacity(0.18) : ink.opacity(0.08),
+                                in: RoundedRectangle(cornerRadius: 3, style: .continuous)
+                            )
                     }
                 }
                 .foregroundStyle(isSelected ? paper : (isHovered ? ink : muted))
@@ -530,6 +543,40 @@ struct LedgerSectionHeader: View {
         .padding(.top, 16)
         .padding(.bottom, 6)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Inline switcher shared across the 2 grouped Apps sub-pages (`Installed` and `Updates`),
+/// paired with a calm monospaced status subtitle at identical leading coordinates for zero layout jump.
+struct AppsSubPicker: View {
+    @Binding var page: Page
+    let updatesCount: Int
+    var subtitle: String? = nil
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        HStack(spacing: 10) {
+            LedgerSegmentedControl(
+                selection: $page,
+                options: [
+                    .init(value: Page.apps, label: String(localized: "Installed")),
+                    .init(
+                        value: Page.updates,
+                        label: Page.updates.title,
+                        badge: updatesCount > 0 ? "\(updatesCount)" : nil
+                    ),
+                ]
+            )
+            if let subtitle, !subtitle.isEmpty {
+                Text(subtitle)
+                    .font(.system(size: 11, weight: .medium, design: .monospaced))
+                    .monospacedDigit()
+                    .foregroundStyle(Surface.muted(scheme))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .layoutPriority(-1)
+            }
+        }
     }
 }
 

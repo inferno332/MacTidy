@@ -7,6 +7,8 @@ struct AppsView: View {
     @Environment(HistoryStore.self) private var history
     @Environment(\.colorScheme) private var scheme
     @Bindable var model: AppsModel
+    @Binding var page: Page
+    let updatesCount: Int
     @State private var search = ""
     @AppStorage("appsOrder") private var order = AppOrder.size
     @AppStorage("appsAscending") private var ascending = false
@@ -89,7 +91,9 @@ struct AppsView: View {
     }
 
     private func topStrip(count: Int) -> some View {
-        LedgerPageStrip(icon: .box, title: String(localized: "Uninstall Apps"), subtitle: subtitle(count: count)) {
+        LedgerPageStrip {
+            AppsSubPicker(page: $page, updatesCount: updatesCount, subtitle: subtitle(count: count))
+        } trailing: {
             HStack(spacing: 8) {
                 Button("Command Line Tools", systemImage: "terminal") { showsTools = true }
                     .ledgerGhostButton(compact: true)
