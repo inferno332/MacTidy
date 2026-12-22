@@ -49,7 +49,7 @@ struct AccessRequestSheet: View {
             }
         }
         .padding(24)
-        .background(Surface.page(scheme))
+        .cottonSheetBackground()
         .frame(width: 560)
         // A cheap check: opens one file and closes it. Stops when the sheet closes.
         .task {

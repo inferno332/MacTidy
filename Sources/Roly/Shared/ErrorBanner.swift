@@ -9,12 +9,13 @@ struct ErrorBanner: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-        // Roly worries inside a warm rounded notice with a terracotta edge bar.
         let content = HStack(spacing: 12) {
             RoundedRectangle(cornerRadius: 1.5, style: .continuous)
                 .fill(Surface.warn(scheme))
-                .frame(width: 3, height: 32)
-            RolyView(.worried, animates: false).frame(width: 50, height: 37)
+                .frame(width: 3, height: 24)
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Surface.warn(scheme))
             Text(message)
                 .font(.system(size: 12.5))
                 .foregroundStyle(Surface.ink(scheme))

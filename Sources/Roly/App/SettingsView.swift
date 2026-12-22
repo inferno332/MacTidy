@@ -17,6 +17,8 @@ struct SettingsView: View {
         .frame(width: 520)
         .frame(maxHeight: 640)
         .fixedSize(horizontal: false, vertical: true)
+        .scrollContentBackground(.hidden)
+        .cottonSheetBackground()
     }
 }
 

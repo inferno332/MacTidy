@@ -27,7 +27,7 @@ struct SystemReportView: View {
             }
         }
         .padding(20)
-        .background(Surface.page(scheme))
+        .cottonSheetBackground()
         .frame(width: 480)
         .task { moleVersion = await Self.findMole() }
     }

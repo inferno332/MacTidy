@@ -43,7 +43,7 @@ struct DiskReview: View {
             }
         }
         .padding(20)
-        .background(Surface.page(scheme))
+        .cottonSheetBackground()
         .frame(width: 520, height: 420)
         .onChange(of: items.isEmpty) { _, isEmpty in if isEmpty { dismiss() } }
     }

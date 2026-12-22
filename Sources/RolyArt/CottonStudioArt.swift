@@ -60,6 +60,11 @@ public enum CottonStudioArt {
         return loadJPEG(named: key)
     }
 
+    /// Seamless 512x512 periodic master archival sheet tile synchronized 1:1 across all 14 plates.
+    public static func paperSheet(dark: Bool) -> CGImage? {
+        loadJPEG(named: dark ? "cotton-sheet-dark" : "cotton-sheet-light")
+    }
+
     /// Returns the cropped pure left paper margin of `plate` in the exact same `CGColorSpace` for C0 mirror tiling.
     public static func cleanPaperStrip(_ plate: CottonPlate, dark: Bool) -> CGImage? {
         let key = "strip-\(plate.rawValue)-\(dark ? "dark" : "light")"
@@ -121,26 +126,20 @@ public struct CottonPaperFill: View {
         Canvas(opaque: true, rendersAsynchronously: false) { context, size in
             let W = max(1, size.width)
             let H = max(1, size.height)
-            guard let strip = CottonStudioArt.cleanPaperStrip(.overview, dark: dark) else {
+            guard let tile = CottonStudioArt.paperSheet(dark: dark) else {
                 context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(CottonStudioArt.paperColor(scheme)))
                 return
             }
-            let aspect = CGFloat(strip.width) / max(1, CGFloat(strip.height))
-            let tileW = max(64, ceil(H * aspect))
-            let resolved = context.resolve(Image(decorative: strip, scale: 1))
-            var curX: CGFloat = 0
-            var flip = false
-            while curX < W {
-                var sub = context
-                if flip {
-                    sub.translateBy(x: curX + tileW, y: 0)
-                    sub.scaleBy(x: -1, y: 1)
-                    sub.draw(resolved, in: CGRect(x: 0, y: 0, width: tileW + 1, height: H))
-                } else {
-                    sub.draw(resolved, in: CGRect(x: curX, y: 0, width: tileW + 1, height: H))
+            let tileSize: CGFloat = 512
+            let resolved = context.resolve(Image(decorative: tile, scale: 1))
+            var curY: CGFloat = 0
+            while curY < H {
+                var curX: CGFloat = 0
+                while curX < W {
+                    context.draw(resolved, in: CGRect(x: curX, y: curY, width: tileSize, height: tileSize))
+                    curX += tileSize
                 }
-                curX += tileW
-                flip.toggle()
+                curY += tileSize
             }
         }
         .accessibilityHidden(true)
@@ -233,41 +232,27 @@ public struct CottonSeamlessBackdrop: View {
             let drawH = rect.height
             let needsBackdropFill = artMinX > 0 || drawY > 0 || (drawY + drawH) < H
 
-            // Fill any exposed paper margin around the plate using the exact same CGImage's clean paper strip
-            // with 2D mirror-tiling so color-management and cotton/charcoal grain match seamlessly.
-            if needsBackdropFill, let strip = CottonStudioArt.cleanPaperStrip(plate, dark: dark) {
-                let resolvedStrip = context.resolve(Image(decorative: strip, scale: 1))
-                let stripW = max(56, ceil(drawW * plate.cleanLeadingFraction))
-                let tileH = max(120, drawH)
-
+            // Fill any exposed paper margin around the plate using the unified periodic master paper sheet
+            // so every split pane, header, and studio stage across the entire app shares one unbroken sheet.
+            if needsBackdropFill, let tile = CottonStudioArt.paperSheet(dark: dark) {
+                let resolvedTile = context.resolve(Image(decorative: tile, scale: 1))
+                let tileSize: CGFloat = 512
                 var curY: CGFloat = 0
-                var flipY = false
                 while curY < H {
                     var curX: CGFloat = 0
-                    var flipX = false
                     while curX < W {
-                        var sub = context
-                        sub.translateBy(
-                            x: flipX ? (curX + stripW) : curX,
-                            y: flipY ? (curY + tileH) : curY
-                        )
-                        sub.scaleBy(x: flipX ? -1 : 1, y: flipY ? -1 : 1)
-                        sub.draw(resolvedStrip, in: CGRect(x: 0, y: 0, width: stripW + 1, height: tileH + 1))
-                        curX += stripW
-                        flipX.toggle()
+                        context.draw(resolvedTile, in: CGRect(x: curX, y: curY, width: tileSize, height: tileSize))
+                        curX += tileSize
                     }
-                    curY += tileH
-                    flipY.toggle()
+                    curY += tileSize
                 }
             }
 
             let resolvedArt = context.resolve(Image(decorative: cg, scale: 1))
-            let isIsland = (plate == .knolling || plate == .cenote)
-
-            if isIsland && needsBackdropFill {
+            if needsBackdropFill {
                 context.drawLayer { layer in
                     layer.draw(resolvedArt, in: rect)
-                    let feather = min(28, min(drawW, drawH) * 0.06)
+                    let feather = min(26, min(drawW, drawH) * 0.05)
                     layer.blendMode = .destinationOut
                     if artMinX > 0 {
                         let leftFade = CGRect(x: artMinX - 1, y: drawY - 1, width: feather, height: drawH + 2)
@@ -305,26 +290,6 @@ public struct CottonSeamlessBackdrop: View {
                 }
             } else {
                 context.draw(resolvedArt, in: rect)
-                if artMinX > 0 {
-                    context.drawLayer { layer in
-                        // Feather any sub-pixel seam at artMinX over the identical mirror-tiled paper strip
-                        let feather: CGFloat = 18
-                        let seamRect = CGRect(x: artMinX, y: 0, width: feather, height: H)
-                        if let strip = CottonStudioArt.cleanPaperStrip(plate, dark: dark) {
-                            let resolvedStrip = layer.resolve(Image(decorative: strip, scale: 1))
-                            layer.draw(resolvedStrip, in: CGRect(x: artMinX, y: drawY, width: feather, height: drawH))
-                            layer.blendMode = .destinationOut
-                            layer.fill(
-                                Path(seamRect),
-                                with: .linearGradient(
-                                    Gradient(colors: [.white.opacity(0), .white]),
-                                    startPoint: CGPoint(x: seamRect.minX, y: seamRect.midY),
-                                    endPoint: CGPoint(x: seamRect.maxX, y: seamRect.midY)
-                                )
-                            )
-                        }
-                    }
-                }
             }
         }
         .accessibilityHidden(true)
@@ -694,5 +659,75 @@ public struct CottonMarginStage: View {
 
     public var body: some View {
         CottonSeamlessBackdrop(plate: .margin, reservedLeftWidth: reservedLeft)
+    }
+}
+
+// MARK: - Shared Stage Value Types & Menu Bar Companion Header
+
+/// Clickable hotspots on the Overview studio stage.
+public enum OfficePart: Sendable {
+    case cpu, memory, disk, roly
+}
+
+/// Companion mood state used by the Menu Bar and Welcome header.
+public enum RolyPose: String, CaseIterable, Sendable {
+    case idle, working, cleaning, celebrating, discovering, resting, curious, worried, curled
+}
+
+/// Module identifier token used by page strips.
+public enum ArtObject: String, CaseIterable, Sendable {
+    case dustBall, box, drawer, ledger, windUpKey, alarmClock, parcel, oilCan, toolbox
+}
+
+/// Real data item projected onto interactive studio parcel/update pins.
+public struct SceneItem: Identifiable, Sendable {
+    public let id: String
+    public let title: String
+    public let detail: String
+    /// Relative size from 0 to 1.
+    public let weight: Double
+    /// Selection fraction: 0 is untouched, 1 is selected.
+    public let selected: Double
+    public let extra: Double
+
+    public init(
+        id: String,
+        title: String,
+        detail: String = "",
+        weight: Double = 0.5,
+        selected: Double = 0,
+        extra: Double = 0
+    ) {
+        self.id = id
+        self.title = title
+        self.detail = detail
+        self.weight = min(max(weight, 0), 1)
+        self.selected = min(max(selected, 0), 1)
+        self.extra = min(max(extra, 0), 1)
+    }
+}
+
+/// Compact 3-ply torn cotton corner peel header for the Menu Bar Companion HUD and Welcome sheet.
+public struct MenuBarCompanionHeader<Content: View>: View {
+    let pose: RolyPose
+    @ViewBuilder let content: Content
+
+    public init(pose: RolyPose, @ViewBuilder content: () -> Content) {
+        self.pose = pose
+        self.content = content()
+    }
+
+    public var body: some View {
+        ZStack(alignment: .leading) {
+            CottonCornerPeelView(thermalFraction: pose == .worried ? 0.85 : 0.25)
+
+            HStack(spacing: 10) {
+                content
+            }
+            .padding(.leading, 16)
+            .padding(.trailing, 152)
+            .padding(.vertical, 14)
+        }
+        .frame(maxWidth: .infinity, minHeight: 96)
     }
 }

@@ -59,7 +59,7 @@ struct UpdateAllSheet: View {
             }
         }
         .padding(20)
-        .background(Surface.page(scheme))
+        .cottonSheetBackground()
         .frame(width: 400)
     }
 }

@@ -66,29 +66,6 @@ enum Page: String, CaseIterable, Identifiable {
         return Color(red: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
     }
 
-    /// The object that stands for the page in its start and empty states.
-    var artObject: ArtObject {
-        switch self {
-        case .status, .clean: .dustBall
-        case .apps: .box
-        case .disk: .drawer
-        case .history: .ledger
-        case .processes: .windUpKey
-        case .startup: .alarmClock
-        case .updates: .parcel
-        case .maintenance: .oilCan
-        case .tools: .toolbox
-        }
-    }
-
-    /// What Roly is doing beside the page's object before the page has anything to show.
-    var startPose: RolyPose {
-        switch self {
-        case .history, .startup: .resting
-        default: .idle
-        }
-    }
-
     /// Adaptive archival accent tone calibrated for crisp legibility on both newsprint and charcoal.
     func accent(_ scheme: ColorScheme) -> Color {
         let dark = scheme == .dark
@@ -130,16 +107,13 @@ enum Page: String, CaseIterable, Identifiable {
 /// A cream symbol on a small inked tile, drawn in the illustrations' line: an ink edge and a hard shadow.
 struct PageIcon: View {
     let page: Page
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        Group {
-            if page == .status {
-                PixelBadgeView(roly: .idle)
-            } else {
-                PixelBadgeView(icon: page.artObject)
-            }
-        }
-        .frame(width: 22, height: 22)
-        .accessibilityHidden(true)
+        Image(systemName: page.symbol)
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(page.accent(scheme))
+            .frame(width: 22, height: 22)
+            .accessibilityHidden(true)
     }
 }

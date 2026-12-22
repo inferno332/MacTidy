@@ -47,7 +47,7 @@ struct CommandLineTools: View {
                 }
             }
         }
-        .background(Surface.page(scheme))
+        .cottonSheetBackground()
         .frame(width: 640)
         .task { tools = await HomebrewFormula.installed() }
     }

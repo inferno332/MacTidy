@@ -21,10 +21,26 @@ struct CottonStudioTests {
             #expect(dark != nil, "Missing dark charcoal plate for \(plate.rawValue)")
             if let dark {
                 let rgb = sampleRGB(of: dark, x: 4, y: dark.height / 2)
-                #expect(abs(rgb.r - CottonStudioArt.darkPaperRGB.red) < 0.03)
-                #expect(abs(rgb.g - CottonStudioArt.darkPaperRGB.green) < 0.03)
-                #expect(abs(rgb.b - CottonStudioArt.darkPaperRGB.blue) < 0.03)
+                #expect(abs(rgb.r - CottonStudioArt.darkPaperRGB.red) < 0.02)
+                #expect(abs(rgb.g - CottonStudioArt.darkPaperRGB.green) < 0.02)
+                #expect(abs(rgb.b - CottonStudioArt.darkPaperRGB.blue) < 0.02)
             }
+        }
+        let lightSheet = CottonStudioArt.paperSheet(dark: false)
+        let darkSheet = CottonStudioArt.paperSheet(dark: true)
+        #expect(lightSheet?.width == 512)
+        #expect(darkSheet?.width == 512)
+        if let lightSheet {
+            let rgb = sampleRGB(of: lightSheet, x: 32, y: 32)
+            #expect(abs(rgb.r - CottonStudioArt.lightPaperRGB.red) < 0.015)
+            #expect(abs(rgb.g - CottonStudioArt.lightPaperRGB.green) < 0.015)
+            #expect(abs(rgb.b - CottonStudioArt.lightPaperRGB.blue) < 0.015)
+        }
+        if let darkSheet {
+            let rgb = sampleRGB(of: darkSheet, x: 32, y: 32)
+            #expect(abs(rgb.r - CottonStudioArt.darkPaperRGB.red) < 0.015)
+            #expect(abs(rgb.g - CottonStudioArt.darkPaperRGB.green) < 0.015)
+            #expect(abs(rgb.b - CottonStudioArt.darkPaperRGB.blue) < 0.015)
         }
         #expect(CottonStudioArt.appIcon() != nil)
     }

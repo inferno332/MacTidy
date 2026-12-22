@@ -128,6 +128,11 @@ private struct SceneSurface: ViewModifier {
 }
 
 extension View {
+    /// Applies the unified photographic cold-press cotton / Charcoal Rag sheet across auxiliary windows and sheets.
+    func cottonSheetBackground() -> some View {
+        background { CottonPaperFill().ignoresSafeArea() }
+    }
+
     /// Frames an illustrated scene on the page.
     func sceneSurface() -> some View { modifier(SceneSurface()) }
 

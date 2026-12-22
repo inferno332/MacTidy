@@ -6583,16 +6583,6 @@
         }
       }
     },
-    "Quick utilities": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tiện ích nhanh"
-          }
-        }
-      }
-    },
     "Quick-scan locations": {
       "localizations": {
         "vi": {

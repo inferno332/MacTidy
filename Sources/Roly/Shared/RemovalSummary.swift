@@ -19,8 +19,9 @@ struct RemovalSummary: View {
 
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 12) {
-                // Roly cheers when something moved and worries when nothing could.
-                RolyView(result.moved.isEmpty ? .worried : .celebrating).frame(width: 66, height: 48)
+                Image(systemName: result.moved.isEmpty ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(accent)
                 Text("Moved \(result.moved.count) items (\(bytes(result.movedSize))) to the Trash")
                     .font(.system(size: 13.5, weight: .semibold))
                     .foregroundStyle(ink)
