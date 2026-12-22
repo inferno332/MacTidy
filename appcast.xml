@@ -4,13 +4,19 @@
     <title>Roly</title>
     <item>
       <title>Roly 0.5.0</title>
-      <pubDate>Tue, 22 Dec 2026 15:54:08 +0000</pubDate>
+      <pubDate>Tue, 22 Dec 2026 16:30:50 +0000</pubDate>
       <sparkle:version>7</sparkle:version>
       <sparkle:shortVersionString>0.5.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
       <sparkle:fullReleaseNotesLink>https://github.com/inferno332/Roly/releases</sparkle:fullReleaseNotesLink>
-      <description><![CDATA[<p><a href="https://github.com/inferno332/Roly/releases/tag/v0.5.0">See what is new in Roly 0.5.0</a></p>]]></description>
-      <enclosure url="https://github.com/inferno332/Roly/releases/download/v0.5.0/Roly-0.5.0.zip" type="application/octet-stream" sparkle:edSignature="SyZEf8Cm1PZTYZiUkVxjk3/PLM9ClvWXwLlASYWY3A3PJ6LmGMVL3/rzt5c5i6Bx+GtSD1Qf6ZNuulhZqCB7BQ==" length="13104645"/>
+      <description><![CDATA[<p><strong>Roly 0.5.0</strong> redesigns the app around continuous torn cold-press cotton and charcoal rag sheets, merges Updates into the Apps tab, and rebalances workspace proportions for dense tables and file lists:</p>
+<ul>
+  <li><strong>Continuous torn-cotton &amp; charcoal-rag studio sheets</strong>: replaces banner boxes and floating cards with one unbroken 300gsm cold-press cotton sheet in Light Mode (<code>#ECE6DA</code>) and matte charcoal cotton rag in Dark Mode (<code>#22201D</code>), synchronized across every tab, split pane, menu bar popover, and modal sheet, plus a new torn-cotton peephole app icon.</li>
+  <li><strong>Real-data studio stages &amp; Disk Usage treemap refinements</strong>: Overview's brass desk lamp cone scales with live CPU load, Clean Up, Apps, and Updates project clickable byte- and version-tagged parcel pins onto Roly's cutting mat, Disk Usage pairs a 6-tone mineral treemap and smooth depth transitions with a 7-layer sculpted paper cenote well, and the Menu Bar panel features a 3-ply torn corner peel.</li>
+  <li><strong>Content-first workspace proportions (77–80% wide tables)</strong>: dense working screens (Clean Up results, selected App leftovers, Updates, scanned Disk Usage, Processes, Startup Items, and History) open to a wide workspace with Roly peeking from a slim right torn-paper margin and a one-click <code>Show Scene</code> toggle on every toolbar.</li>
+  <li><strong>Streamlined navigation &amp; lighter bundle</strong>: groups Installed and Updates inside the <code>Apps</code> tab (keeping all <code>⌘1</code>–<code>⌘0</code> shortcuts) and removes legacy vector and 16-bit pixel-art assets.</li>
+</ul>]]></description>
+      <enclosure url="https://github.com/inferno332/Roly/releases/download/v0.5.0/Roly-0.5.0.zip" type="application/octet-stream" sparkle:edSignature="y0V4XKox3z3HfyRzK3H+RPS+VEoxbeR+c6FH8aOYhcrYxCYKbJRW09QlSkXSxpUMU9OTStX261runWFKAgVTAA==" length="13104653"/>
     </item>
   </channel>
 </rss>
