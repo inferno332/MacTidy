@@ -9,6 +9,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/inferno332/Roly/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/inferno332/Roly?label=release&color=22201D"></a>
   <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-black?logo=apple">
   <img alt="Swift 6" src="https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white">
   <img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue">
@@ -26,13 +27,13 @@
     <td>
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/clean-up-dark.jpg">
-        <img src="docs/screenshots/clean-up.jpg" alt="The Clean Up page with interactive parcel tags on Roly's cutting mat">
+        <img src="docs/screenshots/clean-up.jpg" alt="The Clean Up page expanded to a wide workspace with Roly peeking from the torn right margin">
       </picture>
     </td>
     <td>
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/uninstall-apps-dark.jpg">
-        <img src="docs/screenshots/uninstall-apps.jpg" alt="The Uninstall Apps page with quick picks and byte-weighted parcel pins">
+        <img src="docs/screenshots/uninstall-apps.jpg" alt="The Uninstall Apps page with quick picks beside Roly's parcel cutting mat">
       </picture>
     </td>
   </tr>
@@ -44,7 +45,7 @@
     <td>
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/disk-usage-dark.jpg">
-        <img src="docs/screenshots/disk-usage.jpg" alt="The Disk Usage page with the 7-layer sculpted torn-paper cenote well and quick-scan locations">
+        <img src="docs/screenshots/disk-usage.jpg" alt="The Disk Usage page with quick-scan locations beside the 7-layer sculpted torn-paper cenote well">
       </picture>
     </td>
     <td>
@@ -62,13 +63,13 @@
     <td>
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/updates-dark.jpg">
-        <img src="docs/screenshots/updates.jpg" alt="The Updates page with available app and CLI updates beside Roly's parcel table">
+        <img src="docs/screenshots/updates.jpg" alt="The Updates sub-tab under Apps listing available App Store, Sparkle, and Homebrew updates">
       </picture>
     </td>
     <td>
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/startup-items-dark.jpg">
-        <img src="docs/screenshots/startup-items.jpg" alt="The Startup Items page beside Roly's walnut-and-brass instrument workbench">
+        <img src="docs/screenshots/startup-items.jpg" alt="The Startup Items sub-tab under System listing login items and background services">
       </picture>
     </td>
   </tr>
@@ -80,13 +81,13 @@
     <td>
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/maintenance-dark.jpg">
-        <img src="docs/screenshots/maintenance.jpg" alt="The Maintenance page with quick repairs beside Roly's instrument bench">
+        <img src="docs/screenshots/maintenance.jpg" alt="The Maintenance sub-tab under System with quick repairs beside Roly's instrument bench">
       </picture>
     </td>
     <td>
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/tools-dark.jpg">
-        <img src="docs/screenshots/tools.jpg" alt="The Tools page with network speed test and local utilities beside Roly's workbench">
+        <img src="docs/screenshots/tools.jpg" alt="The Tools sub-tab under System with network speed test and local utilities beside Roly's workbench">
       </picture>
     </td>
   </tr>
@@ -96,7 +97,7 @@
   </tr>
 </table>
 
-Roly never deletes anything permanently. Files go to the Trash only after you preview, select and confirm them, and the History page can put them back. Each page sits on a continuous cold-press cotton sheet (or matte charcoal rag in Dark Mode) with real-data interactive gouache studio stages and a sliding sheet toggle for wide multi-column tables.
+Roly never deletes anything permanently. Files go to the Trash only after you preview, select and confirm them, and the History page can put them back. The window sits on one continuous 300gsm cold-press cotton sheet (or matte charcoal rag in Dark Mode) with hand-painted gouache studio stages that react to live data, while dense lists and tables open to a wide 77–80% workspace with Roly peeking from a slim torn-paper margin and a one-click `Show Scene` toggle.
 
 ## Contents
 
@@ -115,16 +116,16 @@ Roly never deletes anything permanently. Files go to the Trash only after you pr
 
 | Page | What it does |
 | --- | --- |
-| Overview | Shows what needs attention alongside a 5-metric live strip (CPU, GPU, memory, disk, fan), the heaviest apps, and a Workshop Ledger with links to every module. Includes a companion menu bar panel with quick controls and an optional alert when the disk is almost full. |
-| Clean Up | Finds caches, logs, build folders, installers, duplicate files, large files you have not used in a long time, data left by removed apps, and old Claude Code, Codex and Cursor sessions. You can search, sort and preview before selecting, and keep an always-skip list. |
-| Uninstall Apps | Removes one or more apps with their data, or only the data. Shows quick picks for apps unused in 6+ months and large apps, filters with scoped counts, skips running apps, finds apps kept outside the Applications folders, and lists Homebrew command line tools with the command that removes them. |
-| Processes | Lists your own processes with memory, CPU and power use. You can search, quit or force quit them. |
-| Startup Items | Turns your background tasks on or off, removes broken items and notifies you about new ones. Also shows the background items built into apps. |
-| Updates | Covers Homebrew (one at a time or all), the App Store and apps that use Sparkle. You can skip updates and read release notes when the source has a release page. |
-| Tools | Keeps the Mac awake, cleans the screen, hides desktop icons, ejects external disks, tests network speed and shows which apps use the network. |
-| Disk Usage | Treemap and list view, Quick Look with the space bar, large files grouped by kind and last use. Swipe with two fingers to go back and forward. |
-| Maintenance | Resets Quick Look, DNS, the "Open With" menu, AirDrop, the clipboard, the keyboard menu, Finder, the Dock and a few more. |
-| History | Restores a whole group or single items that were moved to the Trash, even if Roly quit partway through. |
+| Overview | Shows what needs attention alongside a 5-metric live strip (CPU, GPU, memory, disk, fan), forgotten background helper detection, the heaviest apps, and live network and battery readings beside Roly's desk lamp stage. Includes a companion menu bar panel with a 3-ply torn corner peel, quick controls, and an optional alert when the disk is almost full. |
+| Clean Up | Finds caches, logs, build folders, installers, duplicate files, large files you have not used in a long time, data left by removed apps, and old Claude Code, Codex and Cursor sessions. You can search, sort and preview before selecting, toggle parcel tags on Roly's cutting mat, and keep an always-skip list. |
+| Uninstall Apps (`Apps`) | Removes one or more apps with their data, or only the data. Shows quick picks for apps unused in 6+ months, expands to a wide file-path checklist when inspecting leftovers, skips running apps, finds apps outside Applications folders, and lists Homebrew command line tools with the command that removes them. |
+| Updates (`Apps`) | Grouped inside the `Apps` tab (`⌘4`). Covers Homebrew (one at a time or all), the App Store and apps that use Sparkle. You can skip updates and read release notes when the source has a release page. |
+| Disk Usage | 6-tone mineral treemap with percentage shares and animated subfolder depth transitions, list view, Quick Look with the space bar, and large files grouped by kind and last use. Swipe with two fingers to go back and forward. |
+| Processes | Lists your own processes (grouped by app or flat) with memory, CPU and power use, `:port` lookup, and forgotten helper warnings. You can search, quit or force quit them. |
+| Startup Items (`System`) | Grouped under `System` (`⌘7`). Turns your background tasks on or off, removes broken items and notifies you about new ones. Also shows the background items built into apps. |
+| Maintenance (`System`) | Grouped under `System` (`⌘8`). Resets Quick Look, DNS, the "Open With" menu, AirDrop, the clipboard, the keyboard menu, Finder, the Dock and checks Spotlight, Touch ID `sudo`, and `.DS_Store` defaults. |
+| Tools (`System`) | Grouped under `System` (`⌘9`). Keeps the Mac awake, cleans the screen, hides desktop icons, ejects external disks, tests network speed and shows which apps use the network. |
+| History | Restores a whole group or single items (`⌘0`) that were moved to the Trash, even if Roly quit partway through. |
 
 ## Install
 
@@ -221,7 +222,7 @@ Roly updates itself with [Sparkle](https://sparkle-project.org). Each release ne
 3. Publish the files, so the download link in the appcast works:
 
    ```bash
-   gh release create v0.1.2 dist/Roly-0.1.2.dmg dist/Roly-0.1.2.zip dist/Roly-0.1.2.sha256 --title "Roly 0.1.2" --generate-notes
+   gh release create v0.5.0 dist/Roly-0.5.0.dmg dist/Roly-0.5.0.zip dist/Roly-0.5.0.sha256 --title "Roly 0.5.0" --generate-notes
    ```
 
 4. Commit `appcast.xml` and merge it into `main`. Installed copies find the update on their next check.
