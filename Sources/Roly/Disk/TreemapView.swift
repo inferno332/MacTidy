@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
+import RolyArt
 import RolyCore
 
 struct TreemapView: View {
@@ -8,16 +9,18 @@ struct TreemapView: View {
     /// Size change per path since the baseline scan.
     let growth: [String: Int64]
     let selected: Set<String>
+    var highlightedPath: String? = nil
+    var onHoverPath: ((String?) -> Void)? = nil
     let open: (DiskReport.Entry) -> Void
     let trash: (DiskReport.Entry) -> Void
     let preview: (DiskReport.Entry) -> Void
     let toggle: (DiskReport.Entry) -> Void
     let showList: () -> Void
 
-    /// Colours only separate neighbours; grey marks single files.
-    private static let palette: [Color] = [.softBlue, .softTeal, .softViolet, .softRose, .softGreen]
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
+        let dark = scheme == .dark
         // Beyond this many, tiles are too small to read or click.
         let slots = Treemap.slots(for: entries)
         GeometryReader { area in
@@ -27,9 +30,23 @@ struct TreemapView: View {
                 Group {
                     switch slot {
                     case .entry(let entry):
-                        TreemapTile(entry: entry, total: total, color: entry.isDir ? Self.palette[rank % Self.palette.count] : .gray,
-                                    isSelected: selected.contains(entry.path), growth: growth[entry.path], size: tile.size, open: open, trash: trash,
-                                    preview: preview, toggle: toggle)
+                        TreemapTile(
+                            entry: entry,
+                            total: total,
+                            color: entry.isDir ? CottonCenoteStage.mineralColor(rank: rank, dark: dark) : .gray,
+                            isSelected: selected.contains(entry.path),
+                            isStageHighlighted: highlightedPath == entry.path,
+                            growth: growth[entry.path],
+                            size: tile.size,
+                            onHoverChange: { inside in
+                                if inside { onHoverPath?(entry.path) }
+                                else if highlightedPath == entry.path { onHoverPath?(nil) }
+                            },
+                            open: open,
+                            trash: trash,
+                            preview: preview,
+                            toggle: toggle
+                        )
                     case .smaller(let count, let size):
                         smallerTile(count: count, size: size, tile: tile.size)
                     }

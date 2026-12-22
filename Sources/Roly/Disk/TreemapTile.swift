@@ -7,8 +7,10 @@ struct TreemapTile: View {
     let total: Int64
     let color: Color
     let isSelected: Bool
+    var isStageHighlighted: Bool = false
     let growth: Int64?
     let size: CGSize
+    var onHoverChange: ((Bool) -> Void)? = nil
     let open: (DiskReport.Entry) -> Void
     let trash: (DiskReport.Entry) -> Void
     let preview: (DiskReport.Entry) -> Void
@@ -16,15 +18,19 @@ struct TreemapTile: View {
     @State private var isHovered = false
 
     var body: some View {
+        let active = isHovered || isStageHighlighted
         Button(action: openFolder) {
             let tileShape = RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
             tileShape
-                .fill(color.opacity(isHovered ? 0.56 : 0.42))
-                .strokeBorder(isSelected ? Color.primary.opacity(0.92) : (isHovered ? Color.primary.opacity(0.42) : Color.primary.opacity(0.14)), lineWidth: isSelected ? 2 : 1)
+                .fill(color.opacity(active ? 0.62 : 0.42))
+                .strokeBorder(
+                    isSelected ? Color.primary.opacity(0.92) : (active ? Color.primary.opacity(0.55) : Color.primary.opacity(0.14)),
+                    lineWidth: isSelected ? 2 : (active ? 1.5 : 1)
+                )
                 .overlay(alignment: .topLeading) {
                     if size.width > 64, size.height > 36 {
                         VStack(alignment: .leading) {
-                            Text(entry.name).font(.callout.weight(.medium)).lineLimit(1).truncationMode(.middle)
+                            Text(entry.name).font(.callout.weight(.semibold)).lineLimit(1).truncationMode(.middle)
                             HStack(spacing: 6) {
                                 Text(entry.sizeText)
                                 if let growth, growth > 0 { Text(verbatim: "+\(bytes(growth))").foregroundStyle(.primary) }
@@ -38,7 +44,10 @@ struct TreemapTile: View {
         }
         .buttonStyle(.plain)
         .frame(width: max(size.width - 3, 0), height: max(size.height - 3, 0))
-        .onHover { isHovered = $0 }
+        .onHover { inside in
+            isHovered = inside
+            onHoverChange?(inside)
+        }
         .help("\(entry.name), \(entry.sizeText), \(DiskShare.percentText(entry.size, of: total))")
         .accessibilityLabel("\(entry.name), \(entry.sizeText)")
         .contextMenu { DiskEntryMenu(entry: entry, isSelected: isSelected, open: openFolder, trash: { trash(entry) }, preview: { preview(entry) }, toggle: { toggle(entry) }) }

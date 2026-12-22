@@ -412,12 +412,25 @@ public struct CottonOverviewStage: View {
 }
 
 /// Sculpted 7-Layer Paper Cenote stage for `Disk Usage`.
+/// 7-Layer Sculpted Torn-Paper Cenote Well stage for `Disk Usage`.
+/// Connects real directories/volumes to the 5 sculpted paper ledges, projects a warm light cone from Roly's
+/// brass spyglass onto the hovered stratum, pulses the abyss lantern while scanning, and dives smoothly via
+/// GPU `.scaleEffect` as the user drills deeper into subfolders.
 public struct CottonCenoteStage: View {
     public let usedFraction: Double
     public let drillDepth: Int
     public let highlightedStratum: Int?
+    public let strata: [SceneItem]
+    public let highlightedID: String?
+    public let isScanning: Bool
+    public let currentFolderName: String?
+    public var onSelectStratum: ((String) -> Void)?
+    public var onHoverStratum: ((String?) -> Void)?
+    public var onAscend: (() -> Void)?
     public var onTapCore: (() -> Void)?
 
+    @State private var localHoveredID: String?
+    @State private var scanPulse = false
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.cottonReservedLeftWidth) private var reservedLeft
@@ -426,74 +439,367 @@ public struct CottonCenoteStage: View {
         usedFraction: Double,
         drillDepth: Int = 0,
         highlightedStratum: Int? = nil,
+        strata: [SceneItem] = [],
+        highlightedID: String? = nil,
+        isScanning: Bool = false,
+        currentFolderName: String? = nil,
+        onSelectStratum: ((String) -> Void)? = nil,
+        onHoverStratum: ((String?) -> Void)? = nil,
+        onAscend: (() -> Void)? = nil,
         onTapCore: (() -> Void)? = nil
     ) {
         self.usedFraction = min(max(usedFraction, 0), 1)
         self.drillDepth = max(0, drillDepth)
         self.highlightedStratum = highlightedStratum
+        self.strata = Array(strata.prefix(5))
+        self.highlightedID = highlightedID
+        self.isScanning = isScanning
+        self.currentFolderName = currentFolderName
+        self.onSelectStratum = onSelectStratum
+        self.onHoverStratum = onHoverStratum
+        self.onAscend = onAscend
         self.onTapCore = onTapCore
+    }
+
+    /// Geological mineral palette shared 1:1 between Cenote stratum pins, Treemap tiles, and List rank dots.
+    public static func mineralColor(rank: Int, dark: Bool) -> Color {
+        switch rank {
+        case 0:
+            return dark
+                ? Color(.sRGB, red: 0.92, green: 0.65, blue: 0.31, opacity: 1)
+                : Color(.sRGB, red: 0.78, green: 0.49, blue: 0.17, opacity: 1)
+        case 1:
+            return dark
+                ? Color(.sRGB, red: 0.30, green: 0.62, blue: 0.67, opacity: 1)
+                : Color(.sRGB, red: 0.15, green: 0.40, blue: 0.45, opacity: 1)
+        case 2:
+            return dark
+                ? Color(.sRGB, red: 0.42, green: 0.58, blue: 0.76, opacity: 1)
+                : Color(.sRGB, red: 0.24, green: 0.38, blue: 0.54, opacity: 1)
+        case 3:
+            return dark
+                ? Color(.sRGB, red: 0.41, green: 0.67, blue: 0.56, opacity: 1)
+                : Color(.sRGB, red: 0.23, green: 0.46, blue: 0.36, opacity: 1)
+        default:
+            return dark
+                ? Color(.sRGB, red: 0.75, green: 0.50, blue: 0.40, opacity: 1)
+                : Color(.sRGB, red: 0.58, green: 0.35, blue: 0.26, opacity: 1)
+        }
+    }
+
+    // Measured terrace coordinates (Rank 0 = deepest core chamber -> Rank 4 = outer rim), keeping Roly & spyglass clear.
+    private static let lightLedges: [UnitPoint] = [
+        UnitPoint(x: 0.625, y: 0.640),
+        UnitPoint(x: 0.735, y: 0.505),
+        UnitPoint(x: 0.455, y: 0.575),
+        UnitPoint(x: 0.760, y: 0.325),
+        UnitPoint(x: 0.565, y: 0.810),
+    ]
+    private static let darkLedges: [UnitPoint] = [
+        UnitPoint(x: 0.595, y: 0.635),
+        UnitPoint(x: 0.490, y: 0.510),
+        UnitPoint(x: 0.730, y: 0.585),
+        UnitPoint(x: 0.460, y: 0.335),
+        UnitPoint(x: 0.600, y: 0.820),
+    ]
+
+    private var activeIndex: Int? {
+        if let localHoveredID, let idx = strata.firstIndex(where: { $0.id == localHoveredID }) {
+            return idx
+        }
+        if let highlightedID, let idx = strata.firstIndex(where: { $0.id == highlightedID }) {
+            return idx
+        }
+        if let highlightedStratum {
+            return min(max(highlightedStratum, 0), 4)
+        }
+        return nil
     }
 
     public var body: some View {
         let dark = scheme == .dark
-        let zoom: CGFloat = reduceMotion ? 1.0 : min(1.26, 1.0 + CGFloat(drillDepth) * 0.08)
+        let ledges = dark ? Self.darkLedges : Self.lightLedges
+        let coreUV = dark ? UnitPoint(x: 0.595, y: 0.675) : UnitPoint(x: 0.625, y: 0.680)
+        let spyglassUV = dark ? UnitPoint(x: 0.642, y: 0.468) : UnitPoint(x: 0.583, y: 0.454)
+        let zoom: CGFloat = reduceMotion ? 1.0 : min(1.36, 1.0 + CGFloat(drillDepth) * 0.11)
 
         GeometryReader { geo in
             let W = max(1, geo.size.width)
             let H = max(1, geo.size.height)
-            let rect = CottonSeamlessBackdrop.artRect(
+            let baseRect = CottonSeamlessBackdrop.artRect(
                 plate: .cenote,
                 dark: dark,
                 in: geo.size,
                 reservedLeftWidth: reservedLeft,
-                scale: zoom
+                scale: 1.0
             )
-            let cx = rect.minX + rect.width * 0.69
-            let cy = rect.minY + rect.height * 0.53
+            let coreX = baseRect.minX + baseRect.width * coreUV.x
+            let coreY = baseRect.minY + baseRect.height * coreUV.y
+            let coreAnchor = UnitPoint(
+                x: min(max(coreX / W, 0.2), 0.95),
+                y: min(max(coreY / H, 0.2), 0.95)
+            )
+            let tipBaseX = baseRect.minX + baseRect.width * spyglassUV.x
+            let tipBaseY = baseRect.minY + baseRect.height * spyglassUV.y
+            let tipX = coreX + (tipBaseX - coreX) * zoom
+            let tipY = coreY + (tipBaseY - coreY) * zoom
 
             ZStack {
-                CottonSeamlessBackdrop(plate: .cenote, reservedLeftWidth: reservedLeft, scale: zoom)
-                    .animation(reduceMotion ? nil : Animation.spring(duration: 0.52, bounce: 0.06), value: drillDepth)
+                // Continuous paper backing so smooth GPU .scaleEffect dives never expose a border seam.
+                CottonPaperFill()
 
-                let glowSize = min(W, rect.height) * CGFloat(0.16 + usedFraction * 0.13)
-                RadialGradient(
-                    colors: [
-                        Color(.sRGB, red: 1.0, green: 0.76, blue: 0.38, opacity: (dark ? 0.34 : 0.24) * max(0.35, usedFraction)),
-                        .clear,
-                    ],
-                    center: .center,
-                    startRadius: 4,
-                    endRadius: max(40, glowSize)
-                )
-                .frame(width: glowSize * 2, height: glowSize * 2)
-                .position(x: rect.minX + rect.width * 0.71, y: rect.minY + rect.height * 0.65)
-                .blendMode(.screen)
-                .allowsHitTesting(false)
+                // Zooming sculpted 7-layer cenote well + living core lantern
+                ZStack {
+                    CottonSeamlessBackdrop(plate: .cenote, reservedLeftWidth: reservedLeft, scale: 1.0)
 
-                if let stratum = highlightedStratum {
-                    let clamped = min(max(stratum, 0), 6)
-                    let ringW = rect.height * (0.20 + CGFloat(clamped) * 0.078)
-                    let ringH = ringW * 0.88
+                    let pulseMul: CGFloat = (isScanning && !reduceMotion && scanPulse) ? 1.28 : 1.0
+                    let glowSize = min(W, baseRect.height) * CGFloat(0.15 + usedFraction * 0.14) * pulseMul
+                    RadialGradient(
+                        colors: [
+                            Color(
+                                .sRGB,
+                                red: 1.0,
+                                green: 0.77,
+                                blue: 0.36,
+                                opacity: (dark ? 0.42 : 0.28) * max(0.40, usedFraction) * (isScanning && scanPulse ? 1.25 : 1.0)
+                            ),
+                            .clear,
+                        ],
+                        center: .center,
+                        startRadius: 3,
+                        endRadius: max(36, glowSize)
+                    )
+                    .frame(width: glowSize * 2, height: glowSize * 2)
+                    .position(x: coreX, y: coreY)
+                    .blendMode(.screen)
+                    .allowsHitTesting(false)
 
-                    Ellipse()
-                        .strokeBorder(
-                            Color(.sRGB, red: 1.0, green: 0.96, blue: 0.88, opacity: dark ? 0.54 : 0.74),
-                            lineWidth: 1.6
+                    if isScanning && !reduceMotion {
+                        Circle()
+                            .strokeBorder(
+                                Color(.sRGB, red: 1.0, green: 0.84, blue: 0.48, opacity: scanPulse ? 0.0 : (dark ? 0.48 : 0.38)),
+                                lineWidth: 1.8
+                            )
+                            .frame(
+                                width: baseRect.height * (scanPulse ? 0.56 : 0.14),
+                                height: baseRect.height * (scanPulse ? 0.56 : 0.14)
+                            )
+                            .position(x: coreX, y: coreY)
+                            .allowsHitTesting(false)
+                    }
+                }
+                .scaleEffect(zoom, anchor: coreAnchor)
+                .animation(reduceMotion ? nil : Animation.spring(duration: 0.56, bounce: 0.08), value: drillDepth)
+
+                // Roly's brass spyglass light cone & gliding terrace spotlight when hovering a folder/stratum
+                if let activeIdx = activeIndex {
+                    let uv = ledges[activeIdx % ledges.count]
+                    let bx = baseRect.minX + baseRect.width * uv.x
+                    let by = baseRect.minY + baseRect.height * uv.y
+                    let targetX = min(W - 52, max(reservedLeft + 52, coreX + (bx - coreX) * zoom))
+                    let targetY = min(H - 28, max(28, coreY + (by - coreY) * zoom))
+                    let dx = targetX - tipX
+                    let dy = targetY - tipY
+                    let len = max(1, hypot(dx, dy))
+                    let perpX = -dy / len
+                    let perpY = dx / len
+                    let spread: CGFloat = 46
+
+                    Canvas { context, _ in
+                        var cone = Path()
+                        cone.move(to: CGPoint(x: tipX, y: tipY))
+                        cone.addLine(to: CGPoint(x: targetX + perpX * spread, y: targetY + perpY * spread))
+                        cone.addLine(to: CGPoint(x: targetX - perpX * spread, y: targetY - perpY * spread))
+                        cone.closeSubpath()
+                        context.fill(
+                            cone,
+                            with: .linearGradient(
+                                Gradient(colors: [
+                                    Color(.sRGB, red: 1.0, green: 0.88, blue: 0.58, opacity: dark ? 0.24 : 0.18),
+                                    Color(.sRGB, red: 1.0, green: 0.82, blue: 0.44, opacity: dark ? 0.07 : 0.05),
+                                ]),
+                                startPoint: CGPoint(x: tipX, y: tipY),
+                                endPoint: CGPoint(x: targetX, y: targetY)
+                            )
                         )
-                        .shadow(color: Color(.sRGB, red: 1.0, green: 0.82, blue: 0.48, opacity: 0.35), radius: 14)
-                        .frame(width: ringW, height: ringH)
-                        .position(x: cx, y: cy)
-                        .allowsHitTesting(false)
-                        .transition(.opacity)
+                    }
+                    .blendMode(.screen)
+                    .allowsHitTesting(false)
+
+                    RadialGradient(
+                        colors: [
+                            Color(.sRGB, red: 1.0, green: 0.86, blue: 0.52, opacity: dark ? 0.42 : 0.32),
+                            Color(.sRGB, red: 1.0, green: 0.78, blue: 0.38, opacity: dark ? 0.14 : 0.10),
+                            .clear,
+                        ],
+                        center: .center,
+                        startRadius: 4,
+                        endRadius: 72
+                    )
+                    .frame(width: 144, height: 144)
+                    .position(x: targetX, y: targetY)
+                    .blendMode(.screen)
+                    .allowsHitTesting(false)
+                    .animation(reduceMotion ? nil : Animation.spring(duration: 0.34, bounce: 0.10), value: activeIdx)
+                }
+
+                // Tactile Stratum Pins anchored to the 5 sculpted paper ledges
+                ForEach(Array(strata.enumerated()), id: \.element.id) { idx, item in
+                    let uv = ledges[idx % ledges.count]
+                    let bx = baseRect.minX + baseRect.width * uv.x
+                    let by = baseRect.minY + baseRect.height * uv.y
+                    let px = min(W - 68, max(reservedLeft + 68, coreX + (bx - coreX) * zoom))
+                    let py = min(H - 26, max(26, coreY + (by - coreY) * zoom))
+                    let isHighlighted = (activeIndex == idx) || (item.selected > 0)
+                    let swatch = Self.mineralColor(rank: idx, dark: dark)
+
+                    Button {
+                        if let onSelectStratum {
+                            onSelectStratum(item.id)
+                        } else {
+                            onTapCore?()
+                        }
+                    } label: {
+                        HStack(spacing: 5) {
+                            Circle()
+                                .fill(swatch)
+                                .frame(width: 7, height: 7)
+                            Text(Self.shortPinTitle(item.title))
+                                .font(.system(size: 10.5, weight: .bold))
+                                .lineLimit(1)
+                            if !item.detail.isEmpty {
+                                Text(verbatim: "·")
+                                    .font(.system(size: 10, weight: .regular))
+                                    .opacity(0.65)
+                                Text(item.detail)
+                                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                                    .monospacedDigit()
+                                    .lineLimit(1)
+                            }
+                        }
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 4.5)
+                        .foregroundStyle(
+                            isHighlighted
+                                ? Color(.sRGB, red: 0.11, green: 0.10, blue: 0.08, opacity: 1)
+                                : Color.white.opacity(0.92)
+                        )
+                        .background {
+                            Capsule(style: .continuous)
+                                .fill(
+                                    isHighlighted
+                                        ? Color(.sRGB, red: 0.99, green: 0.96, blue: 0.89, opacity: 0.97)
+                                        : Color(.sRGB, red: 0.09, green: 0.10, blue: 0.11, opacity: dark ? 0.76 : 0.70)
+                                )
+                                .overlay {
+                                    Capsule(style: .continuous)
+                                        .strokeBorder(
+                                            isHighlighted
+                                                ? Color(.sRGB, red: 0.88, green: 0.65, blue: 0.28, opacity: 0.9)
+                                                : Color.white.opacity(0.18),
+                                            lineWidth: 1
+                                        )
+                                }
+                                .shadow(
+                                    color: isHighlighted
+                                        ? Color(.sRGB, red: 1.0, green: 0.78, blue: 0.36, opacity: 0.42)
+                                        : Color.black.opacity(0.28),
+                                    radius: isHighlighted ? 10 : 6,
+                                    y: 2
+                                )
+                        }
+                        .scaleEffect(isHighlighted && !reduceMotion ? 1.07 : 1.0)
+                    }
+                    .buttonStyle(.plain)
+                    .help(item.detail.isEmpty ? item.title : "\(item.title) — \(item.detail)")
+                    .onHover { inside in
+                        if inside {
+                            localHoveredID = item.id
+                            onHoverStratum?(item.id)
+                        } else if localHoveredID == item.id {
+                            localHoveredID = nil
+                            onHoverStratum?(nil)
+                        }
+                    }
+                    .position(x: px, y: py)
+                    .animation(reduceMotion ? nil : Animation.spring(duration: 0.38, bounce: 0.10), value: isHighlighted)
+                    .animation(reduceMotion ? nil : Animation.spring(duration: 0.56, bounce: 0.08), value: drillDepth)
+                }
+
+                // Expedition depth & 1-click surface ascent badge when drilled into subfolders
+                if drillDepth > 0 {
+                    Button {
+                        onAscend?()
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: "arrow.up.left")
+                                .font(.system(size: 10, weight: .bold))
+                            if let currentFolderName, !currentFolderName.isEmpty {
+                                Text(verbatim: currentFolderName)
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .lineLimit(1)
+                            }
+                            Text(verbatim: "L\(drillDepth)")
+                                .font(.system(size: 10, weight: .bold, design: .monospaced))
+                                .padding(.horizontal, 5)
+                                .padding(.vertical, 1.5)
+                                .background(Color.white.opacity(0.16), in: Capsule())
+                        }
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .foregroundStyle(Color.white.opacity(0.92))
+                        .background(
+                            Capsule(style: .continuous)
+                                .fill(Color(.sRGB, red: 0.10, green: 0.11, blue: 0.12, opacity: 0.78))
+                                .overlay {
+                                    Capsule(style: .continuous)
+                                        .strokeBorder(Color.white.opacity(0.18), lineWidth: 1)
+                                }
+                                .shadow(color: .black.opacity(0.24), radius: 6, y: 2)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                    .padding(.top, 16)
+                    .padding(.trailing, 18)
+                    .transition(.opacity.combined(with: .scale(scale: 0.92)))
                 }
             }
             .frame(width: W, height: H)
+            .clipped()
             .contentShape(Rectangle())
             .onTapGesture {
                 onTapCore?()
             }
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: highlightedStratum)
+            .onAppear {
+                updateScanAnimation()
+            }
+            .onChange(of: isScanning) { _, _ in
+                updateScanAnimation()
+            }
         }
+    }
+
+    private func updateScanAnimation() {
+        guard !reduceMotion else {
+            scanPulse = false
+            return
+        }
+        if isScanning {
+            withAnimation(.easeInOut(duration: 1.35).repeatForever(autoreverses: true)) {
+                scanPulse = true
+            }
+        } else {
+            withAnimation(.easeOut(duration: 0.25)) {
+                scanPulse = false
+            }
+        }
+    }
+
+    private static func shortPinTitle(_ text: String) -> String {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.count > 16 else { return trimmed }
+        return String(trimmed.prefix(15)) + "…"
     }
 }
 

@@ -16,19 +16,11 @@ struct DiskView: View {
     @State private var previewed: URL?
     @State private var isReviewing = false
     @State private var usage: [String: Date] = [:]
-    @State private var hoveredStratum: Int?
+    @State private var hoveredPath: String?
     /// Shows only large files of this kind.
     @State private var kind: FileKind?
     @AppStorage("largeFilesByAge") private var groupsByAge = false
-
-    private static let mineralSwatches: [Color] = [
-        Color(.sRGB, red: 0.11, green: 0.24, blue: 0.27, opacity: 1),
-        Color(.sRGB, red: 0.18, green: 0.36, blue: 0.39, opacity: 1),
-        Color(.sRGB, red: 0.32, green: 0.50, blue: 0.53, opacity: 1),
-        Color(.sRGB, red: 0.48, green: 0.64, blue: 0.65, opacity: 1),
-        Color(.sRGB, red: 0.64, green: 0.75, blue: 0.73, opacity: 1),
-        Color(.sRGB, red: 0.76, green: 0.81, blue: 0.77, opacity: 1),
-    ]
+    @AppStorage("diskTableExpanded") private var isTableExpanded = false
 
     var body: some View {
         Group {
@@ -40,10 +32,14 @@ struct DiskView: View {
                         PageProgress(message: scanning, cancel: model.cancel)
                     }
                 } wideStage: {
-                    CottonCenoteStage(usedFraction: usedFraction, drillDepth: max(0, model.trail.count - 1))
+                    CottonCenoteStage(
+                        usedFraction: usedFraction,
+                        drillDepth: max(0, model.trail.count - 1),
+                        isScanning: true
+                    )
                 }
             } else if let report = model.report {
-                let sheetMode: CottonSheetMode = (layout == .map) ? .split : .expandedTable
+                let sheetMode: CottonSheetMode = isTableExpanded ? .expandedTable : .split
                 SlidingCottonSheet(mode: sheetMode) {
                     VStack(alignment: .leading, spacing: 0) {
                         topStrip
@@ -67,9 +63,29 @@ struct DiskView: View {
                     CottonCenoteStage(
                         usedFraction: usedFraction,
                         drillDepth: max(0, model.trail.count - 1),
-                        highlightedStratum: hoveredStratum
+                        strata: cenoteStrata,
+                        highlightedID: hoveredPath,
+                        currentFolderName: model.trail.last?.lastPathComponent,
+                        onSelectStratum: { path in
+                            if let entry = model.entries.first(where: { $0.path == path }) {
+                                if entry.isDir {
+                                    hoveredPath = nil
+                                    model.open(entry)
+                                } else {
+                                    previewed = URL(filePath: entry.path)
+                                }
+                            }
+                        },
+                        onHoverStratum: { hoveredPath = $0 },
+                        onAscend: {
+                            if model.canGoBack {
+                                hoveredPath = nil
+                                model.up()
+                            }
+                        }
                     ) {
                         if let topDir = model.entries.sorted(by: { $0.size > $1.size }).first(where: \.isDir) {
+                            hoveredPath = nil
                             model.open(topDir)
                         }
                     }
@@ -146,6 +162,10 @@ struct DiskView: View {
                         .keyboardShortcut("o")
                 }
 
+                if model.report != nil {
+                    CottonSheetSlideButton(isTableExpanded: $isTableExpanded)
+                }
+
                 LedgerRefreshButton(
                     title: String(localized: "Scan Again"),
                     isEnabled: !model.trail.isEmpty && !model.isScanning,
@@ -171,10 +191,43 @@ struct DiskView: View {
     @ViewBuilder private func content(_ report: DiskReport) -> some View {
         switch layout {
         case .map:
-            cenoteStrataLedger(report: report)
+            TreemapView(
+                entries: model.entries,
+                total: report.totalSize,
+                growth: model.growth?.changes ?? [:],
+                selected: model.selection.paths,
+                highlightedPath: hoveredPath,
+                onHoverPath: { hoveredPath = $0 },
+                open: { entry in
+                    hoveredPath = nil
+                    model.open(entry)
+                },
+                trash: { pending = $0 },
+                preview: { previewed = URL(filePath: $0.path) },
+                toggle: model.toggle,
+                showList: { layout = .list }
+            )
+            .padding(16)
         case .list:
-            DiskEntryList(model: model, entries: model.entries, scrollTarget: model.scrollTarget, pending: $pending, previewed: $previewed) { entry in
-                DiskRow(entry: entry, total: report.totalSize, growth: model.growth?.changes[entry.path]) { model.open(entry) }
+            let sorted = model.entries.sorted { $0.size > $1.size }
+            DiskEntryList(model: model, entries: sorted, scrollTarget: model.scrollTarget, pending: $pending, previewed: $previewed) { entry in
+                let rank = sorted.firstIndex(where: { $0.path == entry.path }) ?? 5
+                HStack(spacing: 10) {
+                    Circle()
+                        .fill(rank < 5 ? CottonCenoteStage.mineralColor(rank: rank, dark: scheme == .dark) : Surface.muted(scheme).opacity(0.35))
+                        .frame(width: 8, height: 8)
+                    DiskRow(entry: entry, total: report.totalSize, growth: model.growth?.changes[entry.path], compact: !isTableExpanded) {
+                        hoveredPath = nil
+                        model.open(entry)
+                    }
+                }
+                .onHover { inside in
+                    if inside {
+                        hoveredPath = entry.path
+                    } else if hoveredPath == entry.path {
+                        hoveredPath = nil
+                    }
+                }
             }
         case .files:
             let all = report.largeFilesBySize
@@ -193,27 +246,17 @@ struct DiskView: View {
         }
     }
 
-    /// Swiss mineral-dot strata index matching `gallery_2_disk_cenote_well.jpg`, driving the live 7-layer cenote ring.
-    private func cenoteStrataLedger(report: DiskReport) -> some View {
+    private var cenoteStrata: [SceneItem] {
         let sorted = model.entries.sorted { $0.size > $1.size }
-        return DiskEntryList(model: model, entries: sorted, scrollTarget: model.scrollTarget, pending: $pending, previewed: $previewed) { entry in
-            let rank = sorted.firstIndex(where: { $0.path == entry.path }) ?? 5
-            let swatch = Self.mineralSwatches[min(rank, Self.mineralSwatches.count - 1)]
-            HStack(spacing: 10) {
-                Circle()
-                    .fill(swatch)
-                    .frame(width: 9, height: 9)
-                DiskRow(entry: entry, total: report.totalSize, growth: model.growth?.changes[entry.path], compact: true) {
-                    model.open(entry)
-                }
-            }
-            .onHover { inside in
-                if inside {
-                    hoveredStratum = min(rank, 6)
-                } else if hoveredStratum == min(rank, 6) {
-                    hoveredStratum = nil
-                }
-            }
+        let topSize = max(sorted.first?.size ?? 1, 1)
+        return Array(sorted.prefix(5)).map { entry in
+            SceneItem(
+                id: entry.path,
+                title: entry.name,
+                detail: entry.sizeText,
+                weight: Double(entry.size) / Double(topSize),
+                selected: model.selection.paths.contains(entry.path) ? 1 : 0
+            )
         }
     }
 
