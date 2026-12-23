@@ -2,8 +2,9 @@
 import Foundation
 
 public struct StartupManager: Sendable {
+    typealias Launchctl = @Sendable ([String]) async throws -> Data
     private let folders: [(URL, StartupItem.Scope)]
-    private let launchctl = URL(filePath: "/bin/launchctl")
+    private let launchctl: Launchctl
     private var userDomain: String { "gui/\(getuid())" }
 
     public init() {
@@ -14,7 +15,13 @@ public struct StartupManager: Sendable {
         ])
     }
 
-    init(folders: [(URL, StartupItem.Scope)]) { self.folders = folders }
+    init(
+        folders: [(URL, StartupItem.Scope)],
+        launchctl: @escaping Launchctl = { try await CommandRunner.run(URL(filePath: "/bin/launchctl"), $0) }
+    ) {
+        self.folders = folders
+        self.launchctl = launchctl
+    }
 
     private func domain(of scope: StartupItem.Scope) -> String { scope == .system ? "system" : userDomain }
 
@@ -53,24 +60,24 @@ public struct StartupManager: Sendable {
     }
 
     private func runtime(of label: String, in domain: String) async -> StartupRuntime {
-        let output = try? await CommandRunner.run(launchctl, ["print", "\(domain)/\(label)"])
+        let output = try? await launchctl(["print", "\(domain)/\(label)"])
         return output.map { StartupRuntime.parse("\n" + String(decoding: $0, as: UTF8.self)) } ?? .notLoaded
     }
 
     private func overrides(in domain: String) async -> [String: Bool] {
-        let output = try? await CommandRunner.run(launchctl, ["print-disabled", domain])
+        let output = try? await launchctl(["print-disabled", domain])
         return Self.parseDisabled(String(decoding: output ?? Data(), as: UTF8.self))
     }
 
     public func setEnabled(_ enabled: Bool, for item: StartupItem) async throws {
         guard item.canToggle else { return }
         let service = "\(userDomain)/\(item.label)"
-        _ = try await CommandRunner.run(launchctl, [enabled ? "enable" : "disable", service])
+        _ = try await launchctl([enabled ? "enable" : "disable", service])
         // Loading fails harmlessly when the job is already in the wanted state.
         if enabled {
-            _ = try? await CommandRunner.run(launchctl, ["bootstrap", userDomain, item.file.path])
+            _ = try? await launchctl(["bootstrap", userDomain, item.file.path])
         } else {
-            _ = try? await CommandRunner.run(launchctl, ["bootout", service])
+            _ = try? await launchctl(["bootout", service])
         }
     }
 
@@ -81,9 +88,10 @@ public struct StartupManager: Sendable {
 
     /// Stops a job whose file is about to be removed. Unlike turning it off,
     /// this leaves no record that would block the app after a new install.
-    private func unload(_ item: StartupItem) async {
-        guard item.canToggle else { return }
-        _ = try? await CommandRunner.run(launchctl, ["bootout", "\(userDomain)/\(item.label)"])
+    /// False when the job was not running.
+    private func unload(_ item: StartupItem) async -> Bool {
+        guard item.canToggle else { return false }
+        return (try? await launchctl(["bootout", "\(userDomain)/\(item.label)"])) != nil
     }
 
     /// The launch files among the items. Files picked by hand are never launch files that may move.
@@ -92,10 +100,23 @@ public struct StartupManager: Sendable {
     }
 
     /// Stops the jobs of the launch files among the items. launchd keeps a job running when only its file goes.
-    public func unload(before requests: [RemovalRequest]) async {
+    /// Returns the jobs it stopped.
+    public func unload(before requests: [RemovalRequest]) async -> [StartupItem] {
         let files = Self.launchFiles(in: requests)
-        guard !files.isEmpty else { return }
-        for item in await items() where files.contains(item.file.path) { await unload(item) }
+        guard !files.isEmpty else { return [] }
+        var stopped: [StartupItem] = []
+        for item in await items() where files.contains(item.file.path) {
+            if await unload(item) { stopped.append(item) }
+        }
+        return stopped
+    }
+
+    /// Starts the stopped jobs whose launch file did not move after all.
+    public func reload(_ stopped: [StartupItem], except moved: [TrashedItem]) async {
+        let gone = Set(moved.map(\.original.path))
+        for item in stopped where !gone.contains(item.file.path) {
+            _ = try? await launchctl(["bootstrap", userDomain, item.file.path])
+        }
     }
 
     /// Label to whether launchctl has it disabled. An `enable` record also
