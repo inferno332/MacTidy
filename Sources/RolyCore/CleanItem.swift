@@ -101,6 +101,16 @@ extension [CleanItem] {
         }
     }
 
+    /// What is left once the files at `moved` are in the Trash. An app may have made a new, small folder
+    /// in the same place already, so a path that moved goes whether or not something is there now.
+    public func afterMoving(_ moved: Set<String>) -> [CleanItem] {
+        compactMap { item in
+            item.keeping { request in
+                !request.path.pathAndFolders.contains(where: moved.contains) && FileStamp(path: request.path).exists
+            }
+        }
+    }
+
     /// Marks files that iCloud syncs, and leaves out synced build folders.
     public func checkingSync(isSynced: @Sendable (String) -> Bool = Self.isInCloud) async -> [CleanItem] {
         compactMap { item in

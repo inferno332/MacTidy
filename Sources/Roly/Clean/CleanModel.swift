@@ -287,9 +287,8 @@ final class CleanModel {
         guard let outcome else { return }
         result = outcome
         // Also drops rows that were not selected but sat inside a moved folder.
-        items = items.mapValues { list in
-            list.compactMap { $0.keeping { FileManager.default.fileExists(atPath: $0.path) } }
-        }.filter { !$0.value.isEmpty }
+        let moved = Set(chosen.flatMap(\.requests).map(\.path)).subtracting(outcome.failures.map(\.path))
+        items = items.mapValues { $0.afterMoving(moved) }.filter { !$0.value.isEmpty }
         selection.subtract(ids)
         UserDefaults.standard.set(Int(totalSize), forKey: Self.lastFoundBytesKey)
     }

@@ -31,6 +31,19 @@ struct OperationGateTests {
         #expect(gate.current == nil)
     }
 
+    @Test func isIdleOnlyWhenNothingRunsOrWaits() async {
+        await gate.waitUntilIdle()
+        let first = await hold()
+        var log: [String] = []
+        let second = Task { await gate.run("second") { log.append("second") } }
+        await wait(for: 1)
+        let idle = Task { await gate.waitUntilIdle(); log.append("idle") }
+        await Task.yield()
+        first.release()
+        _ = await (first.task.value, second.value, idle.value)
+        #expect(log == ["second", "idle"])
+    }
+
     @Test func cancelledOperationNeverRuns() async {
         let first = await hold()
         var didRun = false
