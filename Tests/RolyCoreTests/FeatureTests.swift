@@ -25,6 +25,16 @@ struct OrphanTests {
         #expect(items.first?.requests.map(\.purpose) == [.leftover])
     }
 
+    @Test func dataOfAnAppInstalledAgainIsNoLongerLeftOver() {
+        let library = URL(filePath: "/nonexistent")
+        func row(_ category: CleanCategory, _ title: String) -> CleanItem {
+            CleanItem(category: category, title: title, location: "/nonexistent/\(title)", requests: [])
+        }
+        let rows = [row(.orphan, "com.back.editor"), row(.orphan, "com.gone.editor"), row(.appCache, "com.back.editor")]
+        let scanner = OrphanScanner(library: library) { $0 == "com.back.editor" }
+        #expect(scanner.backAgain(rows) == [rows[0]])
+    }
+
     @Test func oneRecentFileKeepsTheWholeGroup() async throws {
         let sandbox = try Sandbox()
         let file = try sandbox.file("Library/Preferences/com.gone.editor.plist")

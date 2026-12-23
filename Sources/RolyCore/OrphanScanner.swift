@@ -53,6 +53,11 @@ public struct OrphanScanner: Sendable {
         .sorted { $0.size > $1.size }
     }
 
+    /// Rows whose app was installed again after the scan. Its data is no longer left over.
+    public func backAgain(_ items: [CleanItem]) -> [CleanItem] {
+        items.filter { $0.category == .orphan && isKnown($0.title) }
+    }
+
     private static func vendor(_ id: String) -> String {
         id.lowercased().split(separator: ".").prefix(2).joined(separator: ".")
     }

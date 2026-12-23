@@ -270,9 +270,12 @@ final class CleanModel {
 
 
     func moveSelected(using history: HistoryStore) async {
+        skipped = nil
+        let back = OrphanScanner().backAgain(moving)
+        drop(back)
+        if !back.isEmpty { warnings = back.map { String(localized: "\($0.title) is installed again, so its data was not moved.") } }
         let chosen = moving, ids = selection
         guard !chosen.isEmpty else { return }
-        skipped = nil
         isMoving = true
         defer { isMoving = false }
         let title = chosen.count == 1
