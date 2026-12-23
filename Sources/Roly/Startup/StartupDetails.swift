@@ -15,7 +15,8 @@ struct StartupDetails: View {
                 section("Command", item.behavior.command)
             }
             section("Launch file", item.file.path)
-            if !item.program.isEmpty { section("Program", item.program) }
+            // Without arguments, the command is only the program again.
+            if !item.program.isEmpty, item.program != item.behavior.command { section("Program", item.program) }
             if !item.behavior.watchedPaths.isEmpty { section("Watches", item.behavior.watchedPaths.joined(separator: "\n")) }
         }
         .padding(16)
@@ -27,7 +28,8 @@ struct StartupDetails: View {
         var lines: [String] = []
         if behavior.runsAtLoad { lines.append(String(localized: "Runs when you log in")) }
         if let seconds = behavior.interval {
-            lines.append(seconds < 60 ? String(localized: "Runs every \(seconds) s") : String(localized: "Runs every \(seconds / 60) min"))
+            let time = Duration.seconds(seconds).formatted(.units(allowed: [.days, .hours, .minutes, .seconds], width: .wide))
+            lines.append(String(localized: "Runs every \(time)"))
         }
         if !behavior.watchedPaths.isEmpty { lines.append(String(localized: "Runs when watched files change")) }
         if behavior.runsOnSchedule { lines.append(String(localized: "Runs at set times")) }
