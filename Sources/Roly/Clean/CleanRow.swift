@@ -55,11 +55,6 @@ struct CleanRow: View {
             if item.requests.count > 1 {
                 CleanFilesButton(item: item).fixedSize()
             }
-            Text(bytes(item.size))
-                .font(.system(size: 12, weight: .semibold, design: .monospaced))
-                .monospacedDigit()
-                .foregroundStyle(ink)
-                .frame(width: 86, alignment: .trailing)
             if let owner, owner.canQuit {
                 Button("Quit \(owner.name)") { quit(owner) }
                     .ledgerButton()
@@ -71,6 +66,12 @@ struct CleanRow: View {
                     .ledgerGhostButton(compact: true)
                     .help("Look at this file (Space)")
             }
+            // Last, so the sizes line up whatever buttons a row has.
+            Text(bytes(item.size))
+                .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                .monospacedDigit()
+                .foregroundStyle(ink)
+                .frame(width: 86, alignment: .trailing)
         }
         .padding(.vertical, 5)
         .padding(.horizontal, 6)
