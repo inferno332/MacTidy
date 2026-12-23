@@ -3,15 +3,17 @@ import SwiftUI
 
 /// After how many days a session is old. Nil when sessions are not listed.
 enum SessionAge {
+    static let daysKey = "sessionDays", hiddenKey = "hidesSessions"
+
     /// Turning sessions off keeps the number, which Settings shows too.
     static var saved: Int? {
         get {
-            let days = UserDefaults.standard.integer(forKey: "sessionDays")
-            return UserDefaults.standard.bool(forKey: "hidesSessions") ? nil : days > 0 ? days : 60
+            let days = UserDefaults.standard.integer(forKey: daysKey)
+            return UserDefaults.standard.bool(forKey: hiddenKey) ? nil : days > 0 ? days : 60
         }
         set {
-            UserDefaults.standard.set(newValue == nil, forKey: "hidesSessions")
-            if let newValue { UserDefaults.standard.set(newValue, forKey: "sessionDays") }
+            UserDefaults.standard.set(newValue == nil, forKey: hiddenKey)
+            if let newValue { UserDefaults.standard.set(newValue, forKey: daysKey) }
         }
     }
 }

@@ -10071,6 +10071,16 @@
         }
       }
     },
+    "Used from the next scan.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Áp dụng từ lần quét sau."
+          }
+        }
+      }
+    },
     "Used in the last 6 months": {
       "localizations": {
         "vi": {
