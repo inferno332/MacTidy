@@ -88,6 +88,14 @@ extension [CleanItem] {
     /// Only what apps and tools make again. The rest needs a look first.
     public var rebuildableSize: Int64 { filter(\.category.isRebuildable).totalSize }
 
+    /// Splits what apps and tools make again into what can move now and what an open app still uses.
+    public func rebuildable(whileOpen apps: OpenApps) -> (ready: Int64, inUse: Int64) {
+        let safe = filter(\.category.isRebuildable)
+        // As the selection counts it, so the number on the page is the number in the bar below.
+        let ready = safe.filter { apps.owner(of: $0) == nil }.withoutNested.totalSize
+        return (ready, Swift.max(safe.withoutNested.totalSize - ready, 0))
+    }
+
     /// Leaves out files that move anyway, because a folder around them is in the
     /// list too. Each path stays once.
     public var withoutNested: [CleanItem] {

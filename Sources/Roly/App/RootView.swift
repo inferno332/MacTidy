@@ -41,7 +41,7 @@ struct RootView: View {
                 selection: $page,
                 lastAppsPage: lastAppsPage,
                 lastSystemPage: lastSystemPage,
-                cleanSize: clean.safeSize,
+                cleanSize: clean.readySize,
                 updatesCount: updates.pendingCount,
                 newStartupCount: startup.newLabels.count,
                 isCleanBusy: clean.isScanning || clean.isMoving,

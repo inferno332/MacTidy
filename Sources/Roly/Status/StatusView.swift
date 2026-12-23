@@ -15,7 +15,7 @@ struct StatusView: View {
     let clean: CleanModel
     let updates: UpdatesModel
     let open: (Page) -> Void
-    @AppStorage(CleanModel.lastFoundBytesKey) private var lastFoundBytes = 0
+    @AppStorage(CleanModel.lastReadyBytesKey) private var lastReadyBytes = 0
 
     var body: some View {
         let broken = startup.items.count(where: \.isProgramMissing)
@@ -101,8 +101,10 @@ struct StatusView: View {
 
     /// What the last scan and the last check found, on the things around Roly.
     private var labels: [OfficePart: SceneItem] {
+        // The same number as the Clean Up tab shows, which changes as apps open and quit.
+        let ready = clean.hasScanned ? clean.readySize : Int64(lastReadyBytes)
         var labels = [OfficePart.parcels: SceneItem(
-            id: "clean", title: Page.clean.title, detail: lastFoundBytes > 0 ? bytes(Int64(lastFoundBytes)) : "")]
+            id: "clean", title: Page.clean.title, detail: ready > 0 ? bytes(ready) : "")]
         if updates.pendingCount > 0 {
             labels[.papers] = SceneItem(id: "updates", title: Page.updates.title, detail: updates.pendingCount.formatted())
         }

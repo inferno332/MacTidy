@@ -4,7 +4,7 @@ import RolyCore
 
 @MainActor @Observable
 final class CleanModel {
-    private(set) var items: [CleanCategory: [CleanItem]] = [:]
+    private(set) var items: [CleanCategory: [CleanItem]] = [:] { didSet { countSafe() } }
     /// Large data to look at elsewhere. Never part of a total or a selection.
     private(set) var managed: [ManagedItem] = []
     /// Nil when sessions are not listed.
@@ -18,7 +18,7 @@ final class CleanModel {
     private(set) var warnings: [String] = []
     private(set) var progress = ScanProgress(steps: [])
     private(set) var result: RemovalResult?
-    private(set) var openApps = OpenApps()
+    private(set) var openApps = OpenApps() { didSet { countSafe() } }
     private(set) var isMoleMissing = false
     private(set) var skipped: Skipped?
     var selection: Set<CleanItem.ID> = []
@@ -33,8 +33,21 @@ final class CleanModel {
     /// What moving the selection takes, with nothing counted twice.
     var moving: [CleanItem] { selected.withoutNested }
     var totalSize: Int64 { Array(items.values.joined()).totalSize }
-    /// Apps and tools make this again. Everything else is for the user to judge.
-    var safeSize: Int64 { Array(items.values.joined()).rebuildableSize }
+    /// Apps and tools make this again, and no open app uses it.
+    private(set) var readySize: Int64 = 0
+    /// Safe as well, once the apps that use it have quit.
+    private(set) var inUseSize: Int64 = 0
+    /// Everything else is for the user to judge.
+    var reviewSize: Int64 {
+        let all = Array(items.values.joined())
+        return all.totalSize - all.rebuildableSize
+    }
+
+    private func countSafe() {
+        let safe = Array(items.values.joined()).rebuildable(whileOpen: openApps)
+        if readySize != safe.ready { readySize = safe.ready }
+        if inUseSize != safe.inUse { inUseSize = safe.inUse }
+    }
 
     /// With sessions turned off the results stay, since the menu to turn them on is there.
     var hasResults: Bool { !items.isEmpty || !managed.isEmpty || (hasScanned && sessionDays == nil) }
@@ -47,7 +60,7 @@ final class CleanModel {
     }
 
     static let hasScannedOnceKey = "cleanHasScannedOnce"
-    static let lastFoundBytesKey = "cleanLastFoundBytes"
+    static let lastReadyBytesKey = "cleanLastReadyBytes"
 
     func scan() {
         cancel()
@@ -71,11 +84,11 @@ final class CleanModel {
             guard !Task.isCancelled else { return }
             isScanning = false
             hasScanned = true
-            UserDefaults.standard.set(Int(totalSize), forKey: Self.lastFoundBytesKey)
+            UserDefaults.standard.set(Int(readySize), forKey: Self.lastReadyBytesKey)
             // Nothing is selected here: what moves is the user's own choice.
             Notifier.shared.finished(
                 String(localized: "The scan is done"),
-                body: String(localized: "\(bytes(safeSize)) is safe to clean, \(bytes(totalSize - safeSize)) is worth a look."), on: .clean)
+                body: String(localized: "\(bytes(readySize)) is safe to clean, \(bytes(reviewSize)) is worth a look."), on: .clean)
         }
     }
 
@@ -293,6 +306,6 @@ final class CleanModel {
         let moved = Set(chosen.flatMap(\.requests).map(\.path)).subtracting(outcome.failures.map(\.path))
         items = items.mapValues { $0.afterMoving(moved) }.filter { !$0.value.isEmpty }
         selection.subtract(ids)
-        UserDefaults.standard.set(Int(totalSize), forKey: Self.lastFoundBytesKey)
+        UserDefaults.standard.set(Int(readySize), forKey: Self.lastReadyBytesKey)
     }
 }

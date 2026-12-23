@@ -68,4 +68,16 @@ struct CleanTotalsTests {
         #expect(items.totalSize == 63)
         #expect(items.rebuildableSize == 7)
     }
+
+    /// The page promised 14 GB and could select 4: the rest belonged to open apps.
+    @Test func leavesOutWhatAnOpenAppUses() {
+        func cache(_ name: String, _ size: Int64) -> CleanItem {
+            let path = "/u/Library/Caches/\(name)"
+            return .init(category: .appCache, title: name, location: path, requests: [.init(path: path, size: size, purpose: .cache)])
+        }
+        let items = [cache("com.example.open", 10), cache("com.example.closed", 4), item(.largeFile, 16)]
+        let open = OpenApps([.init(bundleID: "com.example.open", name: "Example", canQuit: true)])
+        #expect(items.rebuildable(whileOpen: open) == (4, 10))
+        #expect(items.rebuildable(whileOpen: OpenApps()) == (14, 0))
+    }
 }

@@ -290,6 +290,16 @@
         }
       }
     },
+    "%@ more once you quit open apps": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "thêm %@ khi bạn thoát ứng dụng đang mở"
+          }
+        }
+      }
+    },
     "%@ moved to the Trash %@": {
       "localizations": {
         "vi": {
@@ -306,6 +316,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ đã thoát."
+          }
+        }
+      }
+    },
+    "%@ to review first": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ cần xem lại trước"
           }
         }
       }
@@ -10981,7 +11001,7 @@
         }
       }
     },
-    "safe to clean": {
+    "safe to clean now": {
       "localizations": {
         "vi": {
           "stringUnit": {
@@ -10991,12 +11011,12 @@
         }
       }
     },
-    "safe to clean, and %@ to review first": {
+    "safe to clean once you quit the apps using it": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "dọn được ngay, và %@ cần xem lại trước"
+            "value": "dọn được khi bạn thoát các ứng dụng đang dùng"
           }
         }
       }
