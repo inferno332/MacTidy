@@ -889,6 +889,16 @@
         }
       }
     },
+    "%lld on": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld đang bật"
+          }
+        }
+      }
+    },
     "%lld items, %lld on": {
       "localizations": {
         "vi": {

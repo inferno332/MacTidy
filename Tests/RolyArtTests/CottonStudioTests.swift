@@ -55,7 +55,10 @@ struct CottonStudioTests {
             AnyView(CottonPackingStage(box: .open, items: [.gear: .init(id: "b", title: "Dev folders", detail: "7 GB", selected: 0)], searching: .gear)),
             AnyView(CottonPackingStage(box: .full, boxLabel: .init(id: "s", title: "selected", detail: "7 GB"))),
             AnyView(CottonSystemStage(isActiveGlow: true)),
+            AnyView(CottonSystemStage(labels: [.cup: .init(id: "a", title: "Keep Mac Awake", detail: "On", selected: 1)])),
             AnyView(CottonHistoryStage(isRestoring: true)),
+            // More moves than there are places on the shelf.
+            AnyView(CottonHistoryStage(parcels: (0..<6).map { .init(id: "\($0)", title: "21 Dec", detail: "\($0) MB") })),
             AnyView(CottonMarginStage()),
             AnyView(CottonCornerPeelView(thermalFraction: 0.5)),
         ]

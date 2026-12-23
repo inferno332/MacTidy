@@ -7,6 +7,7 @@ struct MaintenanceView: View {
     @Environment(HistoryStore.self) private var history
     @Environment(\.colorScheme) private var scheme
     let model: MaintenanceModel
+    let startup: StartupModel
     @Binding var page: Page
     @AppStorage("systemTableExpanded") private var isTableExpanded = false
 
@@ -89,7 +90,7 @@ struct MaintenanceView: View {
             .motion(Motion.settle, value: model.finds.result == nil)
             .besideArtwork(maxWidth: 920)
         } wideStage: {
-            CottonSystemStage(isActiveGlow: isRunningAny)
+            SystemScene(startup: startup, page: $page, isBusy: isRunningAny)
         }
     }
 }
