@@ -59,6 +59,7 @@ struct WelcomeView: View {
             .padding(28)
         }
         .cottonSheetBackground()
+        .quittableSheet()
         .frame(width: 520)
     }
 

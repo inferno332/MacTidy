@@ -48,6 +48,7 @@ struct CommandLineTools: View {
             }
         }
         .cottonSheetBackground()
+        .quittableSheet()
         .frame(width: 640)
         .task { tools = await HomebrewFormula.installed() }
     }
