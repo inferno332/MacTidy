@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import AppKit
 import SwiftUI
 import RolyCore
 
@@ -16,7 +17,7 @@ struct MaintenanceFindsSection: View {
         let muted = Surface.muted(scheme)
 
         VStack(alignment: .leading, spacing: 0) {
-            LedgerSectionHeader(title: String(localized: "Find old leftovers"), horizontalPadding: 24)
+            LedgerSectionHeader(title: String(localized: "Leftovers"), horizontalPadding: 24)
                 .padding(.top, 8)
 
             HStack(spacing: 12) {
@@ -121,10 +122,15 @@ struct MaintenanceFindsSection: View {
                         else { model.chosenFiles.insert(find.id) }
                     }
                     .help(find.path)
+                    .contextMenu { showInFinder(find.path) }
                     .transition(.unfold)
                 }
             }
         }
+    }
+
+    private func showInFinder(_ path: String) -> some View {
+        Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: path)]) }
     }
 
     @ViewBuilder private var images: some View {
@@ -176,6 +182,7 @@ struct MaintenanceFindsSection: View {
                             else { model.chosenImages.insert(image.id) }
                         }
                         .help(image.imagePath)
+                        .contextMenu { showInFinder(image.imagePath) }
                         .transition(.unfold)
                     }
                 }
