@@ -41,6 +41,16 @@ struct UpdateRow: View {
             }
             Spacer(minLength: 12)
             status
+            Menu { menu } label: { Image(systemName: "ellipsis").frame(width: 22, height: 22).contentShape(.rect) }
+                .menuStyle(.button)
+                .buttonStyle(.plain)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .foregroundStyle(muted)
+                // Skipping an update that is running or done would only hide what happened.
+                .disabled(!canSkip)
+                .opacity(canSkip ? 1 : 0)
+                .accessibilityLabel("Actions for \(update.name)")
         }
         .padding(.horizontal, 24)
         .padding(.vertical, 10)
@@ -48,10 +58,19 @@ struct UpdateRow: View {
         .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.leading, 62).padding(.trailing, 24) }
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }
-        .contextMenu {
-            Button("Skip Version \(update.latest)", action: skipVersion)
-            Button("Ignore Updates for This App", action: ignoreApp)
+        .contextMenu { if canSkip { menu } }
+    }
+
+    private var canSkip: Bool {
+        switch progress {
+        case nil, .failed: true
+        case .queued, .updating, .updated: false
         }
+    }
+
+    @ViewBuilder private var menu: some View {
+        Button("Skip Version \(update.latest)", action: skipVersion)
+        Button("Ignore Updates for This App", action: ignoreApp)
     }
 
     @ViewBuilder private var status: some View {
