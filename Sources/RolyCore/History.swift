@@ -15,6 +15,18 @@ public struct HistoryBatch: Codable, Identifiable, Equatable, Sendable {
         self.items = items
     }
 
+    /// The Trash gives a name out again only when the file that had it is gone. So a place in the Trash
+    /// belongs to the newest move, and an older one must not put back the wrong file.
+    public static func withoutReplaced(_ batches: [HistoryBatch]) -> [HistoryBatch] {
+        var taken: Set<String> = [], left: [UUID: HistoryBatch] = [:]
+        for var batch in batches.sorted(by: { $0.date > $1.date }) {
+            let isFull = !batch.items.isEmpty
+            batch.items.removeAll { !taken.insert($0.trashed.path).inserted }
+            if !isFull || !batch.items.isEmpty { left[batch.id] = batch }
+        }
+        return batches.compactMap { left[$0.id] }
+    }
+
     /// Keeps the newest 100, and older ones while their files can still be
     /// restored. The last limit only stops the file from growing forever.
     public static func trimmed(_ batches: [HistoryBatch]) -> [HistoryBatch] {

@@ -19,7 +19,7 @@ final class HistoryStore {
     init() {
         let saved = store.loadOrSetAside() ?? []
         // Picks up files moved just before a crash or a forced quit.
-        let recovered = journal.recover(into: saved)
+        let recovered = HistoryBatch.withoutReplaced(journal.recover(into: saved))
         batches = recovered
         var total = totalStore.load() ?? MovedTotal(saved)
         let known = Set(saved.flatMap(\.items).map(\.id))
@@ -39,7 +39,7 @@ final class HistoryStore {
         if !result.moved.isEmpty {
             batch.items = result.moved
             total.add(result.moved)
-            batches = HistoryBatch.trimmed([batch] + batches)
+            batches = HistoryBatch.trimmed(HistoryBatch.withoutReplaced([batch] + batches))
             save()
         }
         return result

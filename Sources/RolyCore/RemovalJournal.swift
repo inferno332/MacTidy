@@ -5,6 +5,7 @@ import Foundation
 /// when a batch ends, so after a crash this is what makes the files restorable.
 public struct RemovalJournal: Sendable {
     private struct Entry: Codable { let batch: UUID, title: String, date: Date, item: TrashedItem }
+    private struct Place: Hashable { let batch: UUID, trashed: URL }
     private let file: URL
 
     public init(folder: URL = AppSupport.folder) {
@@ -29,18 +30,19 @@ public struct RemovalJournal: Sendable {
     public func recover(into saved: [HistoryBatch]) -> [HistoryBatch] {
         guard let data = try? Data(contentsOf: file), !data.isEmpty else { return saved }
         var batches = saved
-        var known = Set(saved.flatMap(\.items).map(\.trashed))
+        // Together with the move, because the Trash can give the same name to a later file.
+        var known = Set(saved.flatMap { batch in batch.items.map { Place(batch: batch.id, trashed: $0.trashed) } })
         for line in data.split(separator: UInt8(ascii: "\n")) {
             // A file that was put back already is not in the Trash any more.
             guard let entry = try? JSONDecoder().decode(Entry.self, from: line), entry.item.canComeBack,
-                  known.insert(entry.item.trashed).inserted else { continue }
+                  known.insert(Place(batch: entry.batch, trashed: entry.item.trashed)).inserted else { continue }
             if let index = batches.firstIndex(where: { $0.id == entry.batch }) {
                 batches[index].items.append(entry.item)
             } else {
                 batches.append(.init(title: entry.title, items: [entry.item], date: entry.date, id: entry.batch))
             }
         }
-        return batches.sorted { $0.date > $1.date }
+        return HistoryBatch.withoutReplaced(batches.sorted { $0.date > $1.date })
     }
 
     /// Call only once the history that holds every entry is saved.
