@@ -103,10 +103,10 @@ struct DiskStart: View {
         } wideStage: {
             CottonCenoteStage(
                 usedFraction: usedFrac,
-                focusWeight: hoveredTargetID != nil ? 0.55 : nil
-            ) {
-                model.start(at: .homeDirectory)
-            }
+                focusWeight: hoveredTargetID != nil ? 0.55 : nil,
+                onTapCore: { model.start(at: .homeDirectory) }
+            )
+            .help("Scan Home Folder")
         }
         .task {
             let found = await Task.detached(priority: .utility) { MountedVolume.others() }.value

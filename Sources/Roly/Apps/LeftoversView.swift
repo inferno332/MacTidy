@@ -5,7 +5,7 @@ import RolyCore
 
 struct LeftoversView: View {
     @Bindable var model: AppsModel
-    @AppStorage("appsSheetExpanded") private var isTableExpanded = true
+    @AppStorage("appsSheetExpanded") private var isTableExpanded = false
     @AppStorage(Artwork.hiddenKey) private var hidesArtwork = false
     @Environment(\.colorScheme) private var scheme
 
@@ -35,8 +35,13 @@ struct LeftoversView: View {
                         if isTableExpanded {
                             CottonMarginStage()
                         } else {
-                            CottonKnollingStage(parcels: selectedParcelItems) { path in
-                                toggleLeftoverParcel(path)
+                            CottonKnollingStage(
+                                parcels: selectedParcelItems,
+                                box: packedLabel == nil ? .open : .full,
+                                boxLabel: packedLabel,
+                                isPacking: model.isMoving
+                            ) { path in
+                                if !model.isMoving { toggleLeftoverParcel(path) }
                             }
                         }
                     }
@@ -165,13 +170,17 @@ struct LeftoversView: View {
         }
     }
 
+    private var packedLabel: SceneItem? {
+        model.removalCount > 0 ? SceneItem.packed(size: model.selectedSize) : nil
+    }
+
     private var selectedParcelItems: [SceneItem] {
         let sorted = model.leftovers.sorted { $0.size > $1.size }.prefix(4)
         let largest = max(sorted.first?.size ?? 1, 1)
         return sorted.map { item in
             SceneItem(
                 id: item.id,
-                title: (item.path as NSString).lastPathComponent,
+                title: item.kind?.title ?? (item.path as NSString).lastPathComponent,
                 detail: bytes(item.size),
                 weight: Double(item.size) / Double(largest),
                 selected: model.chosenLeftovers.contains(item.id) ? 1 : 0
@@ -185,6 +194,13 @@ struct LeftoversView: View {
         } else {
             model.chosenLeftovers.insert(id)
         }
+    }
+
+    /// Tied after an uninstall, and while there is nothing to pack yet.
+    private var emptyBox: PackingBox { movedLabel != nil || model.apps.isEmpty ? .closed : .open }
+
+    private var movedLabel: SceneItem? {
+        model.result.flatMap { $0.moved.isEmpty ? nil : .moved(size: $0.movedSize) }
     }
 
     private var emptyDetail: some View {
@@ -202,7 +218,7 @@ struct LeftoversView: View {
             return SceneItem(
                 id: app.id,
                 title: app.displayName,
-                detail: sz > 0 ? bytes(sz) : app.displayName,
+                detail: sz > 0 ? bytes(sz) : "",
                 weight: Double(sz) / Double(topBytes),
                 selected: model.selectedIDs.contains(app.id) ? 1 : 0
             )
@@ -216,7 +232,7 @@ struct LeftoversView: View {
 
             if sideBySide {
                 ZStack(alignment: .leading) {
-                    CottonKnollingStage(parcels: candidatePins) { id in
+                    CottonKnollingStage(parcels: candidatePins, box: emptyBox, boxLabel: movedLabel) { id in
                         selectQuickPick(id, commandPressed: NSEvent.modifierFlags.contains(.command))
                     }
                     .environment(\.cottonReservedLeftWidth, leftW)
@@ -231,7 +247,8 @@ struct LeftoversView: View {
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        CottonKnollingStage(parcels: candidatePins) { id in
+                        // There is room for two labels at this height.
+                        CottonKnollingStage(parcels: Array(candidatePins.prefix(2)), box: emptyBox, boxLabel: movedLabel) { id in
                             selectQuickPick(id, commandPressed: NSEvent.modifierFlags.contains(.command))
                         }
                         .frame(height: 210)

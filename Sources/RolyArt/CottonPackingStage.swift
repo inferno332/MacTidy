@@ -229,22 +229,29 @@ private let tagInk = Color(.sRGB, red: 0.11, green: 0.10, blue: 0.08, opacity: 1
 private let tagPaper = Color(.sRGB, red: 0.98, green: 0.96, blue: 0.92, opacity: 0.96)
 
 /// A label on an object: dark until it is selected, then paper with a tick.
-private struct SceneTag: View {
+struct SceneTag: View {
     let item: SceneItem
     let isHighlighted: Bool
+    /// The colour that the same thing has in the page.
+    var dot: Color?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let isOn = item.selected > 0
         HStack(spacing: 5) {
+            if let dot { Circle().fill(dot).frame(width: 7, height: 7) }
             if isOn {
                 Image(systemName: item.selected < 1 ? "minus" : "checkmark")
                     .font(.system(size: 10, weight: .black))
                     .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 0) {
-                Text(item.title).font(.system(size: 10, weight: .semibold)).opacity(0.95)
-                Text(item.detail).font(.system(size: 11, weight: .bold, design: .monospaced)).monospacedDigit()
+                // A long name would cover the objects beside it.
+                Text(item.title.count > 20 ? item.title.prefix(18) + "…" : item.title)
+                    .font(.system(size: 10, weight: .semibold)).opacity(0.95)
+                if !item.detail.isEmpty {
+                    Text(item.detail).font(.system(size: 11, weight: .bold, design: .monospaced)).monospacedDigit()
+                }
             }
             .lineLimit(1)
         }

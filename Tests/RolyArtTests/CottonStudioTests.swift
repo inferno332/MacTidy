@@ -50,6 +50,7 @@ struct CottonStudioTests {
             AnyView(CottonOverviewStage(cpuPercent: 36, memoryPercent: 82, diskPercent: 60)),
             AnyView(CottonCenoteStage(usedFraction: 0.62, focusWeight: 0.75)),
             AnyView(CottonCenoteStage(usedFraction: 0.70, isScanning: true)),
+            AnyView(CottonCenoteStage(usedFraction: 0.70, layers: [(0, .init(id: "l", title: "Library", detail: "84 GB"))])),
             AnyView(CottonKnollingStage(parcels: [.init(id: "d", title: "DerivedData", detail: "28.4 GB", weight: 1.0, selected: 1)])),
             AnyView(CottonPackingStage(box: .open, items: [.gear: .init(id: "b", title: "Dev folders", detail: "7 GB", selected: 0)], searching: .gear)),
             AnyView(CottonPackingStage(box: .full, boxLabel: .init(id: "s", title: "selected", detail: "7 GB"))),

@@ -4,13 +4,12 @@ import SwiftUI
 import RolyArt
 import RolyCore
 
-/// Gouache knolling parcel stage for multi-app batch selection: selected apps appear as clickable
-/// byte-weighted parcel pins on Roly's Prussian-teal cutting mat.
+/// The packing scene for several selected apps: they are in the parcel, next to the largest of the others.
 struct Departures: View {
     @Bindable var model: AppsModel
 
     var body: some View {
-        CottonKnollingStage(parcels: packages) { id in
+        CottonKnollingStage(parcels: packages, box: .full, boxLabel: .packed(size: model.plan.size), isPacking: model.isMoving) { id in
             guard !model.isMoving else { return }
             if NSEvent.modifierFlags.contains(.command) {
                 if model.selectedIDs.contains(id) {
@@ -37,7 +36,7 @@ struct Departures: View {
             SceneItem(
                 id: app.id,
                 title: app.displayName,
-                detail: size > 0 ? bytes(size) : app.displayName,
+                detail: size > 0 ? bytes(size) : "",
                 weight: Double(size) / Double(largest),
                 selected: selected ? 1 : 0
             )

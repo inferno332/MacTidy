@@ -485,6 +485,10 @@ public struct CottonCenoteStage: View {
     public let focusWeight: Double?
     public let isScanning: Bool
     public var onTapCore: (() -> Void)?
+    /// The largest folders, with their rank in the map, which decides the colour.
+    let layers: [(rank: Int, item: SceneItem)]
+    @Binding var highlighted: String?
+    let onOpenLayer: ((String) -> Void)?
 
     @State private var scanPulse = false
     @Environment(\.colorScheme) private var scheme
@@ -495,13 +499,25 @@ public struct CottonCenoteStage: View {
         usedFraction: Double,
         focusWeight: Double? = nil,
         isScanning: Bool = false,
+        layers: [(rank: Int, item: SceneItem)] = [],
+        highlighted: Binding<String?> = .constant(nil),
+        onOpenLayer: ((String) -> Void)? = nil,
         onTapCore: (() -> Void)? = nil
     ) {
         self.usedFraction = min(max(usedFraction, 0), 1)
         self.focusWeight = focusWeight.map { min(max($0, 0), 1) }
         self.isScanning = isScanning
         self.onTapCore = onTapCore
+        self.layers = layers
+        self._highlighted = highlighted
+        self.onOpenLayer = onOpenLayer
     }
+
+    /// Around the well, clear of Roly and the light in both drawings.
+    private static let layerAnchors = [
+        UnitPoint(x: 0.44, y: 0.22), UnitPoint(x: 0.40, y: 0.42), UnitPoint(x: 0.42, y: 0.62),
+        UnitPoint(x: 0.76, y: 0.68), UnitPoint(x: 0.62, y: 0.82),
+    ]
 
     /// 6-tone archival mineral palette cycling cleanly across Treemap tiles and List rank indicators.
     public static func mineralColor(rank: Int, dark: Bool) -> Color {
@@ -573,18 +589,45 @@ public struct CottonCenoteStage: View {
                 .blendMode(.screen)
                 .allowsHitTesting(false)
                 .animation(reduceMotion ? nil : .easeOut(duration: 0.28), value: focusWeight)
+
+                if let onTapCore {
+                    // Only the well itself, so a click beside it does nothing.
+                    Color.clear
+                        .frame(width: baseRect.width * 0.5, height: baseRect.width * 0.5)
+                        .contentShape(Circle())
+                        .onTapGesture(perform: onTapCore)
+                        .position(x: baseRect.minX + baseRect.width * 0.61, y: baseRect.midY)
+                }
+
+                ForEach(Array(zip(Self.layerAnchors, layers)), id: \.1.item.id) { anchor, folder in
+                    layer(folder.item, rank: folder.rank)
+                        .position(
+                            x: min(W - 60, max(reservedLeft + 60, baseRect.minX + baseRect.width * anchor.x)),
+                            y: min(H - 22, max(22, baseRect.minY + baseRect.height * anchor.y))
+                        )
+                        .transition(.opacity)
+                        .zIndex(1)
+                }
             }
+            .animation(.easeOut(duration: reduceMotion ? 0.15 : 0.3), value: layers.map(\.item.id))
             .frame(width: W, height: H)
-            .contentShape(Rectangle())
-            .onTapGesture {
-                onTapCore?()
-            }
             .onAppear {
                 updateScanAnimation()
             }
             .onChange(of: isScanning) { _, _ in
                 updateScanAnimation()
             }
+        }
+    }
+
+    private func layer(_ item: SceneItem, rank: Int) -> some View {
+        Button { onOpenLayer?(item.id) } label: {
+            SceneTag(item: item, isHighlighted: highlighted == item.id, dot: Self.mineralColor(rank: rank, dark: true))
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
+        .onHover { isInside in
+            if isInside { highlighted = item.id } else if highlighted == item.id { highlighted = nil }
         }
     }
 
@@ -605,91 +648,41 @@ public struct CottonCenoteStage: View {
     }
 }
 
-/// Knolling Parcel Cutting Mat stage for `Apps` & `Clean Up`.
+/// The packing scene for pages whose items have no fixed object on the mat, such as apps:
+/// up to four of them are laid out in order.
 public struct CottonKnollingStage: View {
-    public let parcels: [SceneItem]
-    public var onToggleParcel: ((String) -> Void)?
+    private static let spots: [CottonPackingStage.Spot] = [.cards, .lowerScroll, .gear, .upperScroll]
 
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.cottonReservedLeftWidth) private var reservedLeft
+    let parcels: [CottonPackingStage.Spot: SceneItem]
+    let box: PackingBox
+    let boxLabel: SceneItem?
+    let isPacking: Bool
+    let onToggleParcel: ((String) -> Void)?
+    @State private var highlighted: CottonPackingStage.Spot?
 
-    public init(parcels: [SceneItem], onToggleParcel: ((String) -> Void)? = nil) {
-        self.parcels = Array(parcels.prefix(4))
+    public init(
+        parcels: [SceneItem],
+        box: PackingBox = .closed,
+        boxLabel: SceneItem? = nil,
+        isPacking: Bool = false,
+        onToggleParcel: ((String) -> Void)? = nil
+    ) {
+        self.parcels = Dictionary(uniqueKeysWithValues: zip(Self.spots, parcels))
+        self.box = box
+        self.boxLabel = boxLabel
+        self.isPacking = isPacking
         self.onToggleParcel = onToggleParcel
     }
 
-    private static let lightAnchors: [UnitPoint] = [
-        UnitPoint(x: 0.49, y: 0.67),
-        UnitPoint(x: 0.46, y: 0.36),
-        UnitPoint(x: 0.72, y: 0.33),
-        UnitPoint(x: 0.85, y: 0.48),
-    ]
-    private static let darkAnchors: [UnitPoint] = [
-        UnitPoint(x: 0.51, y: 0.62),
-        UnitPoint(x: 0.48, y: 0.35),
-        UnitPoint(x: 0.71, y: 0.30),
-        UnitPoint(x: 0.81, y: 0.65),
-    ]
-
     public var body: some View {
-        let dark = scheme == .dark
-        let anchors = dark ? Self.darkAnchors : Self.lightAnchors
-
-        GeometryReader { geo in
-            let W = max(1, geo.size.width)
-            let H = max(1, geo.size.height)
-            let rect = CottonSeamlessBackdrop.artRect(
-                plate: .knolling,
-                dark: dark,
-                in: geo.size,
-                reservedLeftWidth: reservedLeft
-            )
-
-            ZStack {
-                CottonSeamlessBackdrop(plate: .knolling, reservedLeftWidth: reservedLeft)
-
-                ForEach(Array(parcels.enumerated()), id: \.element.id) { idx, item in
-                    let pt = anchors[idx % anchors.count]
-                    let isSelected = item.selected > 0
-                    let px = min(W - 44, max(reservedLeft + 44, rect.minX + rect.width * pt.x))
-                    let py = min(H - 22, max(22, rect.minY + rect.height * pt.y))
-                    Button {
-                        onToggleParcel?(item.id)
-                    } label: {
-                        HStack(spacing: 4) {
-                            if isSelected {
-                                Image(systemName: "checkmark")
-                                    .font(.system(size: 9, weight: .black))
-                            }
-                            Text(item.detail.isEmpty ? item.title : item.detail)
-                                .font(.system(size: 10.5, weight: .bold, design: .monospaced))
-                                .monospacedDigit()
-                                .lineLimit(1)
-                        }
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 4)
-                        .foregroundStyle(
-                            isSelected
-                                ? Color(.sRGB, red: 0.11, green: 0.10, blue: 0.08, opacity: 1)
-                                : Color.white.opacity(0.88)
-                        )
-                        .background(
-                            Capsule(style: .continuous)
-                                .fill(
-                                    isSelected
-                                        ? Color(.sRGB, red: 0.98, green: 0.96, blue: 0.92, opacity: 0.95)
-                                        : Color.black.opacity(0.50)
-                                )
-                                .shadow(color: .black.opacity(0.26), radius: 6, y: 2)
-                        )
-                    }
-                    .buttonStyle(.plain)
-                    .help(item.title)
-                    .position(x: px, y: py)
-                }
-            }
-            .frame(width: W, height: H)
-        }
+        CottonPackingStage(
+            box: box,
+            boxLabel: boxLabel,
+            items: parcels,
+            isPacking: isPacking,
+            highlighted: $highlighted,
+            onToggle: onToggleParcel.map { toggle in { spot in if let item = parcels[spot] { toggle(item.id) } } }
+        )
     }
 }
 

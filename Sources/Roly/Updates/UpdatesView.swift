@@ -15,7 +15,7 @@ struct UpdatesView: View {
     @State private var filter = Filter.all
     @State private var search = ""
     @State private var isHiddenExpanded = false
-    @AppStorage("updatesSheetExpanded") private var isTableExpanded = true
+    @AppStorage("updatesSheetExpanded") private var isTableExpanded = false
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -36,7 +36,7 @@ struct UpdatesView: View {
                 }
             }
         } wideStage: {
-            CottonKnollingStage(parcels: hasItems ? sceneItems : []) { id in
+            CottonKnollingStage(parcels: hasItems ? sceneItems : [], box: model.isChecking ? .open : .closed) { id in
                 search = search.caseInsensitiveCompare(id) == .orderedSame ? "" : id
             }
         }
@@ -118,22 +118,42 @@ struct UpdatesView: View {
     }
 
     private var topStrip: some View {
+        ViewThatFits(in: .horizontal) {
+            strip(subtitle: subtitle, showsFilters: hasList)
+            strip(subtitle: nil, showsFilters: hasList)
+            // Beside the scene in a small window the filters get a row of their own.
+            VStack(spacing: 0) {
+                strip(subtitle: nil, showsFilters: false)
+                HStack(spacing: 8) { filters(searchWidth: nil) }
+                    .padding(.horizontal, 24)
+                    .padding(.bottom, 10)
+            }
+        }
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(Surface.hairline(scheme)).frame(height: 1)
+        }
+    }
+
+    @ViewBuilder private func filters(searchWidth: CGFloat?) -> some View {
+        LedgerSearchField(text: $search, prompt: String(localized: "Search updates"), width: searchWidth)
+
+        LedgerSegmentedControl(
+            selection: $filter,
+            options: [
+                (.all, String(localized: "All")),
+                (.apps, String(localized: "Apps")),
+                (.cli, String(localized: "CLI")),
+            ]
+        )
+    }
+
+    private func strip(subtitle: String?, showsFilters: Bool) -> some View {
         LedgerPageStrip {
             AppsSubPicker(page: $page, updatesCount: model.pendingCount, subtitle: subtitle)
         } trailing: {
             HStack(spacing: 8) {
+                if showsFilters { filters(searchWidth: 140) }
                 if hasList {
-                    LedgerSearchField(text: $search, prompt: String(localized: "Search updates"), width: 140)
-
-                    LedgerSegmentedControl(
-                        selection: $filter,
-                        options: [
-                            (.all, String(localized: "All")),
-                            (.apps, String(localized: "Apps")),
-                            (.cli, String(localized: "CLI")),
-                        ]
-                    )
-
                     if model.batch != nil {
                         Button("Stop", systemImage: "stop.fill", action: model.stop)
                             .ledgerButton()
@@ -155,9 +175,6 @@ struct UpdatesView: View {
                     isEnabled: !model.isChecking && !model.isBusy
                 ) { Task { await model.check() } }
             }
-        }
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(Surface.hairline(scheme)).frame(height: 1)
         }
     }
 
