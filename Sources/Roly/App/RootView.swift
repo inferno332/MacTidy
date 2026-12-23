@@ -136,149 +136,22 @@ private struct WorkshopTopNav: View {
     var body: some View {
         let pageBg = Surface.page(scheme)
         let rule = Surface.hairline(scheme)
-        let ink = Surface.ink(scheme)
 
         GeometryReader { geo in
             let compactTabs = geo.size.width < 880
-            let showStamp = geo.size.width >= 820
-            let isAppsActive = Self.appsPages.contains(selection)
-            let activeAppsPage = isAppsActive ? selection : lastAppsPage
-            let isSystemActive = Self.systemPages.contains(selection)
-            let activeSystemPage = isSystemActive ? selection : lastSystemPage
 
             ZStack(alignment: .leading) {
                 WindowDragHandle()
 
-                HStack(spacing: 0) {
-                    // 0. Leading traffic-light zone (78 pt clears native macOS window controls cleanly)
-                    WindowDragHandle()
-                        .frame(width: 78)
-                        .frame(maxHeight: .infinity)
-
-                    // 1. Brand block (isolated LiveModel observer so the tab rail never rebuilds on 2s ticks)
-                    Button { selection = .status } label: {
-                        HStack(spacing: 6) {
-                            BrandRolyBadge()
-                            Text(verbatim: "Roly")
-                                .font(.system(size: 12.5, weight: .heavy))
-                                .tracking(-0.2)
-                                .foregroundStyle(ink)
-                        }
-                        .fixedSize(horizontal: true, vertical: false)
-                        .padding(.leading, 8)
-                        .padding(.trailing, 12)
-                        .frame(maxHeight: .infinity)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(FocusablePlainButtonStyle())
-
-                    // 2. Distilled 6-tab strip (all 10 shortcuts ⌘1–⌘0 & ⌃Tab remain active)
-                    HStack(spacing: compactTabs ? 1 : 2) {
-                        FolderTab(
-                            page: .status,
-                            label: Self.shortTitle(.status),
-                            isSelected: selection == .status,
-                            showIcon: false,
-                            compact: compactTabs,
-                            badgeText: nil,
-                            badgeIsAlert: false,
-                            pageBg: pageBg
-                        ) {
-                            selection = .status
-                        }
-
-                        FolderTab(
-                            page: .clean,
-                            label: Self.shortTitle(.clean),
-                            isSelected: selection == .clean,
-                            showIcon: false,
-                            compact: compactTabs,
-                            isBusy: isCleanBusy,
-                            badgeText: cleanSize > 0 ? bytes(cleanSize) : nil,
-                            badgeIsAlert: false,
-                            pageBg: pageBg
-                        ) {
-                            selection = .clean
-                        }
-
-                        FolderTab(
-                            page: activeAppsPage,
-                            label: String(localized: "Apps"),
-                            isSelected: isAppsActive,
-                            showIcon: false,
-                            compact: compactTabs,
-                            isBusy: isAppsBusy,
-                            badgeText: updatesCount > 0 ? "\(updatesCount)" : nil,
-                            badgeIsAlert: true,
-                            badgeHelp: String(localized: "Open Updates"),
-                            onBadgeTap: { selection = .updates },
-                            pageBg: pageBg
-                        ) {
-                            selection = activeAppsPage
-                        }
-
-                        FolderTab(
-                            page: .disk,
-                            label: Self.shortTitle(.disk),
-                            isSelected: selection == .disk,
-                            showIcon: false,
-                            compact: compactTabs,
-                            isBusy: isDiskBusy,
-                            badgeText: nil,
-                            badgeIsAlert: false,
-                            pageBg: pageBg
-                        ) {
-                            selection = .disk
-                        }
-
-                        FolderTab(
-                            page: .processes,
-                            label: Self.shortTitle(.processes),
-                            isSelected: selection == .processes,
-                            showIcon: false,
-                            compact: compactTabs,
-                            badgeText: nil,
-                            badgeIsAlert: false,
-                            pageBg: pageBg
-                        ) {
-                            selection = .processes
-                        }
-
-                        FolderTab(
-                            page: activeSystemPage,
-                            label: String(localized: "System"),
-                            isSelected: isSystemActive,
-                            showIcon: false,
-                            compact: compactTabs,
-                            isBusy: isSystemBusy,
-                            badgeText: newStartupCount > 0 ? "\(newStartupCount)" : nil,
-                            badgeIsAlert: true,
-                            badgeHelp: String(localized: "Open Startup Items"),
-                            onBadgeTap: { selection = .startup },
-                            pageBg: pageBg
-                        ) {
-                            selection = activeSystemPage
-                        }
-
-                        WindowDragHandle()
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    }
-                    .padding(.leading, 4)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-                    // 3. Trailing History icon button (expands gently when active)
-                    historyTabButton(pageBg: pageBg, compact: compactTabs)
-                        .padding(.trailing, showStamp ? 6 : 10)
-
-                    // 4. Quiet borderless live telemetry stamp
-                    if showStamp {
-                        LiveCornerStamp { selection = .processes }
-                            .padding(.trailing, 12)
-                    }
+                // The tabs must never push the logo under the window buttons, so what the pages also show gives way.
+                ViewThatFits(in: .horizontal) {
+                    bar(compactTabs: compactTabs, showSize: true, showStamp: true, pageBg: pageBg)
+                    bar(compactTabs: compactTabs, showSize: false, showStamp: true, pageBg: pageBg)
+                    bar(compactTabs: compactTabs, showSize: false, showStamp: false, pageBg: pageBg)
                 }
                 .opacity(appearsActive ? 1.0 : 0.72)
             }
-            .frame(width: geo.size.width, height: geo.size.height)
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .leading)
             .background {
                 ZStack(alignment: .bottom) {
                     Color.black.opacity(scheme == .dark ? 0.24 : 0.042)
@@ -287,6 +160,142 @@ private struct WorkshopTopNav: View {
             }
         }
         .frame(height: 42)
+    }
+
+    private func bar(compactTabs: Bool, showSize: Bool, showStamp: Bool, pageBg: Color) -> some View {
+        let ink = Surface.ink(scheme)
+        let isAppsActive = Self.appsPages.contains(selection)
+        let activeAppsPage = isAppsActive ? selection : lastAppsPage
+        let isSystemActive = Self.systemPages.contains(selection)
+        let activeSystemPage = isSystemActive ? selection : lastSystemPage
+
+        return HStack(spacing: 0) {
+            // 0. Leading traffic-light zone (78 pt clears native macOS window controls cleanly)
+            WindowDragHandle()
+                .frame(width: 78)
+                .frame(maxHeight: .infinity)
+
+            // 1. Brand block (isolated LiveModel observer so the tab rail never rebuilds on 2s ticks)
+            Button { selection = .status } label: {
+                HStack(spacing: 6) {
+                    BrandRolyBadge()
+                    Text(verbatim: "Roly")
+                        .font(.system(size: 12.5, weight: .heavy))
+                        .tracking(-0.2)
+                        .foregroundStyle(ink)
+                }
+                .fixedSize(horizontal: true, vertical: false)
+                .padding(.leading, 8)
+                .padding(.trailing, 12)
+                .frame(maxHeight: .infinity)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(FocusablePlainButtonStyle())
+
+            // 2. Distilled 6-tab strip (all 10 shortcuts ⌘1–⌘0 & ⌃Tab remain active)
+            HStack(spacing: compactTabs ? 1 : 2) {
+                FolderTab(
+                    page: .status,
+                    label: Self.shortTitle(.status),
+                    isSelected: selection == .status,
+                    showIcon: false,
+                    compact: compactTabs,
+                    badgeText: nil,
+                    badgeIsAlert: false,
+                    pageBg: pageBg
+                ) {
+                    selection = .status
+                }
+
+                FolderTab(
+                    page: .clean,
+                    label: Self.shortTitle(.clean),
+                    isSelected: selection == .clean,
+                    showIcon: false,
+                    compact: compactTabs,
+                    isBusy: isCleanBusy,
+                    badgeText: showSize && cleanSize > 0 ? bytes(cleanSize) : nil,
+                    badgeIsAlert: false,
+                    pageBg: pageBg
+                ) {
+                    selection = .clean
+                }
+
+                FolderTab(
+                    page: activeAppsPage,
+                    label: String(localized: "Apps"),
+                    isSelected: isAppsActive,
+                    showIcon: false,
+                    compact: compactTabs,
+                    isBusy: isAppsBusy,
+                    badgeText: updatesCount > 0 ? "\(updatesCount)" : nil,
+                    badgeIsAlert: true,
+                    badgeHelp: String(localized: "Open Updates"),
+                    onBadgeTap: { selection = .updates },
+                    pageBg: pageBg
+                ) {
+                    selection = activeAppsPage
+                }
+
+                FolderTab(
+                    page: .disk,
+                    label: Self.shortTitle(.disk),
+                    isSelected: selection == .disk,
+                    showIcon: false,
+                    compact: compactTabs,
+                    isBusy: isDiskBusy,
+                    badgeText: nil,
+                    badgeIsAlert: false,
+                    pageBg: pageBg
+                ) {
+                    selection = .disk
+                }
+
+                FolderTab(
+                    page: .processes,
+                    label: Self.shortTitle(.processes),
+                    isSelected: selection == .processes,
+                    showIcon: false,
+                    compact: compactTabs,
+                    badgeText: nil,
+                    badgeIsAlert: false,
+                    pageBg: pageBg
+                ) {
+                    selection = .processes
+                }
+
+                FolderTab(
+                    page: activeSystemPage,
+                    label: String(localized: "System"),
+                    isSelected: isSystemActive,
+                    showIcon: false,
+                    compact: compactTabs,
+                    isBusy: isSystemBusy,
+                    badgeText: newStartupCount > 0 ? "\(newStartupCount)" : nil,
+                    badgeIsAlert: true,
+                    badgeHelp: String(localized: "Open Startup Items"),
+                    onBadgeTap: { selection = .startup },
+                    pageBg: pageBg
+                ) {
+                    selection = activeSystemPage
+                }
+
+                WindowDragHandle()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .padding(.leading, 4)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            // 3. Trailing History icon button (expands gently when active)
+            historyTabButton(pageBg: pageBg, compact: compactTabs)
+                .padding(.trailing, showStamp ? 6 : 10)
+
+            // 4. Quiet borderless live telemetry stamp
+            if showStamp {
+                LiveCornerStamp { selection = .processes }
+                    .padding(.trailing, 12)
+            }
+        }
     }
 
     private func historyTabButton(pageBg: Color, compact: Bool) -> some View {
