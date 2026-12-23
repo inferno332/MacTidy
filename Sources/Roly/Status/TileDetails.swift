@@ -143,10 +143,10 @@ struct BatteryDetails: View {
     let battery: LiveMetrics.Battery
     let details: DetailMetrics.Battery?
     let capacity: Int?
-    let devices: [SystemStatus.Device]
 
     var body: some View {
         DetailRow(name: String(localized: "Charge"), value: "\(battery.percent)%")
+        DetailRow(name: String(localized: "Status"), value: state)
         if let capacity { DetailRow(name: String(localized: "Health"), value: "\(capacity)%") }
         if let condition = details?.condition { DetailRow(name: String(localized: "Condition"), value: condition.text) }
         if let cycles = details?.cycles { DetailRow(name: String(localized: "Charge cycles"), value: cycles.formatted()) }
@@ -163,14 +163,30 @@ struct BatteryDetails: View {
             DetailRow(name: power >= 0 ? String(localized: "Into the battery") : String(localized: "Out of the battery"), value: watts(abs(power)))
         }
         if let power = details?.systemWatts { DetailRow(name: String(localized: "Used by the Mac"), value: watts(power)) }
-        let connected = devices.filter(\.connected)
-        if !connected.isEmpty {
-            Divider()
-            Text("Connected devices").font(.callout.weight(.semibold))
-            ForEach(Array(connected.enumerated()), id: \.offset) { _, device in
-                // Mole writes "N/A" or nothing when a device has no reading.
-                DetailRow(name: device.name, value: device.battery.flatMap { $0.contains("%") ? $0 : nil } ?? "–")
-            }
+    }
+    private var state: String {
+        if battery.isFull || (battery.isPluggedIn && battery.percent == 100) { return String(localized: "Full") }
+        if battery.isCharging { return String(localized: "Charging") }
+        return battery.isPluggedIn ? String(localized: "Plugged in, not charging") : String(localized: "On battery")
+    }
+}
+
+/// Keyboards, mice, headphones and phones that are connected, with their charge when they report it.
+struct AccessoryDetails: View {
+    /// From the last `mo status`, which also knows devices that the registry does not.
+    let devices: [SystemStatus.Device]
+    @State private var registry: [Accessory] = []
+
+    var body: some View {
+        let charged = Accessories.merge(status: devices, registry: registry)
+        let silent = devices.filter { device in device.connected && !charged.contains { $0.name.lowercased() == device.name.lowercased() } }
+        Text("Connected devices").font(.callout.weight(.semibold))
+            // A walk over the registry takes a few milliseconds, so it runs each time this opens.
+            .task { registry = await Task.detached { Accessories.read() }.value }
+        ForEach(charged) { DetailRow(name: $0.name, value: "\($0.percent)%") }
+        ForEach(Array(silent.enumerated()), id: \.offset) { DetailRow(name: $1.name, value: "–") }
+        if charged.isEmpty, silent.isEmpty {
+            Text("No connected accessory reports its charge.").font(.callout).foregroundStyle(.secondary)
         }
     }
 }

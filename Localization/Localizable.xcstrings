@@ -120,16 +120,6 @@
         }
       }
     },
-    "%@ from the charger": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ từ bộ sạc"
-          }
-        }
-      }
-    },
     "%@ has not quit. It may be asking you to save changes.": {
       "localizations": {
         "vi": {
@@ -387,9 +377,6 @@
       }
     },
     "%@: %@": {
-      "shouldTranslate": false
-    },
-    "%@: %lld%%": {
       "shouldTranslate": false
     },
     "%@: could not complete. %@": {
@@ -1352,16 +1339,6 @@
         }
       }
     },
-    "Accessories": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Phụ kiện"
-          }
-        }
-      }
-    },
     "Actions": {
       "localizations": {
         "vi": {
@@ -2260,16 +2237,6 @@
         }
       }
     },
-    "Charging at %@": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nạp %@"
-          }
-        }
-      }
-    },
     "Chat history. You will not be able to reopen these sessions.": {
       "localizations": {
         "vi": {
@@ -2356,16 +2323,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đã chọn"
-          }
-        }
-      }
-    },
-    "Checked %@": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Đã kiểm tra lúc %@"
           }
         }
       }
@@ -5141,16 +5098,6 @@
         }
       }
     },
-    "Lowest: %@ %lld%%": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Thấp nhất: %@ %lld%%"
-          }
-        }
-      }
-    },
     "MEM": {
       "localizations": {
         "vi": {
@@ -5167,16 +5114,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "BỘ NHỚ SẮP ĐẦY"
-          }
-        }
-      }
-    },
-    "Mac uses %@": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "máy dùng %@"
           }
         }
       }
@@ -5741,16 +5678,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Không có ứng dụng trong “%@”"
-          }
-        }
-      }
-    },
-    "No charge levels": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chưa có mức pin"
           }
         }
       }
@@ -8808,6 +8735,16 @@
         }
       }
     },
+    "Status": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trạng thái"
+          }
+        }
+      }
+    },
     "Stop": {
       "localizations": {
         "vi": {
@@ -9194,16 +9131,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pin còn %lld%%. Sẽ tiếp tục khi bạn cắm sạc."
-          }
-        }
-      }
-    },
-    "The chart shows the power your Mac is using.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Đường biểu đồ là lượng điện máy đang dùng."
           }
         }
       }
@@ -10734,16 +10661,6 @@
         }
       }
     },
-    "connected": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "đang kết nối"
-          }
-        }
-      }
-    },
     "esbuild server": {
       "localizations": {
         "vi": {
@@ -10760,16 +10677,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "đã tìm thấy"
-          }
-        }
-      }
-    },
-    "full in %@": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "đầy sau %@"
           }
         }
       }
