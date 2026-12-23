@@ -11,10 +11,10 @@ struct ShortcutSettings: View {
         Section {
             ForEach(ShortcutAction.allCases) { action in
                 LabeledContent(action.title) {
-                    HStack {
+                    HStack(spacing: 4) {
                         ShortcutRecorder(title: action.title, shortcut: shortcuts[action] ?? nil) { change($0, for: action) }.frame(width: 130, height: 22)
-                        Button("Clear", systemImage: "xmark.circle.fill") { change(nil, for: action) }
-                            .labelStyle(.iconOnly).buttonStyle(.borderless).disabled((shortcuts[action] ?? nil) == nil)
+                        SmallRowButton("Clear", symbol: "xmark.circle.fill", row: Text(action.title)) { change(nil, for: action) }
+                            .disabled((shortcuts[action] ?? nil) == nil)
                     }
                     // The recorder has no text baseline of its own to line up with the title.
                     .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }

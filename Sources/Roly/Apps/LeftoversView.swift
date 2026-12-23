@@ -334,9 +334,9 @@ struct LeftoversView: View {
         } else {
             switch app.lastSeen {
             case .opened(let date):
-                parts.append(String(localized: "Opened \(date.formatted(.relative(presentation: .named)))"))
+                parts.append(String(localized: "Opened \(date.relativeInSentence())"))
             case .activity(let date):
-                parts.append(String(localized: "Last activity \(date.formatted(.relative(presentation: .named)))"))
+                parts.append(String(localized: "Last activity \(date.relativeInSentence())"))
             case .unknown:
                 parts.append(String(localized: "Last use unknown"))
             }

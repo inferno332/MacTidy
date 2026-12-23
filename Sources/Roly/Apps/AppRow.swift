@@ -70,8 +70,8 @@ struct AppRow: View {
             }
         } else {
             switch app.lastSeen {
-            case .opened(let date): old { Text("Opened \(date, format: .relative(presentation: .named))") }
-            case .activity(let date): old { Text("Last activity \(date, format: .relative(presentation: .named))") }
+            case .opened(let date): old { Text("Opened \(date.relativeInSentence())") }
+            case .activity(let date): old { Text("Last activity \(date.relativeInSentence())") }
             case .unknown: Text("Last use unknown")
             }
         }

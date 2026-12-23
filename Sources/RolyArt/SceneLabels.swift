@@ -26,6 +26,7 @@ struct SceneLabels: View {
                         .buttonStyle(.plain)
                         .fixedSize()
                         .help(label.item.hint)
+                        .accessibilityAddTraits(label.item.selected > 0 ? .isSelected : [])
                         .onHover { isInside in
                             if isInside { highlighted = label.id } else if highlighted == label.id { highlighted = nil }
                         }

@@ -60,7 +60,7 @@ private struct FailureRow: View {
                 }
                 .help("Copy Path")
             }
-            .labelStyle(.iconOnly).buttonStyle(.borderless)
+            .labelStyle(.iconOnly).ledgerGhostButton(compact: true)
         }
     }
 }
