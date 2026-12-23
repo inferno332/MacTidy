@@ -32,7 +32,7 @@ public struct RemovalJournal: Sendable {
         var known = Set(saved.flatMap(\.items).map(\.trashed))
         for line in data.split(separator: UInt8(ascii: "\n")) {
             // A file that was put back already is not in the Trash any more.
-            guard let entry = try? JSONDecoder().decode(Entry.self, from: line), entry.item.isInTrash,
+            guard let entry = try? JSONDecoder().decode(Entry.self, from: line), entry.item.canComeBack,
                   known.insert(entry.item.trashed).inserted else { continue }
             if let index = batches.firstIndex(where: { $0.id == entry.batch }) {
                 batches[index].items.append(entry.item)

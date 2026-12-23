@@ -127,6 +127,21 @@ struct RemovalJournalTests {
         #expect(HistoryBatch.trimmed(filler + [.init(title: "empty", items: [gone]), kept]).suffix(2).map(\.title) == ["99", "kept"])
     }
 
+    @Test func filesOnAnUnpluggedDriveStayInTheHistory() async throws {
+        let disk = "/Volumes/RolyTest-\(UUID().uuidString)"
+        let away = TrashedItem(original: URL(filePath: disk + "/a"), trashed: URL(filePath: disk + "/.Trashes/501/a"), size: 1)
+        #expect(!away.isInTrash && away.isOnDisconnectedDisk && away.canComeBack)
+        let filler = (0..<100).map { HistoryBatch(title: "\($0)", items: []) }, batch = HistoryBatch(title: "away", items: [away])
+        #expect(HistoryBatch.trimmed(filler + [batch]).last?.title == "away")
+        journal.append(away, to: batch)
+        #expect(journal.recover(into: []).flatMap(\.items) == [away])
+        let (restored, failures) = await Trasher(pathGuard: sandbox.pathGuard).restore([away])
+        #expect(restored.isEmpty)
+        #expect(failures.map(\.reason) == [RestoreError.diskNotConnected.localizedDescription])
+        // Emptied from a disk that is there: gone for good.
+        #expect(!TrashedItem(original: URL(filePath: "/u/x"), trashed: sandbox.home.appending(path: "gone"), size: 1).canComeBack)
+    }
+
     @Test func aDamagedHistoryIsSetAside() throws {
         let folder = sandbox.root.appending(path: "store")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
