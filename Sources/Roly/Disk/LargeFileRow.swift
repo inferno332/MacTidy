@@ -29,6 +29,6 @@ struct LargeFileRow: View {
             Text(bytes(entry.size)).foregroundStyle(ink).monospacedDigit().frame(width: 90, alignment: .trailing)
         }
         .padding(.vertical, 4)
-        .listRowBackground(Color.clear)
+        .padding(.leading, 16)
     }
 }

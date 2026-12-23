@@ -236,7 +236,7 @@ struct UpdatesView: View {
         let rule = Surface.edge(scheme)
 
         return VStack(alignment: .leading, spacing: 0) {
-            Button { isHiddenExpanded.toggle() } label: {
+            Button { withMotion(Motion.settle) { isHiddenExpanded.toggle() } } label: {
                 HStack(spacing: 8) {
                     Image(systemName: "chevron.right")
                         .font(.system(size: 10, weight: .bold))
@@ -273,6 +273,7 @@ struct UpdatesView: View {
                     .padding(.trailing, 24)
                     .padding(.vertical, 9)
                     .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.leading, 42).padding(.trailing, 24) }
+                    .transition(.unfold)
                 }
             }
         }

@@ -19,7 +19,7 @@ struct AppsView: View {
         let apps = visible, unknown = filter == .unused ? apps.filter { usage($0) == .unknown } : []
         VStack(spacing: 0) {
             topStrip(count: apps.count)
-            if let result = model.result { RemovalSummary(result: result, dismiss: model.dismissResult).padding([.horizontal, .top], 20) }
+            if let result = model.result { RemovalSummary(result: result, dismiss: model.dismissResult).padding([.horizontal, .top], 20).transition(.rise) }
             if let command = HomebrewRecord.uninstallCommand(model.staleCasks) { HomebrewNotice(command: command).padding([.horizontal, .top], 20) }
             if let message = model.message { ErrorBanner(message: message).padding([.horizontal, .top], 20) }
             HSplitView {
@@ -37,9 +37,8 @@ struct AppsView: View {
                         .disabled(model.isMoving)
                         .onChange(of: model.selectedIDs) { _, ids in
                             guard ids.count == 1, let id = ids.first else { return }
-                            withAnimation(.easeOut(duration: 0.2)) {
-                                proxy.scrollTo(id, anchor: .center)
-                            }
+                            // Only as far as needed: a row clicked in the list stays under the pointer.
+                            withMotion(Motion.settle) { proxy.scrollTo(id) }
                         }
                     }
                     .overlay {
@@ -72,6 +71,7 @@ struct AppsView: View {
                          quitting: model.isSelectedRunning ? [app.displayName] : []) {
                     await model.uninstall(using: history)
                 }
+                .transition(.bottomBar)
             } else if model.isBatch {
                 let plan = model.plan
                 TrashBar(count: plan.count, size: plan.size,
@@ -80,8 +80,11 @@ struct AppsView: View {
                          quitting: plan.running.map(\.app.displayName)) {
                     await model.uninstall(plan, using: history)
                 }
+                .transition(.bottomBar)
             }
         }
+        .motion(Motion.settle, value: model.selectedIDs.isEmpty)
+        .motion(Motion.settle, value: model.result == nil)
         .sheet(isPresented: $showsTools) { CommandLineTools() }
         .refreshCommand(String(localized: "Refresh"), isEnabled: !model.isLoading && !model.isMoving) { Task { await model.load(refresh: true) } }
         .task { await model.load() }
@@ -176,8 +179,7 @@ struct AppsView: View {
             AppRow(app: app, size: model.size(of: app), dataSize: model.dataSize(of: app), isRunning: model.isRunning(app)) {
                 model.selectDataOnly(app)
             }
-            .id(app.id)
-            .listRowBackground(Color.clear)
+            .selectionWash(model.selectedIDs.contains(app.id))
         }
     }
 

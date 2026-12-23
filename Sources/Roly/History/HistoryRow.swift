@@ -19,7 +19,7 @@ struct HistoryRow: View {
 
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
-                Button { isExpanded.toggle() } label: {
+                Button { withMotion(Motion.settle) { isExpanded.toggle() } } label: {
                     HStack(spacing: 10) {
                         Image(systemName: "chevron.right")
                             .font(.system(size: 10, weight: .bold))
@@ -96,6 +96,7 @@ struct HistoryRow: View {
                     .padding(.vertical, 8)
                     .background(Surface.card(scheme).opacity(0.45))
                     .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.leading, 46).padding(.trailing, 24) }
+                    .transition(.unfold)
                 }
             }
         }

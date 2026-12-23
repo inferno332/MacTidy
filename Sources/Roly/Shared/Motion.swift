@@ -45,6 +45,11 @@ extension View {
     func motion(_ animation: Animation, value: some Equatable) -> some View {
         modifier(MotionModifier(animation: animation, value: value))
     }
+
+    /// Animates changes of `value` that move or resize things. With Reduce Motion they jump to their place.
+    func movement(_ animation: Animation, value: some Equatable) -> some View {
+        modifier(MovementModifier(animation: animation, value: value))
+    }
 }
 
 private struct MotionModifier<Value: Equatable>: ViewModifier {
@@ -54,6 +59,16 @@ private struct MotionModifier<Value: Equatable>: ViewModifier {
 
     func body(content: Content) -> some View {
         content.animation(reduceMotion ? Motion.still : animation, value: value)
+    }
+}
+
+private struct MovementModifier<Value: Equatable>: ViewModifier {
+    let animation: Animation
+    let value: Value
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content.animation(reduceMotion ? nil : animation, value: value)
     }
 }
 
@@ -68,6 +83,20 @@ extension AnyTransition {
     /// Something new on a page, like a result: it rises from just below.
     static var rise: AnyTransition {
         Motion.reducesMotion ? .opacity : .opacity.combined(with: .offset(y: Motion.rise))
+    }
+
+    /// Rows of a group that opens. They have no background, so they wait until the rows below
+    /// have mostly moved away, and leave before those come back. Otherwise the texts overlap.
+    static var unfold: AnyTransition {
+        .asymmetric(
+            insertion: .opacity.animation(.easeOut(duration: 0.18).delay(Motion.reducesMotion ? 0 : 0.16)),
+            removal: .opacity.animation(.easeOut(duration: 0.08))
+        )
+    }
+
+    /// A bar that comes up from the bottom edge of a page, like the Trash bar.
+    static var bottomBar: AnyTransition {
+        Motion.reducesMotion ? .opacity : .opacity.combined(with: .move(edge: .bottom))
     }
 }
 

@@ -18,11 +18,13 @@ struct StartupGroupList: View {
             } else {
                 let isOpen = expanded.contains(group.id)
                 StartupGroupHeaderRow(group: group, isOpen: isOpen) {
-                    if isOpen { expanded.remove(group.id) } else { expanded.insert(group.id) }
+                    withMotion(Motion.settle) {
+                        if isOpen { expanded.remove(group.id) } else { expanded.insert(group.id) }
+                    }
                 }
                 if isOpen {
                     ForEach(group.items) { item in
-                        row(item, indented: true, reserveChevron: false)
+                        row(item, indented: true, reserveChevron: false).transition(.unfold)
                     }
                 }
             }

@@ -13,6 +13,8 @@ struct DiskEntryList<Row: View>: View {
     @Binding var pending: DiskReport.Entry?
     @Binding var previewed: URL?
     @ViewBuilder let row: (DiskReport.Entry) -> Row
+    /// The rows clicked or reached with the arrow keys. Some cannot be picked, because the Trash would refuse them.
+    @State private var current: Set<String> = []
 
     struct Heading: Identifiable {
         let title: String
@@ -22,7 +24,7 @@ struct DiskEntryList<Row: View>: View {
 
     var body: some View {
         ScrollViewReader { proxy in
-            List(selection: Binding(get: { model.selection.paths }, set: { model.select($0, among: entries) })) {
+            List(selection: Binding(get: { model.selection.paths }, set: { current = $0; model.select($0, among: entries) })) {
                 if sections.isEmpty {
                     rows(entries)
                 } else {
@@ -49,7 +51,14 @@ struct DiskEntryList<Row: View>: View {
         }
     }
 
-    private func rows(_ entries: [DiskReport.Entry]) -> some View { ForEach(entries) { row($0).tag($0.path) } }
+    private func rows(_ entries: [DiskReport.Entry]) -> some View { 
+        ForEach(entries) { entry in
+            let isPicked = model.selection.paths.contains(entry.path)
+            row(entry)
+                .selectionWash(isPicked || current.contains(entry.path), color: isPicked ? .brand : .primary)
+                .tag(entry.path)
+        }
+    }
 
     private func entry(in paths: Set<String>) -> DiskReport.Entry? { entries.first { paths.contains($0.path) } }
 }

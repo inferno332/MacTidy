@@ -48,7 +48,7 @@ struct LeftoversView: View {
                         .frame(width: leftW, height: geo.size.height)
                         .clipped()
                 }
-                .animation(Motion.settle, value: isTableExpanded)
+                .movement(Motion.settle, value: isTableExpanded)
             } else {
                 selectedChecklistColumn(app: app, ink: ink, muted: muted)
                     .environment(\.cottonStageAvailable, false)

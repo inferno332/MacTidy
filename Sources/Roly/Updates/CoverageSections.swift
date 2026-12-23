@@ -16,7 +16,7 @@ struct CoverageSections: View {
 
         if !upToDate.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
-                Button { showUpToDate.toggle() } label: {
+                Button { withMotion(Motion.settle) { showUpToDate.toggle() } } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "chevron.right")
                             .font(.system(size: 10, weight: .bold))
@@ -35,14 +35,14 @@ struct CoverageSections: View {
                 .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.horizontal, 24) }
 
                 if showUpToDate {
-                    rows(upToDate)
+                    rows(upToDate).transition(.unfold)
                 }
             }
         }
 
         if !withoutSource.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
-                Button { showWithoutSource.toggle() } label: {
+                Button { withMotion(Motion.settle) { showWithoutSource.toggle() } } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "chevron.right")
                             .font(.system(size: 10, weight: .bold))
@@ -61,7 +61,7 @@ struct CoverageSections: View {
                 .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.horizontal, 24) }
 
                 if showWithoutSource {
-                    rows(withoutSource)
+                    rows(withoutSource).transition(.unfold)
                 }
 
                 Text("These apps do not tell Roly where their updates come from. They may update themselves, or you can download a new version from their website.")

@@ -6,6 +6,8 @@ struct CleanSection<Accessory: View>: View {
     let category: CleanCategory
     let items: [CleanItem]
     @Binding var selection: Set<CleanItem.ID>
+    /// The row the keyboard is on. Not the same as a ticked one.
+    let focusedID: CleanItem.ID?
     /// A search opens every group that has a match.
     let isSearching: Bool
     let openApps: OpenApps
@@ -19,6 +21,7 @@ struct CleanSection<Accessory: View>: View {
         category: CleanCategory,
         items: [CleanItem],
         selection: Binding<Set<CleanItem.ID>>,
+        focusedID: CleanItem.ID?,
         isSearching: Bool,
         openApps: OpenApps,
         quit: @escaping (OpenApp) -> Void,
@@ -29,6 +32,7 @@ struct CleanSection<Accessory: View>: View {
         self.category = category
         self.items = items
         self._selection = selection
+        self.focusedID = focusedID
         self.isSearching = isSearching
         self.openApps = openApps
         self.quit = quit
@@ -66,6 +70,7 @@ struct CleanSection<Accessory: View>: View {
                 CleanRow(item: item, isSelected: $selection[contains: item.id], owner: openApps.owner(of: item), quit: quit,
                          protect: { protect(item) }, preview: preview)
                     .padding(.leading, 52)
+                    .selectionWash(item.id == focusedID, color: .primary)
             }
         }
     }

@@ -86,7 +86,7 @@ struct AppUsageRow: View, Equatable {
 
     @ViewBuilder private var chevron: some View {
         if let isExpanded, group.count > 1 {
-            Button { isExpanded.wrappedValue.toggle() } label: {
+            Button { withMotion(Motion.settle) { isExpanded.wrappedValue.toggle() } } label: {
                 Image(systemName: "chevron.right").font(.caption.weight(.semibold))
                     .rotationEffect(.degrees(isExpanded.wrappedValue ? 90 : 0)).frame(width: 14).contentShape(.rect)
             }

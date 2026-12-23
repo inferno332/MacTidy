@@ -84,7 +84,7 @@ struct OverviewHero: View {
         .padding(.horizontal, 28)
         .padding(.top, 26)
         .padding(.bottom, 20)
-        .animation(Motion.settle, value: advice)
+        .motion(Motion.settle, value: advice)
     }
 
     private func kicker(_ advice: [HealthAdvice]) -> String {
