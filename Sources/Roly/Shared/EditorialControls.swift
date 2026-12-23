@@ -374,7 +374,9 @@ struct LedgerToggle: View {
         let active = Surface.ok(scheme)
         let activeThumb = Surface.warnText(scheme)
         let muted = Surface.muted(scheme)
-        let border = isOn ? active : Surface.strongEdge(scheme).opacity(isHovered ? 0.72 : 0.45)
+        // Off, the track is a groove in the paper, so it still reads as a switch.
+        let groove = Surface.ink(scheme).opacity(isHovered ? 0.13 : 0.09)
+        let border = isOn ? active : Surface.strongEdge(scheme)
         let trackShape = RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
         let thumbShape = RoundedRectangle(cornerRadius: Radius.badge, style: .continuous)
 
@@ -392,7 +394,7 @@ struct LedgerToggle: View {
             }
             .padding(3)
             .frame(width: 36, height: 20)
-            .background(isOn ? active : Surface.card(scheme), in: trackShape)
+            .background(isOn ? active : groove, in: trackShape)
             .overlay { trackShape.strokeBorder(border, lineWidth: 1) }
             .opacity(isEnabled ? 1.0 : 0.42)
             .contentShape(trackShape)
