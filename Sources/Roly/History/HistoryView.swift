@@ -42,6 +42,7 @@ struct HistoryView: View {
                 if !history.restored.isEmpty || !history.failures.isEmpty {
                     RestoreSummary(restored: history.restored, failures: history.failures, dismiss: history.dismissRestore)
                         .padding([.horizontal, .top], 20)
+                        .transition(.rise)
                 }
 
                 if history.batches.isEmpty {
@@ -87,6 +88,7 @@ struct HistoryView: View {
                     }
                 }
             }
+            .motion(Motion.settle, value: history.restored.isEmpty && history.failures.isEmpty)
         } wideStage: {
             CottonHistoryStage(isRestoring: restoring != nil || !history.restored.isEmpty)
         }

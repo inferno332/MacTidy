@@ -227,6 +227,22 @@ struct LedgerSearchField: View {
     }
 }
 
+/// A label that turns bold when selected but always keeps the width of the bold text,
+/// so choosing it never moves the controls beside it.
+struct SteadyLabel: View {
+    let text: String
+    let size: CGFloat
+    let isSelected: Bool
+
+    var body: some View {
+        ZStack {
+            Text(text).font(.system(size: size, weight: .bold)).hidden()
+            Text(text).font(.system(size: size, weight: isSelected ? .bold : .medium))
+        }
+        .lineLimit(1)
+    }
+}
+
 /// Tactile rounded segmented control: recessed 5 pt track with a crisp 3.5 pt raised active pill.
 struct LedgerSegmentedControl<T: Hashable>: View {
     struct Option: Identifiable {
@@ -240,6 +256,7 @@ struct LedgerSegmentedControl<T: Hashable>: View {
     @Binding var selection: T
     let options: [Option]
     var compact: Bool = true
+    @Namespace private var segments
     @Environment(\.colorScheme) private var scheme
 
     init(selection: Binding<T>, options: [Option], compact: Bool = true) {
@@ -263,8 +280,18 @@ struct LedgerSegmentedControl<T: Hashable>: View {
                 SegmentCell(option: option, isSelected: selection == option.value, compact: compact) {
                     selection = option.value
                 }
+                .matchedGeometryEffect(id: option.value, in: segments)
             }
         }
+        // One pill behind all the segments, so it slides to the chosen one.
+        .background {
+            if options.contains(where: { $0.value == selection }) {
+                RoundedRectangle(cornerRadius: Radius.badge, style: .continuous)
+                    .fill(Surface.ink(scheme))
+                    .matchedGeometryEffect(id: selection, in: segments, isSource: false)
+            }
+        }
+        .movement(Motion.press, value: selection)
         .padding(2)
         .frame(height: compact ? 26 : 30)
         .background(Surface.tabRail(scheme).opacity(scheme == .dark ? 0.9 : 0.72), in: outerShape)
@@ -295,9 +322,7 @@ struct LedgerSegmentedControl<T: Hashable>: View {
                             .font(.system(size: compact ? 10.5 : 11.5, weight: .semibold))
                     }
                     if !option.label.isEmpty {
-                        Text(option.label)
-                            .font(.system(size: compact ? 11.5 : 12, weight: isSelected ? .bold : .medium))
-                            .lineLimit(1)
+                        SteadyLabel(text: option.label, size: compact ? 11.5 : 12, isSelected: isSelected)
                     }
                     if let badge = option.badge, !badge.isEmpty {
                         Text(badge)
@@ -316,9 +341,7 @@ struct LedgerSegmentedControl<T: Hashable>: View {
                 .padding(.horizontal, compact ? 9 : 11)
                 .frame(maxHeight: .infinity)
                 .background {
-                    if isSelected {
-                        pillShape.fill(ink)
-                    } else if isHovered {
+                    if isHovered && !isSelected {
                         pillShape.fill(ink.opacity(0.07))
                     }
                 }

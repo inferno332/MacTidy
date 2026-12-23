@@ -398,6 +398,7 @@ struct CleanView: View {
                         category: category,
                         items: items,
                         selection: $model.selection,
+                        focusedID: focusedID,
                         isSearching: filter.isSearching,
                         openApps: model.openApps,
                         quit: { app in Task { await model.quit(app) } },

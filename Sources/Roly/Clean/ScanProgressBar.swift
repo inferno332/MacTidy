@@ -11,7 +11,7 @@ struct ScanProgressBar: View {
         HStack(spacing: 8) {
             ProgressView(value: progress.fraction)
                 .tint(Page.clean.accent(scheme))
-                .animation(.easeOut(duration: 0.4), value: progress.fraction)
+                .motion(Motion.settle, value: progress.fraction)
             Text(progress.fraction, format: .percent.precision(.fractionLength(0)))
                 .monospacedDigit()
                 .foregroundStyle(Surface.muted(scheme))

@@ -85,7 +85,7 @@ struct AppUsageList: View {
             .font(.system(size: 10, weight: .bold, design: .monospaced))
             .tracking(0.5)
             .foregroundStyle(muted)
-            .padding(.horizontal, top == nil ? 14 : 28)
+            .padding(.horizontal, top == nil ? 24 : 28)
             .frame(height: 28)
             .overlay(alignment: .bottom) {
                 Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.horizontal, top == nil ? 0 : 28)
@@ -98,15 +98,17 @@ struct AppUsageList: View {
                     ForEach(groups) { group in
                         row(group, isPinned: currentPins.contains(group.id), isExpanded: isGrouped ? binding(for: group) : nil)
                         if isGrouped, isOpen(group) {
-                            ForEach(members(of: group)) { row($0, isPinned: false, isMember: true) }
+                            ForEach(members(of: group)) { row($0, isPinned: false, isMember: true).transition(.unfold) }
                         }
                     }
                 }
                 .padding(.vertical, 6)
-                .padding(.horizontal, top == nil ? 0 : 14)
+                .padding(.horizontal, top == nil ? 10 : 14)
             }
             .overlay { if groups.isEmpty, !query.isEmpty { ContentUnavailableView.search(text: search) } }
         }
+        // The result leaves by itself after a few seconds, so the list must not jump.
+        .motion(Motion.settle, value: model.stopResult)
         .stopConfirmation($request, model: model)
         .task(id: query.isPortSearch) { ports = query.isPortSearch ? await ListeningPorts.read() : [:] }
     }

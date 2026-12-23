@@ -36,6 +36,7 @@ struct MaintenanceView: View {
                     RemovalSummary(result: result, dismiss: model.finds.dismissResult)
                         .padding(.horizontal, 24)
                         .padding(.top, 14)
+                        .transition(.rise)
                 }
 
                 ScrollView {
@@ -81,8 +82,11 @@ struct MaintenanceView: View {
                     ) {
                         await model.finds.trash(using: history)
                     }
+                    .transition(.bottomBar)
                 }
             }
+            .motion(Motion.settle, value: model.finds.chosen.isEmpty)
+            .motion(Motion.settle, value: model.finds.result == nil)
             .besideArtwork(maxWidth: 920)
         } wideStage: {
             CottonSystemStage(isActiveGlow: isRunningAny)

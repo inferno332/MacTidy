@@ -73,7 +73,7 @@ struct MaintenanceFindsSection: View {
         let muted = Surface.muted(scheme)
 
         if let finds, !finds.isEmpty {
-            Button { isExpanded.wrappedValue.toggle() } label: {
+            Button { withMotion(Motion.settle) { isExpanded.wrappedValue.toggle() } } label: {
                 HStack(spacing: 8) {
                     Image(systemName: "chevron.right")
                         .font(.system(size: 10, weight: .bold))
@@ -121,6 +121,7 @@ struct MaintenanceFindsSection: View {
                         else { model.chosenFiles.insert(find.id) }
                     }
                     .help(find.path)
+                    .transition(.unfold)
                 }
             }
         }
@@ -133,7 +134,7 @@ struct MaintenanceFindsSection: View {
         if let images = model.images, !images.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) {
-                    Button { showImages.toggle() } label: {
+                    Button { withMotion(Motion.settle) { showImages.toggle() } } label: {
                         HStack(spacing: 8) {
                             Image(systemName: "chevron.right")
                                 .font(.system(size: 10, weight: .bold))
@@ -175,6 +176,7 @@ struct MaintenanceFindsSection: View {
                             else { model.chosenImages.insert(image.id) }
                         }
                         .help(image.imagePath)
+                        .transition(.unfold)
                     }
                 }
             }

@@ -42,8 +42,12 @@ struct DiskSummary: View {
     private func crumbs(_ range: Range<Int>) -> some View {
         ForEach(range, id: \.self) { index in
             if index > 0 { separator }
-            Button(trail[index].lastPathComponent) { open(index) }
-                .buttonStyle(.borderless).lineLimit(1).disabled(index == trail.count - 1)
+            if index == trail.count - 1 {
+                Text(trail[index].lastPathComponent).foregroundStyle(Surface.ink(scheme)).lineLimit(1)
+            } else {
+                Button(trail[index].lastPathComponent) { open(index) }
+                    .buttonStyle(.plain).foregroundStyle(Surface.muted(scheme)).lineLimit(1)
+            }
         }
     }
 

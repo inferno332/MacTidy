@@ -56,7 +56,6 @@ struct SlidingCottonSheet<SheetContent: View, WideStage: View>: View {
     @ViewBuilder let sheetContent: SheetContent
     @ViewBuilder let wideStage: WideStage
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(Artwork.hiddenKey) private var hidesArtwork = false
 
     init(
@@ -99,7 +98,7 @@ struct SlidingCottonSheet<SheetContent: View, WideStage: View>: View {
                     .clipped()
             }
             .frame(width: W, height: H)
-            .animation(reduceMotion ? nil : Animation.spring(duration: 0.44, bounce: 0.06), value: mode)
+            .movement(Motion.settle, value: mode)
         }
     }
 }

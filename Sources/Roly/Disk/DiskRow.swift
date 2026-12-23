@@ -44,6 +44,5 @@ struct DiskRow: View {
             .opacity(entry.isDir ? 1 : 0).disabled(!entry.isDir)
         }
         .padding(.vertical, 4)
-        .listRowBackground(Color.clear)
     }
 }

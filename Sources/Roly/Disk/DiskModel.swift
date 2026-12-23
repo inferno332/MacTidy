@@ -22,6 +22,9 @@ final class DiskModel {
     private let snapshots = JSONStore<ScanHistory>(name: "scans.json")
     private(set) var recent = RecentFolders(UserDefaults.standard.stringArray(forKey: "recentDiskFolders") ?? [])
 
+    /// True when the last move went into a folder, false when it came back out.
+    private(set) var isGoingDeeper = true
+
     var trail: [URL] { nav?.folders ?? [] }
     var canGoBack: Bool { nav?.canGoBack ?? false }
     var canGoForward: Bool { nav?.canGoForward ?? false }
@@ -56,7 +59,8 @@ final class DiskModel {
         guard var next = nav else { return }
         for (parent, child) in zip(next.folders, next.folders.dropFirst()) { lastOpened[parent.path] = child.path }
         change(&next)
-        guard next != nav else { return }
+        guard let old = nav, next != old else { return }
+        isGoingDeeper = next.folders.count > old.folders.count
         nav = next
         scan()
     }

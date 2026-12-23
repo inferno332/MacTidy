@@ -18,8 +18,6 @@ struct DiskView: View {
     @State private var isReviewing = false
     @State private var usage: [String: Date] = [:]
     @State private var hoveredPath: String?
-    @State private var lastDepth = 1
-    @State private var drillingDeeper = true
     /// Shows only large files of this kind.
     @State private var kind: FileKind?
     @AppStorage("largeFilesByAge") private var groupsByAge = false
@@ -59,8 +57,11 @@ struct DiskView: View {
                             ) {
                                 await model.trash(moving, using: history)
                             }
+                            .transition(.bottomBar)
                         }
                     }
+                    .motion(Motion.settle, value: model.selection.toMove.isEmpty)
+                    .motion(Motion.settle, value: model.result == nil)
                 } wideStage: {
                     CottonCenoteStage(
                         usedFraction: usedFraction,
@@ -102,7 +103,7 @@ struct DiskView: View {
     @ViewBuilder private var notices: some View {
         if let error = model.error { ErrorBanner(message: error).padding([.horizontal, .top], 20) }
         if model.isMoleMissing && model.report == nil { MissingMoleNotice(forDisk: true).padding([.horizontal, .top], 20) }
-        if let result = model.result { RemovalSummary(result: result, dismiss: model.dismissResult).padding([.horizontal, .top], 20) }
+        if let result = model.result { RemovalSummary(result: result, dismiss: model.dismissResult).padding([.horizontal, .top], 20).transition(.rise) }
     }
 
     private var topStrip: some View {
@@ -184,7 +185,7 @@ struct DiskView: View {
             let diveTransition: AnyTransition = reduceMotion
                 ? .identity
                 : .asymmetric(
-                    insertion: .scale(scale: drillingDeeper ? 0.95 : 1.05).combined(with: .opacity),
+                    insertion: .scale(scale: model.isGoingDeeper ? 0.95 : 1.05).combined(with: .opacity),
                     removal: .opacity
                 )
             ZStack {
@@ -207,11 +208,7 @@ struct DiskView: View {
                 .id(report.path)
                 .transition(diveTransition)
             }
-            .animation(reduceMotion ? nil : Animation.spring(duration: 0.28, bounce: 0.04), value: report.path)
-            .onChange(of: model.trail.count) { oldCount, newCount in
-                drillingDeeper = newCount >= oldCount
-                lastDepth = newCount
-            }
+            .movement(Motion.page, value: report.path)
             .padding(16)
         case .list:
             let sorted = model.entries.sorted { $0.size > $1.size }
@@ -226,6 +223,7 @@ struct DiskView: View {
                         model.open(entry)
                     }
                 }
+                .padding(.leading, 16)
                 .onHover { inside in
                     if inside {
                         hoveredPath = entry.path

@@ -41,7 +41,7 @@ struct BatchUninstallView: View {
                     .frame(width: leftW, height: geo.size.height)
                     .clipped()
                 }
-                .animation(Motion.settle, value: isTableExpanded)
+                .movement(Motion.settle, value: isTableExpanded)
             } else {
                 ScrollView {
                     batchChecklist(ink: ink, muted: muted)

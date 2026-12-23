@@ -491,17 +491,10 @@ private struct FolderTab: View {
                         .foregroundStyle(isSelected ? ink : muted)
                         .accessibilityHidden(true)
                 }
-                Text(label)
-                    .font(.system(size: 12, weight: isSelected ? .bold : .medium))
-                    .foregroundStyle(isSelected ? ink : (isHovered ? ink : muted))
-                    .lineLimit(1)
+                SteadyLabel(text: label, size: 12, isSelected: isSelected)
+                    .foregroundStyle(isSelected || isHovered ? ink : muted)
                     .fixedSize(horizontal: true, vertical: false)
-                if isBusy {
-                    ProgressView()
-                        .controlSize(.mini)
-                        .scaleEffect(0.72)
-                        .frame(width: 11, height: 11)
-                } else if let badgeText {
+                if let badgeText {
                     let badge = Text(badgeText)
                         .font(.system(size: 10, weight: .bold, design: .monospaced))
                         .foregroundStyle(badgeIsAlert ? warnFg : muted)
@@ -510,17 +503,26 @@ private struct FolderTab: View {
                         .padding(.vertical, 1.5)
                         .background(badgeIsAlert ? warn : ink.opacity(0.08), in: badgeShape)
                         .fixedSize()
-                    if let onBadgeTap {
-                        Button(action: onBadgeTap) { badge }
-                            .buttonStyle(.plain)
-                            .help(badgeHelp ?? label)
-                    } else {
-                        badge
+                    Group {
+                        if let onBadgeTap {
+                            Button(action: onBadgeTap) { badge }
+                                .buttonStyle(.plain)
+                                .help(badgeHelp ?? label)
+                        } else {
+                            badge
+                        }
                     }
+                    .opacity(isBusy ? 0 : 1)
+                    .overlay { if isBusy { spinner } }
                 }
             }
+            // In the tab's own padding, so starting work does not move the tabs beside it.
+            .overlay(alignment: .trailing) {
+                if isBusy, badgeText == nil { spinner.offset(x: 11) }
+            }
             .fixedSize(horizontal: true, vertical: false)
-            .padding(.horizontal, isSelected ? (compact ? 10 : 12) : (compact ? 8 : 10))
+            // The same for every tab, so the others stay under the pointer when one is chosen.
+            .padding(.horizontal, compact ? 9 : 11)
             .padding(.top, isSelected ? 2 : 0)
             .frame(maxHeight: .infinity)
             .background {
@@ -549,6 +551,15 @@ private struct FolderTab: View {
         .buttonStyle(FocusablePlainButtonStyle())
         .onHover { isHovered = $0 }
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private var spinner: some View {
+        ProgressView()
+            .controlSize(.mini)
+            .scaleEffect(0.72)
+            .frame(width: 11, height: 11)
+            // The tab stays a button for VoiceOver.
+            .accessibilityHidden(true)
     }
 }
 
