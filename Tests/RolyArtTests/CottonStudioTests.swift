@@ -50,7 +50,7 @@ struct CottonStudioTests {
             AnyView(CottonOverviewStage(cpuPercent: 36, memoryPercent: 82, diskPercent: 60)),
             AnyView(CottonCenoteStage(usedFraction: 0.62, focusWeight: 0.75)),
             AnyView(CottonCenoteStage(usedFraction: 0.70, isScanning: true)),
-            AnyView(CottonCenoteStage(usedFraction: 0.70, layers: [(0, .init(id: "l", title: "Library", detail: "84 GB"))])),
+            AnyView(PaperPiece(color: .blue, seed: TornPaper.seed(for: "Library"), isLifted: true, isSelected: true)),
             AnyView(CottonKnollingStage(parcels: [.init(id: "d", title: "DerivedData", detail: "28.4 GB", weight: 1.0, selected: 1)])),
             AnyView(CottonPackingStage(box: .open, items: [.gear: .init(id: "b", title: "Dev folders", detail: "7 GB", selected: 0)], searching: .gear)),
             AnyView(CottonPackingStage(box: .full, boxLabel: .init(id: "s", title: "selected", detail: "7 GB"))),
@@ -145,5 +145,15 @@ struct CottonStudioTests {
         }
         let n = Double(patch * patch)
         return (rs / n, gs / n, bs / n)
+    }
+
+    @Test func aPieceIsTornTheSameWayEveryTimeAndStaysInItsPlace() {
+        let rect = CGRect(x: 10, y: 20, width: 200, height: 120)
+        let seed = TornPaper.seed(for: "/Users/me/Library")
+        #expect(TornPaper(seed: seed).path(in: rect) == TornPaper(seed: seed).path(in: rect))
+        #expect(TornPaper(seed: seed).path(in: rect) != TornPaper(seed: TornPaper.seed(for: "/Users/me/Movies")).path(in: rect))
+        #expect(rect.contains(TornPaper(seed: seed).path(in: rect).boundingRect))
+        #expect(TornPaper(seed: seed).path(in: .zero).isEmpty)
+        #expect(CottonStudioArt.rolyWithSpyglass() != nil)
     }
 }

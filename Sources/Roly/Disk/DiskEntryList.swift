@@ -8,6 +8,8 @@ struct DiskEntryList<Row: View>: View {
     let entries: [DiskReport.Entry]
     /// The same items under headings. Empty for a plain list.
     var sections: [Heading] = []
+    /// The item under the pointer, here or in the map.
+    var highlighted: String?
     /// The row to bring into view when the folder opens.
     let scrollTarget: String?
     @Binding var pending: DiskReport.Entry?
@@ -55,7 +57,7 @@ struct DiskEntryList<Row: View>: View {
         ForEach(entries) { entry in
             let isPicked = model.selection.paths.contains(entry.path)
             row(entry)
-                .selectionWash(isPicked || current.contains(entry.path), color: isPicked ? .brand : .primary)
+                .selectionWash(isPicked || current.contains(entry.path) || highlighted == entry.path, color: isPicked ? .brand : .primary)
                 .tag(entry.path)
         }
     }

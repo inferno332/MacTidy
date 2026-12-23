@@ -3548,6 +3548,16 @@
         }
       }
     },
+    "Everything": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tất cả"
+          }
+        }
+      }
+    },
     "Everything is running smoothly.": {
       "localizations": {
         "vi": {
@@ -4931,12 +4941,12 @@
         }
       }
     },
-    "List": {
+    "List everything in this folder, or the largest files at any depth": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Danh sách"
+            "value": "Liệt kê mọi thứ trong thư mục này, hoặc các tệp lớn nhất ở mọi cấp"
           }
         }
       }
@@ -5237,16 +5247,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Do ứng dụng khác quản lý"
-          }
-        }
-      }
-    },
-    "Map": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bản đồ"
           }
         }
       }
@@ -10240,16 +10240,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kiểu xem"
-          }
-        }
-      }
-    },
-    "View as a map, a list or the largest files": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Xem dạng bản đồ, danh sách hoặc các tệp lớn nhất"
           }
         }
       }

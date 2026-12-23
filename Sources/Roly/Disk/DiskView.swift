@@ -4,15 +4,15 @@ import SwiftUI
 import RolyArt
 import RolyCore
 
-enum DiskLayout: String { case map, list, files }
+enum DiskLayout: String { case list, files }
 
 struct DiskView: View {
     @Environment(HistoryStore.self) private var history
     @Environment(LiveModel.self) private var live
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage(Artwork.hiddenKey) private var hidesArtwork = false
     let model: DiskModel
-    @AppStorage("diskLayout") private var layout = DiskLayout.map
+    @AppStorage("diskLayout") private var layout = DiskLayout.list
     @State private var pending: DiskReport.Entry?
     @State private var previewed: URL?
     @State private var isReviewing = false
@@ -63,17 +63,7 @@ struct DiskView: View {
                     .motion(Motion.settle, value: model.selection.toMove.isEmpty)
                     .motion(Motion.settle, value: model.result == nil)
                 } wideStage: {
-                    CottonCenoteStage(
-                        usedFraction: usedFraction,
-                        focusWeight: hoveredFocusWeight(in: report),
-                        layers: largestFolders(in: report),
-                        highlighted: $hoveredPath,
-                        onOpenLayer: { path in
-                            guard let folder = model.entries.first(where: { $0.path == path }) else { return }
-                            hoveredPath = nil
-                            model.open(folder)
-                        }
-                    )
+                    DiskPaperStage { map(report, showsRoly: true) }
                 }
             } else {
                 VStack(alignment: .leading, spacing: 0) {
@@ -137,13 +127,12 @@ struct DiskView: View {
                 LedgerSegmentedControl(
                     selection: $layout,
                     options: [
-                        .init(value: .map, label: String(localized: "Map"), symbol: "circle.dashed"),
-                        .init(value: .list, label: String(localized: "List"), symbol: "list.bullet"),
+                        .init(value: .list, label: String(localized: "Everything"), symbol: "list.bullet"),
                         .init(value: .files, label: String(localized: "Large Files"), symbol: "doc.text.magnifyingglass"),
                     ]
                 )
                 .accessibilityLabel("View as")
-                .help("View as a map, a list or the largest files")
+                .help("List everything in this folder, or the largest files at any depth")
 
                 if isTableExpanded {
                     Button("Choose Folder…", systemImage: "folder", action: model.chooseFolder)
@@ -186,47 +175,20 @@ struct DiskView: View {
 
     @ViewBuilder private func content(_ report: DiskReport) -> some View {
         switch layout {
-        case .map:
-            let diveTransition: AnyTransition = reduceMotion
-                ? .identity
-                : .asymmetric(
-                    insertion: .scale(scale: model.isGoingDeeper ? 0.95 : 1.05).combined(with: .opacity),
-                    removal: .opacity
-                )
-            ZStack {
-                TreemapView(
-                    entries: model.entries,
-                    total: report.totalSize,
-                    growth: model.growth?.changes ?? [:],
-                    selected: model.selection.paths,
-                    highlightedPath: hoveredPath,
-                    onHoverPath: { hoveredPath = $0 },
-                    open: { entry in
-                        hoveredPath = nil
-                        model.open(entry)
-                    },
-                    trash: { pending = $0 },
-                    preview: { previewed = URL(filePath: $0.path) },
-                    toggle: model.toggle,
-                    showList: { layout = .list }
-                )
-                .id(report.path)
-                .transition(diveTransition)
-            }
-            .movement(Motion.page, value: report.path)
-            .padding(16)
         case .list:
-            let sorted = model.entries.sorted { $0.size > $1.size }
-            DiskEntryList(model: model, entries: sorted, scrollTarget: model.scrollTarget, pending: $pending, previewed: $previewed) { entry in
-                let rank = sorted.firstIndex(where: { $0.path == entry.path }) ?? 0
-                HStack(spacing: 10) {
-                    Circle()
-                        .fill(entry.isDir ? CottonCenoteStage.mineralColor(rank: rank, dark: scheme == .dark) : Surface.muted(scheme).opacity(0.4))
-                        .frame(width: 7, height: 7)
-                    DiskRow(entry: entry, total: report.totalSize, growth: model.growth?.changes[entry.path], compact: !isTableExpanded) {
-                        hoveredPath = nil
-                        model.open(entry)
-                    }
+            // Without room beside the list the map has its place above it.
+            if hidesArtwork || isTableExpanded {
+                map(report, showsRoly: false)
+                    .frame(height: 240)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 12)
+            }
+            let ranks = Dictionary(model.entries.enumerated().map { ($0.element.path, $0.offset) }) { first, _ in first }
+            DiskEntryList(model: model, entries: model.entries, highlighted: hoveredPath, scrollTarget: model.scrollTarget, pending: $pending, previewed: $previewed) { entry in
+                DiskRow(entry: entry, total: report.totalSize, growth: model.growth?.changes[entry.path],
+                        color: DiskPaperMap.color(of: entry, rank: ranks[entry.path] ?? 0, scheme), compact: !isTableExpanded) {
+                    hoveredPath = nil
+                    model.open(entry)
                 }
                 .padding(.leading, 16)
                 .onHover { inside in
@@ -254,21 +216,9 @@ struct DiskView: View {
         }
     }
 
-    /// The folders worth a label in the scene, coloured like their tiles in the map.
-    private func largestFolders(in report: DiskReport) -> [(rank: Int, item: SceneItem)] {
-        model.entries.sorted { $0.size > $1.size }.enumerated()
-            .filter { $0.element.isDir && $0.element.size * 100 > report.totalSize }
-            .prefix(5)
-            .map { ($0.offset, SceneItem(id: $0.element.path, title: $0.element.name, detail: bytes($0.element.size))) }
-    }
-
-    private func hoveredFocusWeight(in report: DiskReport) -> Double? {
-        guard let hoveredPath,
-              report.totalSize > 0,
-              let entry = model.entries.first(where: { $0.path == hoveredPath }) else {
-            return nil
-        }
-        return min(1.0, max(0.08, Double(entry.size) / Double(report.totalSize)))
+    private func map(_ report: DiskReport, showsRoly: Bool) -> some View {
+        DiskPaperMap(model: model, report: report, showsRoly: showsRoly, highlighted: $hoveredPath,
+                     trash: { pending = $0 }, preview: { previewed = URL(filePath: $0.path) })
     }
 
     private func ages(of files: [DiskReport.Entry]) -> [DiskEntryList<LargeFileRow>.Heading] {

@@ -97,7 +97,12 @@ public enum CottonStudioArt {
         loadJPEG(named: "cotton-app-icon")
     }
 
-    private static func loadJPEG(named name: String) -> CGImage? {
+    /// Roly with the spyglass from the well, without the scene around it.
+    public static func rolyWithSpyglass() -> CGImage? { load("roly-spyglass", type: "png") }
+
+    private static func loadJPEG(named name: String) -> CGImage? { load(name, type: "jpg") }
+
+    private static func load(_ name: String, type: String) -> CGImage? {
         lock.lock()
         if let hit = cache[name] {
             lock.unlock()
@@ -105,8 +110,8 @@ public enum CottonStudioArt {
         }
         lock.unlock()
 
-        guard let url = Bundle.module.url(forResource: name, withExtension: "jpg", subdirectory: "Cotton")
-                ?? Bundle.module.url(forResource: name, withExtension: "jpg"),
+        guard let url = Bundle.module.url(forResource: name, withExtension: type, subdirectory: "Cotton")
+                ?? Bundle.module.url(forResource: name, withExtension: type),
               let src = CGImageSourceCreateWithURL(url as CFURL, nil),
               let img = CGImageSourceCreateImageAtIndex(src, 0, nil)
         else {
@@ -520,10 +525,6 @@ public struct CottonCenoteStage: View {
     public let focusWeight: Double?
     public let isScanning: Bool
     public var onTapCore: (() -> Void)?
-    /// The largest folders, with their rank in the map, which decides the colour.
-    let layers: [(rank: Int, item: SceneItem)]
-    @Binding var highlighted: String?
-    let onOpenLayer: ((String) -> Void)?
 
     @State private var scanPulse = false
     @Environment(\.colorScheme) private var scheme
@@ -534,25 +535,13 @@ public struct CottonCenoteStage: View {
         usedFraction: Double,
         focusWeight: Double? = nil,
         isScanning: Bool = false,
-        layers: [(rank: Int, item: SceneItem)] = [],
-        highlighted: Binding<String?> = .constant(nil),
-        onOpenLayer: ((String) -> Void)? = nil,
         onTapCore: (() -> Void)? = nil
     ) {
         self.usedFraction = min(max(usedFraction, 0), 1)
         self.focusWeight = focusWeight.map { min(max($0, 0), 1) }
         self.isScanning = isScanning
         self.onTapCore = onTapCore
-        self.layers = layers
-        self._highlighted = highlighted
-        self.onOpenLayer = onOpenLayer
     }
-
-    /// Around the well, clear of Roly and the light in both drawings.
-    private static let layerAnchors = [
-        UnitPoint(x: 0.44, y: 0.22), UnitPoint(x: 0.40, y: 0.42), UnitPoint(x: 0.42, y: 0.62),
-        UnitPoint(x: 0.76, y: 0.68), UnitPoint(x: 0.62, y: 0.82),
-    ]
 
     /// 6-tone archival mineral palette cycling cleanly across Treemap tiles and List rank indicators.
     public static func mineralColor(rank: Int, dark: Bool) -> Color {
@@ -633,18 +622,7 @@ public struct CottonCenoteStage: View {
                         .onTapGesture(perform: onTapCore)
                         .position(x: baseRect.minX + baseRect.width * 0.61, y: baseRect.midY)
                 }
-
-                ForEach(Array(zip(Self.layerAnchors, layers)), id: \.1.item.id) { anchor, folder in
-                    layer(folder.item, rank: folder.rank)
-                        .position(
-                            x: min(W - 60, max(reservedLeft + 60, baseRect.minX + baseRect.width * anchor.x)),
-                            y: min(H - 22, max(22, baseRect.minY + baseRect.height * anchor.y))
-                        )
-                        .transition(.opacity)
-                        .zIndex(1)
-                }
             }
-            .animation(.easeOut(duration: reduceMotion ? 0.15 : 0.3), value: layers.map(\.item.id))
             .frame(width: W, height: H)
             .onAppear {
                 updateScanAnimation()
@@ -652,17 +630,6 @@ public struct CottonCenoteStage: View {
             .onChange(of: isScanning) { _, _ in
                 updateScanAnimation()
             }
-        }
-    }
-
-    private func layer(_ item: SceneItem, rank: Int) -> some View {
-        Button { onOpenLayer?(item.id) } label: {
-            SceneTag(item: item, isHighlighted: highlighted == item.id, dot: Self.mineralColor(rank: rank, dark: true))
-        }
-        .buttonStyle(.plain)
-        .fixedSize()
-        .onHover { isInside in
-            if isInside { highlighted = item.id } else if highlighted == item.id { highlighted = nil }
         }
     }
 
