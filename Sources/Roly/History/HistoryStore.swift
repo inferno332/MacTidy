@@ -50,7 +50,10 @@ final class HistoryStore {
     /// Restores the whole batch, or only the given item.
     func restore(_ batch: HistoryBatch, only item: TrashedItem? = nil) async {
         let outcome = await OperationGate.shared.run(String(localized: "Restore “\(batch.title)”")) {
-            await Trasher().restore(item.map { [$0] } ?? batch.items)
+            let outcome = await Trasher().restore(item.map { [$0] } ?? batch.items)
+            // Its job was stopped when the launch file went to the Trash.
+            await StartupManager().load(after: outcome.restored)
+            return outcome
         }
         guard let outcome else { return }
         failures = outcome.failures
