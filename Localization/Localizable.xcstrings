@@ -7618,12 +7618,12 @@
         }
       }
     },
-    "Search by name or PID, or :3000 for a port": {
+    "Search name, PID, or :port": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tìm theo tên hoặc PID, hoặc :3000 để tìm theo cổng"
+            "value": "Tìm tên, PID hoặc :cổng"
           }
         }
       }
@@ -9424,12 +9424,12 @@
         }
       }
     },
-    "Update %lld…": {
+    "Update All (%lld)…": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cập nhật %lld mục…"
+            "value": "Cập nhật tất cả (%lld)…"
           }
         }
       }

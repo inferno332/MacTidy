@@ -149,16 +149,20 @@ struct LedgerPageStripTitle: View {
                 .font(.system(size: 14, weight: .bold))
                 .foregroundStyle(Surface.ink(scheme))
                 .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+                .layoutPriority(2)
             if let subtitle, !subtitle.isEmpty {
                 Text(verbatim: "·")
                     .font(.system(size: 11, design: .monospaced))
                     .foregroundStyle(Surface.muted(scheme))
+                    .layoutPriority(-1)
                 Text(subtitle)
                     .font(.system(size: 11, weight: .medium, design: .monospaced))
                     .monospacedDigit()
                     .foregroundStyle(Surface.muted(scheme))
                     .lineLimit(1)
                     .truncationMode(.tail)
+                    .layoutPriority(-1)
             }
         }
         .layoutPriority(1)

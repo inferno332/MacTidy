@@ -19,31 +19,50 @@ struct OverviewTiles: View {
         VStack(spacing: 0) {
             Rectangle().fill(rule).frame(height: 1)
 
-            // Row 1: CPU  |  Memory
-            HStack(spacing: 0) {
-                cpuCell(metrics?.cpuPercent, details)
-                    .frame(maxWidth: .infinity)
-                Rectangle().fill(rule).frame(width: 1)
-                memoryCell(details?.memory)
-                    .frame(maxWidth: .infinity)
+            // Spacious 4-column single-row KPI strip on wide Overview sheets, falling back to 2×2 on narrow windows.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 0) {
+                    cpuCell(metrics?.cpuPercent, details, compactLayout: true)
+                        .frame(maxWidth: .infinity)
+                    Rectangle().fill(rule).frame(width: 1)
+                    memoryCell(details?.memory, compactLayout: true)
+                        .frame(maxWidth: .infinity)
+                    Rectangle().fill(rule).frame(width: 1)
+                    diskCell(metrics?.disk, details?.disk, compactLayout: true)
+                        .frame(maxWidth: .infinity)
+                    Rectangle().fill(rule).frame(width: 1)
+                    fanCell(details, compactLayout: true)
+                        .frame(maxWidth: .infinity)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(minWidth: 640)
+
+                VStack(spacing: 0) {
+                    HStack(spacing: 0) {
+                        cpuCell(metrics?.cpuPercent, details, compactLayout: false)
+                            .frame(maxWidth: .infinity)
+                        Rectangle().fill(rule).frame(width: 1)
+                        memoryCell(details?.memory, compactLayout: false)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+
+                    Rectangle().fill(rule).frame(height: 1)
+
+                    HStack(spacing: 0) {
+                        diskCell(metrics?.disk, details?.disk, compactLayout: false)
+                            .frame(maxWidth: .infinity)
+                        Rectangle().fill(rule).frame(width: 1)
+                        fanCell(details, compactLayout: false)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                }
             }
-            .fixedSize(horizontal: false, vertical: true)
 
             Rectangle().fill(rule).frame(height: 1)
 
-            // Row 2: Disk  |  Cooling & GPU
-            HStack(spacing: 0) {
-                diskCell(metrics?.disk, details?.disk)
-                    .frame(maxWidth: .infinity)
-                Rectangle().fill(rule).frame(width: 1)
-                fanCell(details)
-                    .frame(maxWidth: .infinity)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-
-            Rectangle().fill(rule).frame(height: 1)
-
-            // Compact single-line GPU bar below the 2x2 grid so all 5 detail popovers remain accessible
+            // Compact single-line GPU bar below the KPI strip so all 5 detail popovers remain accessible
             gpuRow(metrics?.gpuPercent, details?.gpuTemperature)
 
             Rectangle().fill(rule).frame(height: 1)
@@ -55,7 +74,7 @@ struct OverviewTiles: View {
     private func percent(_ value: Double?) -> String { value.map { "\(Int($0.rounded()))" } ?? "–" }
     private func tempText(_ value: Double?) -> String? { value.map { "\(Temperature.degrees($0))\(Temperature.unit)" } }
 
-    private func cpuCell(_ load: Double?, _ details: DetailMetrics?) -> some View {
+    private func cpuCell(_ load: Double?, _ details: DetailMetrics?, compactLayout: Bool) -> some View {
         let isWarn = (details?.cpuTemperature ?? 0) >= 95
         return TileButton(title: "CPU") {
             SheetMetricCell(
@@ -67,6 +86,8 @@ struct OverviewTiles: View {
                 footnote: details?.load.map { "\(ProcessInfo.processInfo.processorCount) cores · load \($0.formatted(.number.precision(.fractionLength(1))))" }
                     ?? "\(ProcessInfo.processInfo.processorCount) cores",
                 isWarning: isWarn,
+                isFourColumn: compactLayout,
+                leadingPad: false,
                 trailingPad: true
             )
         } details: {
@@ -74,7 +95,7 @@ struct OverviewTiles: View {
         }
     }
 
-    private func memoryCell(_ memory: DetailMetrics.Memory?) -> some View {
+    private func memoryCell(_ memory: DetailMetrics.Memory?, compactLayout: Bool) -> some View {
         let isTight = memory.map { $0.pressure != .normal } ?? false
         let pct = memory.map { Double($0.used) / Double($0.total) * 100 }
         let tag: String? = memory.map {
@@ -89,14 +110,16 @@ struct OverviewTiles: View {
                 unit: "%",
                 footnote: memory.map { "\(memoryBytes($0.used)) · swap \(memoryBytes($0.swapUsed))" } ?? " ",
                 isWarning: isTight,
-                leadingPad: true
+                isFourColumn: compactLayout,
+                leadingPad: true,
+                trailingPad: compactLayout
             )
         } details: {
             if let memory { MemoryDetails(memory: memory) }
         }
     }
 
-    private func diskCell(_ disk: LiveMetrics.Usage?, _ activity: DetailMetrics.DiskActivity?) -> some View {
+    private func diskCell(_ disk: LiveMetrics.Usage?, _ activity: DetailMetrics.DiskActivity?, compactLayout: Bool) -> some View {
         let used = shortBytes(Double(disk?.used ?? 0)), free = shortBytes(Double(disk?.free ?? 0))
         let isWarn = (disk?.percent ?? 0) >= 90
         return TileButton(title: String(localized: "Disk")) {
@@ -108,6 +131,8 @@ struct OverviewTiles: View {
                 unit: String(localized: "\(used.unit) used"),
                 footnote: activity.map { "R \(shortRate($0.read)) · W \(shortRate($0.written))" } ?? " ",
                 isWarning: isWarn,
+                isFourColumn: compactLayout,
+                leadingPad: compactLayout,
                 trailingPad: true
             )
         } details: {
@@ -115,7 +140,7 @@ struct OverviewTiles: View {
         }
     }
 
-    private func fanCell(_ details: DetailMetrics?) -> some View {
+    private func fanCell(_ details: DetailMetrics?, compactLayout: Bool) -> some View {
         let state = ProcessInfo.processInfo.thermalState
         let fan = details?.fans.max()
         let heat = details?.cpuTemperature
@@ -130,7 +155,9 @@ struct OverviewTiles: View {
                 unit: fan == nil ? Temperature.unit : String(localized: "RPM"),
                 footnote: fan == 0 ? String(localized: "Fan is resting") : String(localized: "Managed by macOS"),
                 isWarning: isWarn,
-                leadingPad: true
+                isFourColumn: compactLayout,
+                leadingPad: true,
+                trailingPad: false
             )
         } details: {
             CoolingDetails(details: details, cpuPeak: live.cpuHeatPeak)
@@ -177,6 +204,7 @@ private struct SheetMetricCell: View {
     let unit: String
     let footnote: String
     var isWarning: Bool = false
+    var isFourColumn: Bool = false
     var leadingPad: Bool = false
     var trailingPad: Bool = false
     @State private var isHovered = false
@@ -193,36 +221,41 @@ private struct SheetMetricCell: View {
                     .font(.system(size: 10.5, weight: .bold, design: .monospaced))
                     .tracking(0.7)
                     .foregroundStyle(isWarning ? warn : muted)
+                    .lineLimit(1)
                 Spacer(minLength: 4)
                 if let tag {
                     Text(tag)
                         .font(.system(size: 10, weight: tagIsWarning ? .bold : .medium, design: .monospaced))
                         .monospacedDigit()
                         .foregroundStyle(tagIsWarning ? warn : muted)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                 }
             }
 
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(value)
-                    .font(.system(size: 27, weight: .heavy))
+                    .font(.system(size: isFourColumn ? 24 : 27, weight: .heavy))
                     .tracking(-0.7)
                     .monospacedDigit()
                     .foregroundStyle(isWarning ? warn : ink)
+                    .lineLimit(1)
                 Text(unit)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: isFourColumn ? 11 : 12, weight: .semibold))
                     .foregroundStyle(muted)
+                    .lineLimit(1)
                 Spacer(minLength: 0)
             }
 
             Text(footnote)
-                .font(.system(size: 11.5))
+                .font(.system(size: isFourColumn ? 11 : 11.5))
                 .foregroundStyle(muted)
                 .lineLimit(1)
-                .minimumScaleFactor(0.82)
+                .minimumScaleFactor(0.80)
         }
         .padding(.vertical, 12)
-        .padding(.leading, leadingPad ? 16 : 2)
-        .padding(.trailing, trailingPad ? 16 : 2)
+        .padding(.leading, leadingPad ? (isFourColumn ? 14 : 16) : 2)
+        .padding(.trailing, trailingPad ? (isFourColumn ? 14 : 16) : 2)
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .background(isHovered ? ink.opacity(0.035) : Color.clear)
         .contentShape(Rectangle())

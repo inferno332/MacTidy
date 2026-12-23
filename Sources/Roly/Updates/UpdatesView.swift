@@ -123,7 +123,7 @@ struct UpdatesView: View {
         } trailing: {
             HStack(spacing: 8) {
                 if hasList {
-                    LedgerSearchField(text: $search, prompt: String(localized: "Search updates"), width: 164)
+                    LedgerSearchField(text: $search, prompt: String(localized: "Search updates"), width: 140)
 
                     LedgerSegmentedControl(
                         selection: $filter,
@@ -140,7 +140,7 @@ struct UpdatesView: View {
                             .disabled(model.isStopping)
                             .help("Stop after the current update")
                     } else if !model.automatic.isEmpty {
-                        Button(String(localized: "Update \(model.automatic.count)…")) { isAskingAll = true }
+                        Button(String(localized: "Update All (\(model.automatic.count))…")) { isAskingAll = true }
                             .ledgerPrimaryButton(compact: true)
                             .fixedSize()
                             .disabled(model.isBusy)

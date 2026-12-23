@@ -17,11 +17,11 @@ public enum CottonPlate: String, CaseIterable, Sendable {
     /// Fraction of the plate's leading width that is pure uninterrupted paper margin.
     public var cleanLeadingFraction: CGFloat {
         switch self {
-        case .overview: 0.28
+        case .overview: 0.54
         case .cenote: 0.20
         case .knolling: 0.18
-        case .system: 0.20
-        case .history: 0.20
+        case .system: 0.54
+        case .history: 0.52
         case .margin: 0.46
         case .corner: 0.30
         }
@@ -30,11 +30,11 @@ public enum CottonPlate: String, CaseIterable, Sendable {
     /// Fraction from the plate's left edge where the visible tear / masking tape begins.
     public var tearStartFraction: CGFloat {
         switch self {
-        case .overview: 0.38
+        case .overview: 0.62
         case .cenote: 0.26
         case .knolling: 0.22
-        case .system: 0.25
-        case .history: 0.25
+        case .system: 0.61
+        case .history: 0.59
         case .margin: 0.58
         case .corner: 0.42
         }
@@ -202,8 +202,12 @@ public struct CottonSeamlessBackdrop: View {
         let drawY = (H - drawH) * 0.5
         let defaultMinX = W - drawW
         let tearXAtDefault = defaultMinX + drawW * plate.tearStartFraction
-        let pushRight = max(0, reservedLeftWidth - tearXAtDefault)
-        let maxPush = drawW * (plate == .margin ? 0.165 : 0.22)
+        // For the compact corner alcoves (.overview, .system, .history), leave a modest gutter clearance
+        // without cropping Roly off the trailing edge.
+        let isAlcove = (plate == .overview || plate == .system || plate == .history)
+        let minTearClearance = isAlcove ? max(0, reservedLeftWidth - 28) : reservedLeftWidth
+        let pushRight = max(0, minTearClearance - tearXAtDefault)
+        let maxPush = drawW * (plate == .margin ? 0.165 : (isAlcove ? 0.045 : 0.22))
         let artMinX = floor(defaultMinX + min(pushRight, maxPush))
         return CGRect(x: artMinX, y: drawY, width: drawW, height: drawH)
     }
@@ -372,37 +376,37 @@ public struct CottonOverviewStage: View {
             ZStack {
                 CottonSeamlessBackdrop(plate: .overview, reservedLeftWidth: reservedLeft)
 
-                let lampAlpha = dark ? (0.08 + cpuFrac * 0.36) : (0.03 + cpuFrac * 0.15)
-                let lampRadius = min(W, H) * CGFloat(0.28 + cpuFrac * 0.24)
+                let lampAlpha = dark ? (0.08 + cpuFrac * 0.34) : (0.03 + cpuFrac * 0.14)
+                let lampRadius = min(W, H) * CGFloat(0.18 + cpuFrac * 0.16)
                 RadialGradient(
                     colors: [
                         Color(.sRGB, red: 1.0, green: 0.76, blue: 0.36, opacity: lampAlpha),
                         Color(.sRGB, red: 0.92, green: 0.48, blue: 0.20, opacity: lampAlpha * 0.35),
                         .clear,
                     ],
-                    center: UnitPoint(x: dark ? 0.74 : 0.76, y: dark ? 0.48 : 0.45),
-                    startRadius: 12,
-                    endRadius: max(60, lampRadius)
+                    center: UnitPoint(x: dark ? 0.80 : 0.81, y: dark ? 0.65 : 0.60),
+                    startRadius: 8,
+                    endRadius: max(48, lampRadius)
                 )
                 .blendMode(.screen)
                 .allowsHitTesting(false)
                 .animation(reduceMotion ? nil : .easeOut(duration: 0.45), value: Int(cpuPercent / 4))
 
                 if let onSelectPart {
-                    let stageX = max(reservedLeft + 24, W * 0.56)
-                    let stageW = max(80, W - stageX - 24)
+                    let stageX = max(reservedLeft + 16, W * 0.65)
+                    let stageW = max(80, W - stageX - 16)
                     Button { onSelectPart(.roly) } label: {
-                        Color.clear.frame(width: stageW, height: H * 0.42).contentShape(Rectangle())
+                        Color.clear.frame(width: stageW, height: H * 0.28).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .position(x: stageX + stageW * 0.5, y: H * 0.42)
+                    .position(x: stageX + stageW * 0.5, y: H * 0.64)
                     .accessibilityHidden(true)
 
                     Button { onSelectPart(.memory) } label: {
-                        Color.clear.frame(width: stageW, height: H * 0.34).contentShape(Rectangle())
+                        Color.clear.frame(width: stageW, height: H * 0.20).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .position(x: stageX + stageW * 0.5, y: H * 0.78)
+                    .position(x: stageX + stageW * 0.5, y: H * 0.89)
                     .accessibilityHidden(true)
                 }
             }
@@ -554,16 +558,16 @@ public struct CottonKnollingStage: View {
     }
 
     private static let lightAnchors: [UnitPoint] = [
-        UnitPoint(x: 0.625, y: 0.63),
-        UnitPoint(x: 0.60, y: 0.34),
-        UnitPoint(x: 0.82, y: 0.33),
-        UnitPoint(x: 0.85, y: 0.72),
+        UnitPoint(x: 0.49, y: 0.67),
+        UnitPoint(x: 0.46, y: 0.36),
+        UnitPoint(x: 0.72, y: 0.33),
+        UnitPoint(x: 0.85, y: 0.48),
     ]
     private static let darkAnchors: [UnitPoint] = [
-        UnitPoint(x: 0.645, y: 0.59),
-        UnitPoint(x: 0.61, y: 0.35),
-        UnitPoint(x: 0.81, y: 0.34),
-        UnitPoint(x: 0.85, y: 0.68),
+        UnitPoint(x: 0.51, y: 0.62),
+        UnitPoint(x: 0.48, y: 0.35),
+        UnitPoint(x: 0.71, y: 0.30),
+        UnitPoint(x: 0.81, y: 0.65),
     ]
 
     public var body: some View {
@@ -650,9 +654,9 @@ public struct CottonSystemStage: View {
                         Color(.sRGB, red: 1.0, green: 0.80, blue: 0.42, opacity: dark ? 0.26 : 0.16),
                         .clear,
                     ],
-                    center: UnitPoint(x: 0.78, y: 0.42),
-                    startRadius: 10,
-                    endRadius: 220
+                    center: UnitPoint(x: 0.80, y: 0.56),
+                    startRadius: 8,
+                    endRadius: 165
                 )
                 .blendMode(.screen)
                 .allowsHitTesting(false)
@@ -683,9 +687,9 @@ public struct CottonHistoryStage: View {
                         Color(.sRGB, red: 1.0, green: 0.84, blue: 0.48, opacity: dark ? 0.28 : 0.20),
                         .clear,
                     ],
-                    center: UnitPoint(x: 0.80, y: 0.68),
-                    startRadius: 10,
-                    endRadius: 210
+                    center: UnitPoint(x: 0.82, y: 0.72),
+                    startRadius: 8,
+                    endRadius: 160
                 )
                 .blendMode(.screen)
                 .allowsHitTesting(false)
