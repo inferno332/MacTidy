@@ -247,9 +247,9 @@ struct DiskView: View {
             .overlay { if files.isEmpty { ContentUnavailableView("No large files", systemImage: "doc") } }
             .task(id: report.path) {
                 kind = nil
-                usage = Dictionary(uniqueKeysWithValues: all.compactMap { file in
+                usage = Dictionary(all.compactMap { file in
                     FileUsage.lastUsed(of: URL(filePath: file.path)).map { (file.path, $0) }
-                })
+                }) { first, _ in first }
             }
         }
     }
