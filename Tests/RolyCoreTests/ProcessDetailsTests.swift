@@ -25,6 +25,24 @@ import Testing
         #expect(CommandLineRedaction.redact(["--token", "--help"]) == ["--token", "--help"])
     }
 
+    @Test(arguments: [
+        ("Authorization: Bearer abc==", "Authorization: ••••"),
+        ("--header=X-Api-Key: abc", "--header=X-Api-Key: ••••"),
+        ("Cookie: id=1", "Cookie: ••••"),
+        ("postgres://me:hunter2@db.example.org/app", "postgres://me:••••@db.example.org/app"),
+        ("--url=redis://:hunter2@localhost:6379", "--url=redis://:••••@localhost:6379"),
+        ("https://example.org/?a=1&access_token=abc&b=2", "https://example.org/?a=1&access_token=••••&b=2"),
+        ("DB_PASSWORD=http://a:b@c", "DB_PASSWORD=••••"),
+    ])
+    func hidesSecretsInsideAnArgument(argument: String, shown: String) {
+        #expect(CommandLineRedaction.redact(["tool", argument]) == ["tool", shown])
+    }
+
+    @Test(arguments: ["Accept: text/html", "https://example.org:8080/a?b=c", "git@example.org:me/app.git", "/Users/me/keys:/data", "--port=80"])
+    func leavesOtherArgumentsAlone(argument: String) {
+        #expect(CommandLineRedaction.redact(["tool", argument]) == ["tool", argument])
+    }
+
     @Test func readsThisProcess() {
         let details = ProcessDetails.read(pid: getpid())
         #expect(details.started != nil)
