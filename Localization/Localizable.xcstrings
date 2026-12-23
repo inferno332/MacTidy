@@ -7855,22 +7855,12 @@
         }
       }
     },
-    "Runs every %lld min": {
+    "Runs every %@": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chạy mỗi %lld phút"
-          }
-        }
-      }
-    },
-    "Runs every %lld s": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chạy mỗi %lld giây"
+            "value": "Chạy mỗi %@"
           }
         }
       }

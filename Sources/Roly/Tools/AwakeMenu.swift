@@ -23,7 +23,11 @@ struct AwakeMenu: View {
                 ForEach(Self.lengths, id: \.self) { minutes in
                     Button(Self.title(minutes: minutes)) { awake.start(minutes: minutes) }
                 }
-                Button("Until…") { isPicking = true }
+                Button("Until…") {
+                    // The page can have been open for hours.
+                    time = .now.addingTimeInterval(3600)
+                    isPicking = true
+                }
                 Divider()
                 Button("Until I Turn It Off") { awake.start(minutes: nil) }
                 Divider()
@@ -49,6 +53,5 @@ struct AwakeMenu: View {
             }
         }
         .padding(16)
-        .cottonSheetBackground()
     }
 }
