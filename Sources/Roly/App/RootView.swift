@@ -24,7 +24,8 @@ struct RootView: View {
     @State private var disk = DiskModel()
     @State private var maintenance = MaintenanceModel()
     @State private var access = AccessModel()
-    @State private var seenHistoryCount: Int?
+    /// When the window opened, or when History was last looked at. Not a count: that goes down when entries are cleared.
+    @State private var historySeen = Date.now
     @AppStorage("welcomeShown") private var welcomeShown = false
     @State private var isWelcoming = false
     @State private var isAskingAccess = false
@@ -34,7 +35,7 @@ struct RootView: View {
 
     var body: some View {
         let surface = Surface.page(scheme)
-        let hasUnseenHistory = seenHistoryCount.map { history.batches.count > $0 } ?? false
+        let hasUnseenHistory = page != .history && history.batches.contains { $0.date > historySeen }
         VStack(spacing: 0) {
             WorkshopTopNav(
                 selection: $page,
@@ -92,18 +93,16 @@ struct RootView: View {
             isAskingAccess = welcomeShown && access.shouldAsk && !Self.hasAskedForAccess
             Self.hasAskedForAccess = true
             welcomeShown = true
-            if seenHistoryCount == nil { seenHistoryCount = history.batches.count }
         }
-        .onChange(of: page) { _, next in
+        .onChange(of: page) { previous, next in
             if [.apps, .updates].contains(next) {
                 lastAppsPage = next
             }
             if [.startup, .maintenance, .tools].contains(next) {
                 lastSystemPage = next
             }
-            if next == .history {
-                seenHistoryCount = history.batches.count
-            }
+            // On the way out too, for what arrived while it was open.
+            if [previous, next].contains(.history) { historySeen = .now }
         }
         .onChange(of: PageRequest.shared.page, initial: true) {
             guard let requested = PageRequest.shared.page else { return }
