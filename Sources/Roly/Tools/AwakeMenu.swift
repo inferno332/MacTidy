@@ -29,7 +29,7 @@ struct AwakeMenu: View {
                 Divider()
                 Toggle("Let the screen turn off", isOn: $awake.letsScreenSleep)
             }
-            .popover(isPresented: $isPicking) { picker }
+            .popover(isPresented: $isPicking) { picker.paperPopover() }
         }
     }
 

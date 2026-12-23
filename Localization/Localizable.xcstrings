@@ -4278,6 +4278,16 @@
         }
       }
     },
+    "Highest %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cao nhất %@"
+          }
+        }
+      }
+    },
     "Highest CPU in 5 min": {
       "localizations": {
         "vi": {
@@ -4754,6 +4764,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tệp lớn 3 tháng chưa dùng"
+          }
+        }
+      }
+    },
+    "Last 90 seconds": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "90 giây qua"
           }
         }
       }

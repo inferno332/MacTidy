@@ -92,3 +92,33 @@ struct FillBar: View {
         .accessibilityHidden(true)
     }
 }
+
+/// How a reading moved over the last minute and a half.
+struct TrendChart: View {
+    @Environment(LiveModel.self) private var live
+    let series: LiveModel.Series
+    let color: Color
+    /// Which reading it is, where the popover shows several.
+    var title: String?
+    /// The top of the scale. Without one the highest sample fills the chart.
+    var full: Double?
+    let format: (Double) -> String
+
+    var body: some View {
+        let values = live.history[series] ?? []
+        if values.count > 1, let highest = values.max() {
+            VStack(spacing: 4) {
+                Sparkline(values: values, color: color, maximum: full).frame(height: 40)
+                HStack {
+                    if let title { Text(title).fontWeight(.semibold) }
+                    Text("Last 90 seconds")
+                    Spacer()
+                    Text("Highest \(format(highest))").monospacedDigit()
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+}

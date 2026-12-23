@@ -53,7 +53,9 @@ final class LiveModel {
     private(set) var details: DetailMetrics?
     /// Live memory pressure updated whenever the window is visible, matching `HealthAdvice`.
     private(set) var memoryPressure: DetailMetrics.Pressure = .normal
+    /// Empties when nothing was watched for a while, so a chart never joins two moments far apart.
     private(set) var history: [Series: [Double]] = [:]
+    @ObservationIgnored private var lastRecord: ContinuousClock.Instant?
     /// Highest speeds since Roly started, in bytes per second.
     private(set) var peakReceived = 0.0
     private(set) var peakSent = 0.0
@@ -177,7 +179,9 @@ final class LiveModel {
             let nextHeatPeak = heatPeak.add(heat)
             if nextHeatPeak != cpuHeatPeak { cpuHeatPeak = nextHeatPeak }
         }
-        var next = history
+        let isLate = lastRecord.map { $0.duration(to: .now) > .seconds(8) } ?? false
+        lastRecord = .now
+        var next = isLate ? [:] : history
         for (series, value) in values { if let value { next[series] = (next[series] ?? []).suffix(Self.historyLength - 1) + [value] } }
         if next != history { history = next }
     }

@@ -19,7 +19,7 @@ struct CleanFilesButton: View {
         }
         .ledgerGhostButton(compact: true)
         .help("See every file in this row")
-        .popover(isPresented: $isOpen, arrowEdge: .bottom) { CleanFilesList(item: item) }
+        .popover(isPresented: $isOpen, arrowEdge: .bottom) { CleanFilesList(item: item).paperPopover() }
     }
 }
 
