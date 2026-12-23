@@ -67,13 +67,13 @@ struct AppUsageRow: View, Equatable {
                     .frame(width: Self.infoWidth, height: 22)
                     .opacity(isHovered || showsReason ? 1.0 : 0.45)
                     .help("Why Is This Running?")
-                    .popover(isPresented: $showsReason, arrowEdge: .leading) { ProcessReason(group: group, startup: startup) }
+                    .popover(isPresented: $showsReason, arrowEdge: .leading) { ProcessReason(group: group, startup: startup).paperPopover() }
             }
             Menu { menu } label: { Image(systemName: "ellipsis").frame(width: Self.menuWidth, height: 22).contentShape(.rect) }
                 .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
                 .frame(width: Self.menuWidth)
                 .accessibilityLabel("Actions for \(group.name)")
-                .popover(isPresented: compactColumns ? $showsReason : .constant(false), arrowEdge: .leading) { ProcessReason(group: group, startup: startup) }
+                .popover(isPresented: compactColumns ? $showsReason : .constant(false), arrowEdge: .leading) { ProcessReason(group: group, startup: startup).paperPopover() }
         }
         .monospacedDigit()
         .padding(.leading, isMember ? 38 : 14).padding(.trailing, 14).frame(height: 30)

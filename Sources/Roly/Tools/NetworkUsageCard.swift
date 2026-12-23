@@ -115,7 +115,7 @@ private struct NetworkUsageRow: View {
         .contentShape(.rect)
         .onHover { isHovered = $0 }
         .contextMenu { ProcessMenu(group: app.group, showReason: { showsReason = true }, stop: stop) }
-        .popover(isPresented: $showsReason) { ProcessReason(group: app.group, startup: []) }
+        .popover(isPresented: $showsReason) { ProcessReason(group: app.group, startup: []).paperPopover() }
         .accessibilityElement(children: .combine)
     }
 }

@@ -10,6 +10,7 @@ struct CPUDetails: View {
     var body: some View {
         let cores = details?.cores ?? []
         let efficiency = cores.count(where: \.isEfficiency), performance = cores.count - efficiency
+        TrendChart(series: .cpu, color: .softBlue, full: 100) { "\(Int($0.rounded()))%" }
         if !cores.isEmpty {
             CoreBars(cores: cores, height: 56).frame(height: 56)
             HStack(spacing: 12) {
@@ -40,6 +41,7 @@ struct GPUDetails: View {
     let cores: Int?
 
     var body: some View {
+        TrendChart(series: .gpu, color: .softViolet, full: 100) { "\(Int($0.rounded()))%" }
         if let load { DetailRow(name: String(localized: "In use"), value: "\(Int(load.rounded()))%") }
         if let temperature { DetailRow(name: String(localized: "Temperature"), value: degrees(temperature)) }
         if let cores { DetailRow(name: String(localized: "Cores"), value: cores.formatted()) }
@@ -54,6 +56,7 @@ struct NetworkDetails: View {
     @State private var signal: Int?
 
     var body: some View {
+        TrendChart(series: .received, color: .softTeal, title: String(localized: "Download"), format: shortRate)
         DetailRow(name: String(localized: "Connection"), value: connection ?? "–")
         if let address = addresses.first(where: { !$0.isTunnel }) {
             DetailRow(name: String(localized: "Address on this network"), value: address.address)
@@ -83,6 +86,7 @@ struct CoolingDetails: View {
     let cpuPeak: Double?
 
     var body: some View {
+        TrendChart(series: .heat, color: .orange, title: String(localized: "CPU"), full: 110, format: degrees)
         if let heat = details?.cpuTemperature { DetailRow(name: String(localized: "CPU"), value: degrees(heat)) }
         if let heat = details?.gpuTemperature { DetailRow(name: String(localized: "GPU"), value: degrees(heat)) }
         if let heat = details?.battery?.temperature { DetailRow(name: String(localized: "Battery"), value: degrees(heat)) }

@@ -59,7 +59,7 @@ struct StartupRow: View {
                 .labelStyle(.iconOnly)
                 .ledgerGhostButton(compact: true)
                 .help("What it is and when it starts")
-                .popover(isPresented: $showsDetails) { StartupDetails(item: item) }
+                .popover(isPresented: $showsDetails) { StartupDetails(item: item).paperPopover() }
 
             if let remove {
                 Button("Move to Trash…", action: remove)

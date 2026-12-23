@@ -183,9 +183,9 @@ private struct FooterReading<Label: View, Details: View>: View {
                 Text(title).font(.headline)
                 details
             }
-            .foregroundStyle(.primary)
             .padding(16)
             .frame(width: 320, alignment: .leading)
+            .paperPopover()
         }
     }
 }

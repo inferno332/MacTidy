@@ -47,6 +47,7 @@ struct TileButton<Label: View, Details: View>: View {
             }
             .padding(16)
             .frame(width: 320, alignment: .leading)
+            .paperPopover()
         }
     }
 }
@@ -70,6 +71,7 @@ struct MemoryDetails: View {
     let memory: DetailMetrics.Memory
 
     var body: some View {
+        TrendChart(series: .memory, color: .softRose, full: 100) { "\(Int($0.rounded()))%" }
         SegmentBar(segments: [
             .init(name: String(localized: "Apps"), value: memory.app, color: .softRose),
             .init(name: String(localized: "System"), value: memory.wired, color: .softRose.opacity(0.7)),
@@ -145,6 +147,7 @@ struct BatteryDetails: View {
     let capacity: Int?
 
     var body: some View {
+        TrendChart(series: .power, color: .softGreen, title: String(localized: "Used by the Mac"), format: watts)
         DetailRow(name: String(localized: "Charge"), value: "\(battery.percent)%")
         DetailRow(name: String(localized: "Status"), value: state)
         if let capacity { DetailRow(name: String(localized: "Health"), value: "\(capacity)%") }
