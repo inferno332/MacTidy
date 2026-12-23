@@ -53,6 +53,8 @@ enum CottonSheetMode: String, CaseIterable {
 /// so there is ZERO color-space seam and ZERO right-edge clipping of Roly at any window size.
 struct SlidingCottonSheet<SheetContent: View, WideStage: View>: View {
     let mode: CottonSheetMode
+    /// The stage stays beside a wide table too, instead of the plain margin.
+    let keepsStage: Bool
     @ViewBuilder let sheetContent: SheetContent
     @ViewBuilder let wideStage: WideStage
 
@@ -60,10 +62,12 @@ struct SlidingCottonSheet<SheetContent: View, WideStage: View>: View {
 
     init(
         mode: CottonSheetMode = .split,
+        keepsStage: Bool = false,
         @ViewBuilder sheetContent: () -> SheetContent,
         @ViewBuilder wideStage: () -> WideStage
     ) {
         self.mode = mode
+        self.keepsStage = keepsStage
         self.sheetContent = sheetContent()
         self.wideStage = wideStage()
     }
@@ -82,7 +86,7 @@ struct SlidingCottonSheet<SheetContent: View, WideStage: View>: View {
                         .frame(width: W, height: H)
                 } else {
                     Group {
-                        if mode == .expandedTable {
+                        if mode == .expandedTable, !keepsStage {
                             CottonMarginStage()
                         } else {
                             wideStage
@@ -111,11 +115,13 @@ struct SlidingCottonSheet<SheetContent: View, WideStage: View>: View {
 /// Hides automatically when the window is too narrow for a stage.
 struct CottonSheetSlideButton: View {
     @Binding var isTableExpanded: Bool
+    /// The stage holds a map of the list, not a scene.
+    var showsMap = false
     @Environment(\.cottonStageAvailable) private var isStageAvailable
     @AppStorage(Artwork.hiddenKey) private var hidesArtwork = false
 
     private var commandTitle: String {
-        isTableExpanded ? String(localized: "Show Studio Scene") : String(localized: "Expand Table")
+        isTableExpanded ? (showsMap ? String(localized: "Show Larger Map") : String(localized: "Show Studio Scene")) : String(localized: "Expand Table")
     }
 
     var body: some View {
@@ -130,7 +136,7 @@ struct CottonSheetSlideButton: View {
             .accessibilityLabel(commandTitle)
             .help(
                 isTableExpanded
-                    ? String(localized: "Show Roly’s studio scene (⌘\\)")
+                    ? (showsMap ? String(localized: "Show a larger map (⌘\\)") : String(localized: "Show Roly’s studio scene (⌘\\)"))
                     : String(localized: "Use a wider multi-column table (⌘\\)")
             )
             .focusedSceneValue(\.toggleScene, PageCommand(title: commandTitle, isEnabled: true, run: toggle))

@@ -53,7 +53,7 @@ struct RootView: View {
             WaitingNotice()
             ZStack {
                 switch page {
-                case .status: StatusView(model: status, startup: startup, processes: processes, clean: clean, updates: updates) { page = $0 }
+                case .status: StatusView(model: status, startup: startup, processes: processes, clean: clean, appsSize: apps.knownSize) { page = $0 }
                 case .clean: CleanView(model: clean)
                 case .apps: AppsView(model: apps, page: $page, updatesCount: updates.pendingCount)
                 case .disk: DiskView(model: disk)
@@ -291,7 +291,7 @@ private struct WorkshopTopNav: View {
 
             // 4. Quiet borderless live telemetry stamp
             if showStamp {
-                LiveCornerStamp { selection = .processes }
+                LiveCornerStamp { selection = $0 }
                     .padding(.trailing, 12)
             }
         }
@@ -394,9 +394,10 @@ private struct BrandRolyBadge: View {
     }
 }
 
+/// Memory and free space at a glance. Each half opens the page that explains it.
 private struct LiveCornerStamp: View {
-    let action: () -> Void
-    @State private var isHovered = false
+    let open: (Page) -> Void
+    @State private var hovered: Page?
     @Environment(LiveModel.self) private var live
     @Environment(\.colorScheme) private var scheme
 
@@ -408,33 +409,43 @@ private struct LiveCornerStamp: View {
         let alert = isUnderStrain
         let pillShape = RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
 
-        Button(action: action) {
-            HStack(spacing: 6) {
+        HStack(spacing: 0) {
+            half(.processes, text: loadText, color: alert ? warnFg : hovered == .processes ? ink : muted) {
                 Circle()
                     .fill(alert ? warnFg : Surface.ok(scheme))
                     .frame(width: 6, height: 6)
-                Text(verbatim: stampText)
-                    .font(.system(size: 10.5, weight: alert ? .bold : .semibold, design: .monospaced))
-                    .monospacedDigit()
-                    .tracking(0.2)
-                    .foregroundStyle(alert ? warnFg : (isHovered ? ink : muted))
             }
-            .fixedSize(horizontal: true, vertical: false)
-            .padding(.horizontal, 10)
-            .frame(height: 26)
-            .background {
-                pillShape.fill(alert ? warn : (isHovered ? ink.opacity(0.08) : Surface.card(scheme).opacity(0.65)))
-            }
-            .overlay {
-                if alert {
-                    pillShape.strokeBorder(warn, lineWidth: 1)
+            if let freeText {
+                half(.disk, text: freeText, color: alert ? warnFg : hovered == .disk ? ink : muted) {
+                    Text(verbatim: "·").foregroundStyle(alert ? warnFg : muted)
                 }
             }
-            .contentShape(pillShape)
+        }
+        .font(.system(size: 10.5, weight: alert ? .bold : .semibold, design: .monospaced))
+        .monospacedDigit()
+        .tracking(0.2)
+        .fixedSize()
+        .padding(.horizontal, 6)
+        .frame(height: 26)
+        .background { pillShape.fill(alert ? warn : Surface.card(scheme).opacity(0.65)) }
+        .overlay { if alert { pillShape.strokeBorder(warn, lineWidth: 1) } }
+    }
+
+    private func half(_ page: Page, text: String, color: Color, @ViewBuilder mark: () -> some View) -> some View {
+        Button { open(page) } label: {
+            HStack(spacing: 6) {
+                mark()
+                Text(verbatim: text).foregroundStyle(color)
+            }
+            .padding(.horizontal, 4)
+            .frame(height: 26)
+            .contentShape(.rect)
         }
         .buttonStyle(FocusablePlainButtonStyle())
-        .onHover { isHovered = $0 }
-        .help("Open Processes")
+        .onHover { inside in
+            if inside { hovered = page } else if hovered == page { hovered = nil }
+        }
+        .help(page == .disk ? "Open Disk Usage" : "Open Processes")
     }
 
     /// Matches `HealthAdvice` memory pressure so the top rail never contradicts `OverviewHero`.
@@ -444,18 +455,16 @@ private struct LiveCornerStamp: View {
         return false
     }
 
-    private var stampText: String {
-        var parts: [String] = []
-        if let mem = live.metrics?.memory {
-            parts.append("RAM \(Int(mem.percent.rounded()))%")
-        } else if let cpu = live.metrics?.cpuPercent {
-            parts.append("CPU \(Int(cpu.rounded()))%")
+    private var loadText: String {
+        if let mem = live.metrics?.memory { return "RAM \(Int(mem.percent.rounded()))%" }
+        return live.metrics?.cpuPercent.map { "CPU \(Int($0.rounded()))%" } ?? String(localized: "LIVE")
+    }
+
+    private var freeText: String? {
+        live.metrics?.disk.map {
+            let free = shortBytes(Double($0.free))
+            return String(localized: "\(free.number) \(free.unit) free").uppercased()
         }
-        if let disk = live.metrics?.disk {
-            let free = shortBytes(Double(disk.free))
-            parts.append(String(localized: "\(free.number) \(free.unit) free").uppercased())
-        }
-        return parts.isEmpty ? String(localized: "LIVE") : parts.joined(separator: " · ")
     }
 }
 

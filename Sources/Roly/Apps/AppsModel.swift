@@ -63,6 +63,9 @@ final class AppsModel {
         return all.count == apps.count && !apps.isEmpty ? all.reduce(0, +) : nil
     }
 
+    /// Adds up what is measured so far, or was the last time Roly ran.
+    var knownSize: Int64 { sizes.values.reduce(0, +) }
+
     var selectedSize: Int64 {
         (keepsApp ? 0 : selected.flatMap(size(of:)) ?? 0)
             + selectedData.reduce(0) { $0 + $1.size }

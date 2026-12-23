@@ -14,6 +14,8 @@ struct AppUsageRow: View, Equatable {
     /// Nil for a process shown inside its group: it has nothing to expand.
     var isExpanded: Binding<Bool>?
     var isMember = false
+    /// The map beside the list, where the app has a piece of the same colour.
+    var focus: MapFocus?
     /// Nil for a single process, which cannot be pinned.
     var pin: ProcessMenu.Pin?
     /// True means force.
@@ -54,8 +56,8 @@ struct AppUsageRow: View, Equatable {
             }
             .frame(width: compactColumns ? 64 : Self.cpuWidth)
             if !compactColumns {
-                Text(verbatim: group.power.map { "\($0.formatted(.number.precision(.fractionLength(2)))) W" } ?? "–")
-                    .foregroundStyle(group.power == nil ? .tertiary : .primary)
+                Text(verbatim: group.power.map { $0 < 0.005 ? "0 W" : "\($0.formatted(.number.precision(.fractionLength(2)))) W" } ?? "–")
+                    .foregroundStyle((group.power ?? 0) < 0.005 ? .tertiary : .primary)
                     .frame(width: Self.powerWidth, alignment: .trailing)
                 Text("\(group.main.pid, format: .number.grouping(.never))").foregroundStyle(.secondary)
                     .frame(width: Self.pidWidth, alignment: .trailing)
@@ -77,9 +79,18 @@ struct AppUsageRow: View, Equatable {
         }
         .monospacedDigit()
         .padding(.leading, isMember ? 38 : 14).padding(.trailing, 14).frame(height: 30)
-        .background(isHovered ? Surface.ink(scheme).opacity(0.045) : Color.clear, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
+        .overlay(alignment: .leading) {
+            if let color = focus?.colors[group.id], !isMember {
+                RoundedRectangle(cornerRadius: 1.5, style: .continuous).fill(color).frame(width: 4, height: 16).padding(.leading, 6).accessibilityHidden(true)
+            }
+        }
+        .background(isHovered || isLit ? Surface.ink(scheme).opacity(isLit ? 0.09 : 0.045) : Color.clear, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
         .contentShape(.rect)
-        .onHover { isHovered = $0 }
+        .onHover { inside in
+            isHovered = inside
+            guard let focus, !isMember else { return }
+            if inside { focus.highlighted = group.id } else if focus.highlighted == group.id { focus.highlighted = nil }
+        }
         .contextMenu { menu }
         .accessibilityElement(children: .contain)
     }
@@ -97,6 +108,7 @@ struct AppUsageRow: View, Equatable {
         }
     }
 
+    private var isLit: Bool { !isMember && focus?.highlighted == group.id }
     private var isBusy: Bool { group.cpu >= 100 }
 
     private var menu: some View {

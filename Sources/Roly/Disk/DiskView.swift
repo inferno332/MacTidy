@@ -63,7 +63,7 @@ struct DiskView: View {
                     .motion(Motion.settle, value: model.selection.toMove.isEmpty)
                     .motion(Motion.settle, value: model.result == nil)
                 } wideStage: {
-                    DiskPaperStage { map(report, showsRoly: true) }
+                    PaperMapStage { map(report, showsRoly: true) }
                 }
             } else {
                 VStack(alignment: .leading, spacing: 0) {

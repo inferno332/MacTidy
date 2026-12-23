@@ -95,8 +95,8 @@ struct DiskPaperMap: View {
     }
 }
 
-/// The desk beside the list, with room for the map.
-struct DiskPaperStage<Map: View>: View {
+/// The desk beside a list, with room for a map.
+struct PaperMapStage<Map: View>: View {
     @ViewBuilder let map: Map
     @Environment(\.cottonReservedLeftWidth) private var reservedLeft
 

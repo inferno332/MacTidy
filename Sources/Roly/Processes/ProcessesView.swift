@@ -3,23 +3,22 @@ import SwiftUI
 import RolyArt
 import RolyCore
 
-/// Processes page with the live Sliding Cotton Sheet (`46% / 54%` studio scene <-> `74% / 26%` wide
-/// multi-column table where Roly peeks out along the right torn margin).
+/// The list of processes, beside a paper map of the same apps that changes with every reading.
 struct ProcessesView: View {
     let model: ProcessesModel
     let startup: [StartupItem]
     @State private var search = ""
-    /// The app just clicked in the scene, until the list has scrolled to it.
+    /// The app just clicked on the map, until the list has scrolled to it.
     @State private var revealed: ProcessGroup.ID?
     @AppStorage("processesGrouped") private var isGrouped = true
     @AppStorage("processesTableExpanded") private var isTableExpanded = true
-    @Environment(LiveModel.self) private var live
+    @AppStorage("processSortKey") private var sortKey = ProcessSort.Key.memory
+    @AppStorage("processSortAscending") private var sortAscending = false
+    @State private var focus = MapFocus()
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let metrics = live.metrics
-
-        SlidingCottonSheet(mode: isTableExpanded ? .expandedTable : .split) {
+        SlidingCottonSheet(mode: isTableExpanded ? .expandedTable : .split, keepsStage: true) {
             VStack(spacing: 0) {
                 LedgerPageStrip(
                     icon: .windUpKey,
@@ -44,7 +43,7 @@ struct ProcessesView: View {
                             )
                             .help("Group helpers with their app, or list every process")
                         }
-                        CottonSheetSlideButton(isTableExpanded: $isTableExpanded)
+                        CottonSheetSlideButton(isTableExpanded: $isTableExpanded, showsMap: true)
                         LedgerRefreshButton(title: String(localized: "Refresh"), isEnabled: true) {
                             Task { await model.refresh() }
                         }
@@ -60,20 +59,15 @@ struct ProcessesView: View {
                     startup: startup,
                     isGrouped: isGrouped,
                     revealed: $revealed,
+                    focus: focus,
                     compactColumns: !isTableExpanded
                 )
             }
         } wideStage: {
-            CottonOverviewStage(
-                cpuPercent: metrics?.cpuPercent ?? 0,
-                memoryPercent: metrics?.memory?.percent ?? 0,
-                diskPercent: metrics?.disk?.percent ?? 0,
-                labels: labels
-            ) { part in
-                switch part {
-                case .parcels, .memory: reveal(heaviest)
-                case .papers, .cpu: reveal(model.topCPU.first)
-                case .roly, .disk: break
+            PaperMapStage {
+                VStack(spacing: 10) {
+                    MapHeader(subject: subject, subjects: [.memory, .cpu])
+                    UsageMap(model: model, startup: startup, measure: subject.wrappedValue == .cpu ? .cpu : .memory, focus: focus, reveal: reveal)
                 }
             }
         }
@@ -86,27 +80,14 @@ struct ProcessesView: View {
         .task { await model.watch() }
     }
 
-    private var heaviest: ProcessGroup? { model.groups.max { $0.memory < $1.memory } }
-
-    /// The parcel is the app that takes the most memory, the papers the one that keeps the processor busy.
-    private var labels: [OfficePart: SceneItem] {
-        var labels: [OfficePart: SceneItem] = [:]
-        // The ids name the place, so a label stays put while the app in it changes.
-        if let heaviest {
-            labels[.parcels] = SceneItem(id: "memory", title: heaviest.name, detail: shortMemory(heaviest.memory),
-                                         hint: String(localized: "Uses the most memory. Show it in the list."))
-        }
-        if let busiest = model.topCPU.first, busiest.cpu >= 1 {
-            labels[.papers] = SceneItem(id: "cpu", title: busiest.name, detail: "CPU \(Int(busiest.cpu.rounded()))%",
-                                        hint: String(localized: "Uses the most CPU. Show it in the list."))
-        }
-        return labels
+    /// The map shows what the list is sorted by, and the other way round.
+    private var subject: Binding<MapSubject> {
+        Binding { [.cpu, .power].contains(sortKey) ? .cpu : .memory } set: { (sortKey, sortAscending) = ($0 == .cpu ? .cpu : .memory, false) }
     }
 
-    private func reveal(_ group: ProcessGroup?) {
-        guard let group else { return }
+    private func reveal(_ id: ProcessGroup.ID) {
         search = ""
         isGrouped = true
-        revealed = group.id
+        revealed = id
     }
 }

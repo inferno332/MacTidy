@@ -44,6 +44,8 @@ final class ProcessesModel {
     private(set) var groups: [ProcessGroup] = []
     /// Top 4 groups by CPU, precomputed off the main thread for the Control Room diorama.
     private(set) var topCPU: [ProcessGroup] = []
+    /// Goes up with every reading.
+    private(set) var readings = 0
     private(set) var stopResult: StopResult?
     /// A failed quit stays visible; a failed reading clears with the next good one.
     var error: String? {
@@ -93,6 +95,7 @@ final class ProcessesModel {
             stopResult = .quit(process.name)
         }
         groups = snapshot.groups
+        readings += 1
         if topCPU != snapshot.topCPU { topCPU = snapshot.topCPU }
         AppIconStore.shared.prewarm(snapshot.groups.prefix(30).compactMap { $0.appURL?.path })
         onRead(snapshot.processes)
