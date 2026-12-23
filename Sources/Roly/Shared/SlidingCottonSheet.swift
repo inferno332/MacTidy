@@ -2,6 +2,25 @@
 import SwiftUI
 import RolyArt
 
+enum Artwork {
+    /// Leaves the whole window to the content.
+    static let hiddenKey = "hidesArtwork"
+}
+
+private struct BesideArtwork: ViewModifier {
+    let maxWidth: CGFloat
+    @AppStorage(Artwork.hiddenKey) private var hidesArtwork = false
+
+    func body(content: Content) -> some View {
+        content.frame(maxWidth: hidesArtwork ? .infinity : maxWidth, alignment: .leading)
+    }
+}
+
+extension View {
+    /// Keeps content clear of the art, and lets it use the whole window when the art is hidden.
+    func besideArtwork(maxWidth: CGFloat) -> some View { modifier(BesideArtwork(maxWidth: maxWidth)) }
+}
+
 extension EnvironmentValues {
     /// False when the window is too narrow for the right-hand studio stage, so slide toggle buttons hide automatically.
     @Entry var cottonStageAvailable: Bool = true
@@ -38,6 +57,7 @@ struct SlidingCottonSheet<SheetContent: View, WideStage: View>: View {
     @ViewBuilder let wideStage: WideStage
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage(Artwork.hiddenKey) private var hidesArtwork = false
 
     init(
         mode: CottonSheetMode = .split,
@@ -54,8 +74,8 @@ struct SlidingCottonSheet<SheetContent: View, WideStage: View>: View {
             let W = max(1, geo.size.width)
             let H = max(1, geo.size.height)
             let metrics = mode.layout(for: W)
-            let leftW = metrics.leftWidth
-            let showsStage = metrics.showsStage
+            let showsStage = metrics.showsStage && !hidesArtwork
+            let leftW = showsStage ? metrics.leftWidth : W
 
             ZStack(alignment: .leading) {
                 if !showsStage {
@@ -90,6 +110,7 @@ struct SlidingCottonSheet<SheetContent: View, WideStage: View>: View {
 struct CottonSheetSlideButton: View {
     @Binding var isTableExpanded: Bool
     @Environment(\.cottonStageAvailable) private var isStageAvailable
+    @AppStorage(Artwork.hiddenKey) private var hidesArtwork = false
 
     private var commandTitle: String {
         isTableExpanded ? String(localized: "Show Studio Scene") : String(localized: "Expand Table")
@@ -111,6 +132,9 @@ struct CottonSheetSlideButton: View {
                     : String(localized: "Use a wider multi-column table (⌘\\)")
             )
             .focusedSceneValue(\.toggleScene, PageCommand(title: commandTitle, isEnabled: true, run: toggle))
+        } else if hidesArtwork, !isTableExpanded {
+            // Without the art there is room for every column and control.
+            Color.clear.frame(width: 0, height: 0).onAppear { isTableExpanded = true }
         }
     }
 

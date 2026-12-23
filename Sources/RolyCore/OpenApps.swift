@@ -34,6 +34,12 @@ public struct OpenApps: Sendable {
         ".claude/projects": "com.anthropic.claudefordesktop", ".codex/sessions": "com.openai.codex", ".codex/archived_sessions": "com.openai.codex",
     ]
 
+    /// Editors keep a replaced extension loaded until they quit.
+    private static let extensionFolders = [
+        ".vscode/extensions": "com.microsoft.VSCode", ".vscode-insiders/extensions": "com.microsoft.VSCodeInsiders",
+        ".cursor/extensions": "com.todesktop.230313mzl4w4u92",
+    ]
+
     public func owner(of request: RemovalRequest) -> OpenApp? { owner(of: request.path, request.purpose) }
     public func owner(of item: CleanItem) -> OpenApp? {
         item.requests.lazy.compactMap { owner(of: $0.path, $0.purpose) }.first
@@ -41,10 +47,9 @@ public struct OpenApps: Sendable {
 
     private func owner(of path: String, _ purpose: PathGuard.Purpose) -> OpenApp? {
         let parts = path.split(separator: "/").map(String.init)
-        if purpose == .userFile {
-            return zip(parts, parts.dropFirst()).lazy.compactMap { Self.sessionFolders["\($0)/\($1)"].flatMap { byID[$0] } }.first
-        }
+        if purpose == .userFile { return owner(of: parts, in: Self.sessionFolders) }
         guard purpose == .cache || purpose == .leftover else { return nil }
+        if purpose == .cache, let app = owner(of: parts, in: Self.extensionFolders) { return app }
         if let app = parts.lazy.compactMap({ byID[$0] }).first { return app }
         // Settings and saved windows carry the ID with an extension.
         if purpose == .leftover, let name = parts.last as NSString?, ["plist", "savedState"].contains(name.pathExtension),
@@ -53,5 +58,9 @@ public struct OpenApps: Sendable {
         return zip(parts, parts.dropFirst()).lazy.compactMap { folder, name in
             Self.namedFolders.contains(folder) ? byName[name.lowercased()] : nil
         }.first
+    }
+
+    private func owner(of parts: [String], in folders: [String: String]) -> OpenApp? {
+        zip(parts, parts.dropFirst()).lazy.compactMap { folders["\($0)/\($1)"].flatMap { byID[$0] } }.first
     }
 }

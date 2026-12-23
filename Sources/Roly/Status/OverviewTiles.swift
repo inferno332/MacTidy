@@ -83,8 +83,8 @@ struct OverviewTiles: View {
                 tagIsWarning: isWarn,
                 value: percent(load),
                 unit: "%",
-                footnote: details?.load.map { "\(ProcessInfo.processInfo.processorCount) cores · load \($0.formatted(.number.precision(.fractionLength(1))))" }
-                    ?? "\(ProcessInfo.processInfo.processorCount) cores",
+                footnote: details?.load.map { String(localized: "\(ProcessInfo.processInfo.processorCount) cores · load \($0.formatted(.number.precision(.fractionLength(1))))") }
+                    ?? String(localized: "\(ProcessInfo.processInfo.processorCount) cores"),
                 isWarning: isWarn,
                 isFourColumn: compactLayout,
                 leadingPad: false,
@@ -108,7 +108,7 @@ struct OverviewTiles: View {
                 tagIsWarning: isTight,
                 value: percent(pct),
                 unit: "%",
-                footnote: memory.map { "\(memoryBytes($0.used)) · swap \(memoryBytes($0.swapUsed))" } ?? " ",
+                footnote: memory.map { String(localized: "\(memoryBytes($0.used)) · swap \(memoryBytes($0.swapUsed))") } ?? " ",
                 isWarning: isTight,
                 isFourColumn: compactLayout,
                 leadingPad: true,
@@ -129,7 +129,7 @@ struct OverviewTiles: View {
                 tagIsWarning: isWarn,
                 value: used.number,
                 unit: String(localized: "\(used.unit) used"),
-                footnote: activity.map { "R \(shortRate($0.read)) · W \(shortRate($0.written))" } ?? " ",
+                footnote: activity.map { String(localized: "R \(shortRate($0.read)) · W \(shortRate($0.written))") } ?? " ",
                 isWarning: isWarn,
                 isFourColumn: compactLayout,
                 leadingPad: compactLayout,
@@ -187,7 +187,7 @@ struct OverviewTiles: View {
                     .font(.system(size: 13, weight: .bold, design: .monospaced))
                     .monospacedDigit()
                     .foregroundStyle(ink)
-                    .padding(.trailing, 16)
+                    .padding(.trailing, 24)
             }
             .padding(.vertical, 9)
             .contentShape(Rectangle())

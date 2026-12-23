@@ -7,6 +7,8 @@ public enum PathRejection: LocalizedError, Equatable {
     case changed, keptCopyChanged
     case inUse(app: String)
     case ownedByTool(String)
+    /// A part of a package, such as a movie library. Taking it out can break the whole.
+    case insidePackage(String)
 
     public var errorDescription: String? {
         switch self {
@@ -19,6 +21,7 @@ public enum PathRejection: LocalizedError, Equatable {
         case .keptCopyChanged: String(localized: "The copy that should stay is gone or has changed. Scan again.")
         case let .inUse(app): String(localized: "\(app) is open. Quit it and try again.")
         case let .ownedByTool(tool): String(localized: "\(tool) manages this data. Free the space with its own command.")
+        case let .insidePackage(name): String(localized: "It is part of “\(name)”. Removing it can damage the whole. Clean it up in the app that made it.")
         }
     }
 }
@@ -62,6 +65,26 @@ public struct PathGuard: Sendable {
         "library/calendars", "library/accounts", "library/photos", "library/cookies/cookies.binarycookies",
     ]
     private static let sealedSuffixes = [".photoslibrary", ".keychain", ".keychain-db"]
+
+    /// Libraries and bundles that work only as a whole, known even when their app is not installed.
+    private static let packageSuffixes = [
+        ".imovielibrary", ".fcpbundle", ".tvlibrary", ".musiclibrary", ".theater", ".aplibrary", ".logicx", ".band",
+        ".sparsebundle", ".app", ".bundle",
+    ]
+
+    /// The outermost package around an item. The item itself may be a package and still move as a whole.
+    private func package(around target: String) -> String? {
+        let parts = target.dropFirst(home.count + 1).split(separator: "/")
+        var folder = home
+        for part in parts.dropLast() {
+            folder += "/" + part
+            if Self.packageSuffixes.contains(where: part.lowercased().hasSuffix)
+                || (try? URL(filePath: folder).resourceValues(forKeys: [.isPackageKey]))?.isPackage == true {
+                return String(part)
+            }
+        }
+        return nil
+    }
 
     /// Returns the resolved location, which is the one to act on.
     public func validate(_ path: String, for purpose: Purpose) throws -> URL {
@@ -132,6 +155,7 @@ public struct PathGuard: Sendable {
             }
             if purpose == .leftover, parts[0] != "library" { throw PathRejection.outsideAllowedArea }
         case .userFile:
+            if let name = package(around: target) { throw PathRejection.insidePackage(name) }
             if parts[0] == "library" {
                 guard parts.count >= 3, roomy.contains(parts[1]) else { throw PathRejection.protected }
             } else if parts.count == 1 {

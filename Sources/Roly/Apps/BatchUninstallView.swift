@@ -7,6 +7,7 @@ import RolyCore
 struct BatchUninstallView: View {
     @Bindable var model: AppsModel
     @AppStorage("appsSheetExpanded") private var isTableExpanded = true
+    @AppStorage(Artwork.hiddenKey) private var hidesArtwork = false
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -15,7 +16,7 @@ struct BatchUninstallView: View {
 
         GeometryReader { geo in
             let W = max(1, geo.size.width)
-            let showsSideStage = isTableExpanded ? W >= 760 : W >= 680
+            let showsSideStage = !hidesArtwork && (isTableExpanded ? W >= 760 : W >= 680)
             let artW: CGFloat = isTableExpanded
                 ? min(260, max(200, floor(W * 0.24)))
                 : min(440, max(300, floor(W * 0.44)))

@@ -35,7 +35,7 @@ struct StartupRow: View {
                         .lineLimit(1)
                     if isNew {
                         Text("New")
-                            .font(.system(size: 9.5, weight: .heavy, design: .monospaced))
+                            .font(.system(size: 10, weight: .heavy, design: .monospaced))
                             .foregroundStyle(warnFg)
                             .padding(.horizontal, 5.5)
                             .padding(.vertical, 1.5)
@@ -125,7 +125,7 @@ extension StartupRow {
     private func note(_ text: LocalizedStringKey, symbol: String, color: Color) -> some View {
         HStack(spacing: 5) {
             Image(systemName: symbol)
-                .font(.system(size: 9.5, weight: .bold))
+                .font(.system(size: 10, weight: .bold))
                 .foregroundStyle(color)
             Text(text)
                 .font(.system(size: 11, design: .monospaced))

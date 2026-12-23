@@ -12,6 +12,8 @@ final class CleanModel {
     private(set) var freeSpace: Int64?
     private(set) var hasScanned = false
     private(set) var isScanning = false
+    /// The user ended the last scan. What it found stays until they scan again.
+    private(set) var isStopped = false
     private(set) var isMoving = false
     private(set) var warnings: [String] = []
     private(set) var progress = ScanProgress(steps: [])
@@ -30,7 +32,9 @@ final class CleanModel {
     var selected: [CleanItem] { items.values.joined().filter { selection.contains($0.id) } }
     /// What moving the selection takes, with nothing counted twice.
     var moving: [CleanItem] { selected.withoutNested }
-    var totalSize: Int64 { items.values.joined().reduce(0) { $0 + $1.size } }
+    var totalSize: Int64 { Array(items.values.joined()).totalSize }
+    /// Apps and tools make this again. Everything else is for the user to judge.
+    var safeSize: Int64 { Array(items.values.joined()).rebuildableSize }
 
     /// With sessions turned off the results stay, since the menu to turn them on is there.
     var hasResults: Bool { !items.isEmpty || !managed.isEmpty || (hasScanned && sessionDays == nil) }
@@ -50,6 +54,7 @@ final class CleanModel {
         result = nil
         skipped = nil
         isScanning = true
+        isStopped = false
         checkMole()
         checkOpenApps()
         task = Task {
@@ -58,14 +63,20 @@ final class CleanModel {
             isScanning = false
             hasScanned = true
             UserDefaults.standard.set(Int(totalSize), forKey: Self.lastFoundBytesKey)
-            if selection.isEmpty {
-                select(CleanCategory.allCases.filter(\.isRebuildable), matching: CleanFilter())
-            }
-            Notifier.shared.finished(String(localized: "The scan is done"), body: String(localized: "\(bytes(totalSize)) can be cleaned up."), on: .clean)
+            // Nothing is selected here: what moves is the user's own choice.
+            Notifier.shared.finished(
+                String(localized: "The scan is done"),
+                body: String(localized: "\(bytes(safeSize)) is safe to clean, \(bytes(totalSize - safeSize)) is worth a look."), on: .clean)
         }
     }
 
-    func cancel() {
+    /// Ends the scan for good: coming back to the page must not start it over.
+    func stop() {
+        isStopped = true
+        cancel()
+    }
+
+    private func cancel() {
         task?.cancel()
         isScanning = false
     }

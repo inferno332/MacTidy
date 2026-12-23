@@ -64,7 +64,7 @@ public struct ScanProgress: Sendable, Equatable {
         case .orphans: return String(localized: "Looking for data from removed apps…")
         case .caches:
             guard let cacheSection else { return String(localized: "Looking for caches. This can take about a minute…") }
-            return String(localized: "Looking for caches: \(cacheSection)…")
+            return String(localized: "Looking for caches: \(Self.title(cacheSection))…")
         case .builds: return String(localized: "Looking for project build folders…")
         }
     }
@@ -72,4 +72,26 @@ public struct ScanProgress: Sendable, Equatable {
     private static let sections = MolePreview.cleanSections
 
     private func weight(_ step: Step) -> Int { step == .caches ? Self.sections.count : 1 }
+
+    /// Mole names its sections in English only.
+    private static func title(_ section: String) -> String {
+        switch section {
+        case "System": String(localized: "System")
+        case "User essentials": String(localized: "User essentials")
+        case "App caches": String(localized: "App caches")
+        case "Browsers": String(localized: "Browsers")
+        case "Cloud & Office": String(localized: "Cloud & Office")
+        case "Developer tools": String(localized: "Developer tools")
+        case "Apps & utilities": String(localized: "Apps & utilities")
+        case "Virtualization": String(localized: "Virtualization")
+        case "Application Support": String(localized: "Application Support")
+        case "App leftovers": String(localized: "App leftovers")
+        case "Apple Silicon updates": String(localized: "Apple Silicon updates")
+        case "Device backups & firmware": String(localized: "Device backups & firmware")
+        case "Time Machine": String(localized: "Time Machine")
+        case "Large files": String(localized: "Large files")
+        case "Project artifacts": String(localized: "Project artifacts")
+        default: section
+        }
+    }
 }

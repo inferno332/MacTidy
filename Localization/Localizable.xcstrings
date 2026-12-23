@@ -70,16 +70,6 @@
         }
       }
     },
-    "%@ can be cleaned up.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Có thể dọn %@."
-          }
-        }
-      }
-    },
     "%@ did not quit within 10 seconds. It may be asking you to save changes. Nothing was moved.": {
       "localizations": {
         "vi": {
@@ -145,7 +135,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ chưa thoát. Có thể app đang hỏi bạn có lưu thay đổi không."
+            "value": "%@ chưa thoát. Có thể ứng dụng đang hỏi bạn có lưu thay đổi không."
           }
         }
       }
@@ -215,7 +205,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ đang mở. Hãy thoát app rồi thử lại."
+            "value": "%@ đang mở. Hãy thoát ứng dụng rồi thử lại."
           }
         }
       }
@@ -226,6 +216,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ đang mở. Hãy lưu công việc trước. Ứng dụng sẽ thoát, cập nhật rồi mở lại."
+          }
+        }
+      }
+    },
+    "%@ is safe to clean, %@ is worth a look.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ dọn được ngay, %@ nên xem lại trước."
           }
         }
       }
@@ -336,6 +336,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ · %2$@ · %3$@"
+          }
+        }
+      }
+    },
+    "%@ · swap %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · swap %@"
           }
         }
       }
@@ -570,7 +580,17 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld lõi"
+            "value": "%lld nhân"
+          }
+        }
+      }
+    },
+    "%lld cores · load %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld nhân · tải %@"
           }
         }
       }
@@ -1157,7 +1177,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "File .dmg và .pkg trong Downloads và Desktop mà bạn không dùng trong 2 tuần qua."
+            "value": "Tệp .dmg và .pkg trong Downloads và Desktop mà bạn không dùng trong 2 tuần qua."
           }
         }
       }
@@ -1237,7 +1257,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chương trình chạy ngầm, macOS mở cho một app hoặc dịch vụ."
+            "value": "Chương trình chạy ngầm, macOS mở cho một ứng dụng hoặc dịch vụ."
           }
         }
       }
@@ -1268,6 +1288,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Phiên AI được coi là cũ sau"
+          }
+        }
+      }
+    },
+    "ALL CLEAR": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MỌI THỨ ỔN"
           }
         }
       }
@@ -1357,7 +1387,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thêm thư mục hoặc file…"
+            "value": "Thêm thư mục hoặc tệp…"
           }
         }
       }
@@ -1567,7 +1597,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "App bạn đã mở, hoặc app mở khi đăng nhập."
+            "value": "Ứng dụng bạn đã mở, hoặc ứng dụng mở khi đăng nhập."
           }
         }
       }
@@ -1607,7 +1637,17 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gỡ app và dữ liệu"
+            "value": "Gỡ ứng dụng và dữ liệu"
+          }
+        }
+      }
+    },
+    "App caches": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bộ nhớ đệm ứng dụng"
           }
         }
       }
@@ -1617,7 +1657,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cache và log ứng dụng"
+            "value": "Bộ nhớ đệm và log ứng dụng"
           }
         }
       }
@@ -1627,7 +1667,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dữ liệu của app"
+            "value": "Dữ liệu của ứng dụng"
           }
         }
       }
@@ -1637,7 +1677,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đã cài app"
+            "value": "Đã cài ứng dụng"
           }
         }
       }
@@ -1647,7 +1687,37 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "App đang mở"
+            "value": "Ứng dụng đang mở"
+          }
+        }
+      }
+    },
+    "App leftovers": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dữ liệu ứng dụng đã gỡ"
+          }
+        }
+      }
+    },
+    "Apple Silicon updates": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản cập nhật Apple Silicon"
+          }
+        }
+      }
+    },
+    "Application Support": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dữ liệu hỗ trợ"
           }
         }
       }
@@ -1662,12 +1732,22 @@
         }
       }
     },
+    "Apps & utilities": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ứng dụng & tiện ích"
+          }
+        }
+      }
+    },
     "Apps Using the Network": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "App đang dùng mạng"
+            "value": "Ứng dụng đang dùng mạng"
           }
         }
       }
@@ -1737,7 +1817,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đang hỏi Homebrew, App Store và trang của từng app…"
+            "value": "Đang hỏi Homebrew, App Store và trang của từng ứng dụng…"
           }
         }
       }
@@ -1960,6 +2040,16 @@
         }
       }
     },
+    "CHECKING": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ĐANG KIỂM TRA"
+          }
+        }
+      }
+    },
     "CLEAN UP · SCANNING": {
       "localizations": {
         "vi": {
@@ -2005,7 +2095,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cache"
+            "value": "Bộ nhớ đệm"
           }
         }
       }
@@ -2015,7 +2105,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "File đệm"
+            "value": "Tệp đệm"
           }
         }
       }
@@ -2025,7 +2115,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cache, thư mục build, file cài đặt, dữ liệu của app đã gỡ và phiên AI cũ. Quét chỉ để xem, bạn chọn rồi app mới chuyển vào Thùng rác."
+            "value": "Bộ nhớ đệm, thư mục build, tệp cài đặt, dữ liệu của ứng dụng đã gỡ và phiên AI cũ. Quét chỉ để xem, bạn chọn rồi ứng dụng mới chuyển vào Thùng rác."
           }
         }
       }
@@ -2285,7 +2375,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Khi kiểm tra, app gửi mã của app App Store tới Apple và tải danh sách phiên bản từ trang của các app khác."
+            "value": "Khi kiểm tra, ứng dụng gửi mã của ứng dụng App Store tới Apple và tải danh sách phiên bản từ trang của các ứng dụng khác."
           }
         }
       }
@@ -2425,7 +2515,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chỉ xoá dữ liệu…"
+            "value": "Chỉ xóa dữ liệu…"
           }
         }
       }
@@ -2435,7 +2525,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Xoá mục không còn"
+            "value": "Xóa mục không còn"
           }
         }
       }
@@ -2455,7 +2545,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Xoá lịch sử tải về?"
+            "value": "Xóa lịch sử tải về?"
           }
         }
       }
@@ -2465,7 +2555,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Xoá…"
+            "value": "Xóa…"
           }
         }
       }
@@ -2486,6 +2576,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đóng"
+          }
+        }
+      }
+    },
+    "Cloud & Office": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đám mây & văn phòng"
           }
         }
       }
@@ -2645,7 +2745,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vùng chứa của app"
+            "value": "Vùng chứa của ứng dụng"
           }
         }
       }
@@ -2825,7 +2925,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hiện chưa thể xoá lịch sử."
+            "value": "Hiện chưa thể xóa lịch sử."
           }
         }
       }
@@ -2890,6 +2990,16 @@
         }
       }
     },
+    "DISK ALMOST FULL": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ổ ĐĨA SẮP ĐẦY"
+          }
+        }
+      }
+    },
     "DISK USAGE": {
       "localizations": {
         "vi": {
@@ -2925,7 +3035,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dữ liệu của app đã gỡ"
+            "value": "Dữ liệu của ứng dụng đã gỡ"
           }
         }
       }
@@ -2965,7 +3075,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Xóa các image, volume và máy ảo không cần nữa trong app đang chạy chúng."
+            "value": "Xóa các image, volume và máy ảo không cần nữa trong ứng dụng đang chạy chúng."
           }
         }
       }
@@ -2975,7 +3085,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Xóa thư và file đính kèm trong Mail."
+            "value": "Xóa thư và tệp đính kèm trong Mail."
           }
         }
       }
@@ -2985,7 +3095,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Xóa mô hình trong app hoặc công cụ đã tải chúng về."
+            "value": "Xóa mô hình trong ứng dụng hoặc công cụ đã tải chúng về."
           }
         }
       }
@@ -3046,6 +3156,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Công cụ lập trình"
+          }
+        }
+      }
+    },
+    "Device backups & firmware": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản sao lưu & firmware thiết bị"
           }
         }
       }
@@ -3235,7 +3355,17 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "File trùng lặp"
+            "value": "Tệp trùng lặp"
+          }
+        }
+      }
+    },
+    "Duplicates & Large Files": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp trùng & tệp lớn"
           }
         }
       }
@@ -3414,6 +3544,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mọi thứ lúc này đã gọn gàng. Bạn có thể quét lại bất cứ lúc nào để kiểm tra bộ nhớ đệm và thư mục build."
+          }
+        }
+      }
+    },
+    "Exact copies, and big files you have not opened in 3 months.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản sao giống hệt và tệp lớn bạn không mở trong 3 tháng."
           }
         }
       }
@@ -3633,7 +3773,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Xóa cache DNS"
+            "value": "Xóa bộ nhớ đệm DNS"
           }
         }
       }
@@ -3653,7 +3793,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dành cho app bạn tự kéo vào Thùng rác. Không có gì được chuyển đi cho tới khi bạn chọn."
+            "value": "Dành cho ứng dụng bạn tự kéo vào Thùng rác. Không có gì được chuyển đi cho tới khi bạn chọn."
           }
         }
       }
@@ -3763,7 +3903,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Của các app không còn trên máy này. Xem kỹ trước khi chọn."
+            "value": "Của các ứng dụng không còn trên máy này. Xem kỹ trước khi chọn."
           }
         }
       }
@@ -3817,6 +3957,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chung"
+          }
+        }
+      }
+    },
+    "Gives the whole window to lists and readings.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dành cả cửa sổ cho danh sách và số liệu."
           }
         }
       }
@@ -4006,7 +4156,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đang ẩn. File vẫn nằm trong thư mục Desktop."
+            "value": "Đang ẩn. Tệp vẫn nằm trong thư mục Desktop."
           }
         }
       }
@@ -4021,12 +4171,32 @@
         }
       }
     },
+    "Hide Artwork": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ẩn tranh"
+          }
+        }
+      }
+    },
     "Hide Desktop Icons": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Ẩn biểu tượng màn hình nền"
+          }
+        }
+      }
+    },
+    "Hide artwork": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ẩn tranh"
           }
         }
       }
@@ -4166,7 +4336,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Homebrew có thể xóa hẳn thêm file của app. Bỏ qua bước này nếu bạn có thể muốn khôi phục app."
+            "value": "Homebrew có thể xóa hẳn thêm tệp của ứng dụng. Bỏ qua bước này nếu bạn có thể muốn khôi phục ứng dụng."
           }
         }
       }
@@ -4176,7 +4346,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Homebrew vẫn còn ghi app bạn vừa gỡ"
+            "value": "Homebrew vẫn còn ghi ứng dụng bạn vừa gỡ"
           }
         }
       }
@@ -4336,7 +4506,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "File cài đặt"
+            "value": "Tệp cài đặt"
           }
         }
       }
@@ -4387,6 +4557,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tiến trình này đã dùng hơn một nhân CPU trong ít nhất 5 phút. Nếu bạn không chủ ý chạy nó, hãy thoát nó."
+          }
+        }
+      }
+    },
+    "It is part of “%@”. Removing it can damage the whole. Clean it up in the app that made it.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mục này nằm trong “%@”. Xóa nó có thể làm hỏng cả gói. Hãy dọn trong ứng dụng đã tạo ra nó."
           }
         }
       }
@@ -4501,6 +4681,16 @@
         }
       }
     },
+    "LIVE": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TRỰC TIẾP"
+          }
+        }
+      }
+    },
     "Large Files": {
       "localizations": {
         "vi": {
@@ -4516,7 +4706,17 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dữ liệu lớn, nên dọn trong chính app đã tạo ra nó. Chỉ hiện để bạn biết, không tính vào tổng ở trên."
+            "value": "Dữ liệu lớn, nên dọn trong chính ứng dụng đã tạo ra nó. Chỉ hiện để bạn biết, không tính vào tổng ở trên."
+          }
+        }
+      }
+    },
+    "Large files": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp lớn"
           }
         }
       }
@@ -4526,7 +4726,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "File lớn 3 tháng chưa dùng"
+            "value": "Tệp lớn 3 tháng chưa dùng"
           }
         }
       }
@@ -4746,7 +4946,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Xem nhanh file này (phím cách)"
+            "value": "Xem nhanh tệp này (phím cách)"
           }
         }
       }
@@ -4766,7 +4966,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đang tìm cache, có thể mất khoảng một phút…"
+            "value": "Đang tìm bộ nhớ đệm, có thể mất khoảng một phút…"
           }
         }
       }
@@ -4776,7 +4976,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đang tìm cache: %@…"
+            "value": "Đang tìm bộ nhớ đệm: %@…"
           }
         }
       }
@@ -4786,7 +4986,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đang tìm dữ liệu của app đã gỡ…"
+            "value": "Đang tìm dữ liệu của ứng dụng đã gỡ…"
           }
         }
       }
@@ -4796,7 +4996,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đang tìm file trùng và file lớn…"
+            "value": "Đang tìm tệp trùng và tệp lớn…"
           }
         }
       }
@@ -4806,7 +5006,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đang tìm file cài đặt. Nếu macOS hỏi, hãy cho phép đọc Downloads và Desktop…"
+            "value": "Đang tìm tệp cài đặt. Nếu macOS hỏi, hãy cho phép đọc Downloads và Desktop…"
           }
         }
       }
@@ -4871,12 +5071,32 @@
         }
       }
     },
+    "MEMORY TIGHT": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BỘ NHỚ SẮP ĐẦY"
+          }
+        }
+      }
+    },
     "Mac uses %@": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "máy dùng %@"
+          }
+        }
+      }
+    },
+    "Mains power": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nguồn điện"
           }
         }
       }
@@ -4916,7 +5136,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quản lý trong app hoặc công cụ đã tạo ra nó."
+            "value": "Quản lý trong ứng dụng hoặc công cụ đã tạo ra nó."
           }
         }
       }
@@ -4936,7 +5156,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Do app khác quản lý"
+            "value": "Do ứng dụng khác quản lý"
           }
         }
       }
@@ -5300,7 +5520,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tắt báo app này"
+            "value": "Tắt báo ứng dụng này"
           }
         }
       }
@@ -5310,7 +5530,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "App đã tắt báo"
+            "value": "Ứng dụng đã tắt báo"
           }
         }
       }
@@ -5480,7 +5700,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Không xoá tệp nào"
+            "value": "Không xóa tệp nào"
           }
         }
       }
@@ -5510,7 +5730,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Không tìm thấy dữ liệu nào khác của app này."
+            "value": "Không tìm thấy dữ liệu nào khác của ứng dụng này."
           }
         }
       }
@@ -5560,7 +5780,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Không tác vụ nào xoá tệp của bạn. Các lệnh Terminal tuỳ chọn có thể yêu cầu mật khẩu quản trị viên."
+            "value": "Không tác vụ nào xóa tệp của bạn. Các lệnh Terminal tuỳ chọn có thể yêu cầu mật khẩu quản trị viên."
           }
         }
       }
@@ -5760,7 +5980,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chưa có gì. Thả file hoặc thư mục vào đây, hoặc thêm ở bên dưới."
+            "value": "Chưa có gì. Thả tệp hoặc thư mục vào đây, hoặc thêm ở bên dưới."
           }
         }
       }
@@ -5891,6 +6111,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tệp ảnh đĩa cũ, gói cài đặt và các phiên lập trình AI đã lâu."
+          }
+        }
+      }
+    },
+    "Old extension versions of %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản tiện ích cũ của %@"
           }
         }
       }
@@ -6028,7 +6258,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chỉ gồm dữ liệu mang đúng mã định danh của từng app. Muốn chọn dữ liệu khác, hãy chọn từng app một."
+            "value": "Chỉ gồm dữ liệu mang đúng mã định danh của từng ứng dụng. Muốn chọn dữ liệu khác, hãy chọn từng ứng dụng một."
           }
         }
       }
@@ -6043,12 +6273,22 @@
         }
       }
     },
+    "Only these %lld items move, %@ in total.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ %lld mục này được chuyển, tổng %@."
+          }
+        }
+      }
+    },
     "Only while you work in another app.": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chỉ khi bạn đang dùng app khác."
+            "value": "Chỉ khi bạn đang dùng ứng dụng khác."
           }
         }
       }
@@ -6088,7 +6328,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mở app"
+            "value": "Mở ứng dụng"
           }
         }
       }
@@ -6308,7 +6548,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nằm ngoài vùng app được phép dọn"
+            "value": "Nằm ngoài vùng ứng dụng được phép dọn"
           }
         }
       }
@@ -6453,6 +6693,16 @@
         }
       }
     },
+    "Pick an app on the left or a suggestion below. Hold ⌘ to select several.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn ứng dụng bên trái hoặc gợi ý bên dưới. Giữ ⌘ để chọn nhiều mục."
+          }
+        }
+      }
+    },
     "Pick an app on the left, a suggestion below, or click a parcel to inspect its data. Hold ⌘ to select several.": {
       "localizations": {
         "vi": {
@@ -6589,6 +6839,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Thư mục dự án"
+          }
+        }
+      }
+    },
+    "Project artifacts": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sản phẩm build của dự án"
           }
         }
       }
@@ -6809,12 +7069,32 @@
         }
       }
     },
+    "R %@ · W %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đọc %@ · Ghi %@"
+          }
+        }
+      }
+    },
     "RPM": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "vòng/phút"
+          }
+        }
+      }
+    },
+    "RUNNING HOT": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MÁY ĐANG NÓNG"
           }
         }
       }
@@ -6874,7 +7154,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đề xuất chỉ chọn cache mà app và công cụ sẽ tự tạo lại"
+            "value": "Đề xuất chỉ chọn bộ nhớ đệm mà ứng dụng và công cụ sẽ tự tạo lại"
           }
         }
       }
@@ -6924,7 +7204,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bỏ các mục có file không còn trong Thùng rác"
+            "value": "Bỏ các mục có tệp không còn trong Thùng rác"
           }
         }
       }
@@ -6974,7 +7254,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Xóa file này cũng sẽ xóa nó khỏi các thiết bị khác của bạn"
+            "value": "Xóa tệp này cũng sẽ xóa nó khỏi các thiết bị khác của bạn"
           }
         }
       }
@@ -7518,12 +7798,12 @@
         }
       }
     },
-    "SCAN SCOPE · 4 CATEGORIES": {
+    "SCAN SCOPE": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "PHẠM VI QUÉT · 4 NHÓM"
+            "value": "PHẠM VI QUÉT"
           }
         }
       }
@@ -7553,7 +7833,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trùng tên, hoặc dùng chung với app khác. Chỉ chọn khi bạn chắc chắn."
+            "value": "Trùng tên, hoặc dùng chung với ứng dụng khác. Chỉ chọn khi bạn chắc chắn."
           }
         }
       }
@@ -7754,6 +8034,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Phần mềm bảo mật. Chỉ nhà phát hành hoặc quản trị viên của bạn nên tắt nó."
+          }
+        }
+      }
+    },
+    "See every file in this row": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem từng tệp trong dòng này"
           }
         }
       }
@@ -8193,7 +8483,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sắp xếp theo CPU. 100% là một lõi hoạt động hết công suất."
+            "value": "Sắp xếp theo CPU. 100% là một nhân hoạt động hết công suất."
           }
         }
       }
@@ -8368,6 +8658,16 @@
         }
       }
     },
+    "Stopped, found %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã dừng, tìm thấy %@"
+          }
+        }
+      }
+    },
     "Storage, memory, heat and battery are all fine right now.": {
       "localizations": {
         "vi": {
@@ -8393,7 +8693,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "File hỗ trợ"
+            "value": "Tệp hỗ trợ"
           }
         }
       }
@@ -8473,7 +8773,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "File hệ thống"
+            "value": "Tệp hệ thống"
           }
         }
       }
@@ -8573,7 +8873,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Báo khi app đã xoá còn để lại dữ liệu"
+            "value": "Báo khi ứng dụng đã xóa còn để lại dữ liệu"
           }
         }
       }
@@ -8603,7 +8903,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Báo khi có app dùng micro hoặc camera"
+            "value": "Báo khi có ứng dụng dùng micro hoặc camera"
           }
         }
       }
@@ -8653,7 +8953,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chưa cài công cụ dòng lệnh Mole nên bỏ qua cache và thư mục build của dự án. Các phần khác vẫn được tìm. Để có thêm hai phần này, chạy lệnh sau trong Terminal rồi quét lại: %@"
+            "value": "Chưa cài công cụ dòng lệnh Mole nên bỏ qua bộ nhớ đệm và thư mục build của dự án. Các phần khác vẫn được tìm. Để có thêm hai phần này, chạy lệnh sau trong Terminal rồi quét lại: %@"
           }
         }
       }
@@ -8663,7 +8963,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "App đã bị xoá. Hãy giữ dữ liệu nếu bạn định cài lại."
+            "value": "Ứng dụng đã bị xóa. Hãy giữ dữ liệu nếu bạn định cài lại."
           }
         }
       }
@@ -8683,7 +8983,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "App có thể hỏi bạn lưu thay đổi trước."
+            "value": "Ứng dụng có thể hỏi bạn lưu thay đổi trước."
           }
         }
       }
@@ -8693,7 +8993,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "App vẫn còn và sẽ khởi động như mới ở lần mở tới."
+            "value": "Ứng dụng vẫn còn và sẽ khởi động như mới ở lần mở tới."
           }
         }
       }
@@ -8753,7 +9053,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ổ đĩa báo lỗi phần cứng. Hãy sao lưu file ngay và mang máy đi kiểm tra."
+            "value": "Ổ đĩa báo lỗi phần cứng. Hãy sao lưu tệp ngay và mang máy đi kiểm tra."
           }
         }
       }
@@ -8813,7 +9113,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tiến trình có thể tự mở lại nếu app khác cần nó."
+            "value": "Tiến trình có thể tự mở lại nếu ứng dụng khác cần nó."
           }
         }
       }
@@ -8943,7 +9243,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Các file này dùng cho mọi người dùng trên máy. Roly để nguyên tại chỗ. Bạn có thể tự xóa trong Finder."
+            "value": "Các tệp này dùng cho mọi người dùng trên máy. Roly để nguyên tại chỗ. Bạn có thể tự xóa trong Finder."
           }
         }
       }
@@ -9064,6 +9364,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đang căng"
+          }
+        }
+      }
+    },
+    "Time Machine": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time Machine"
           }
         }
       }
@@ -9281,7 +9591,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gỡ %lld app"
+            "value": "Gỡ %lld ứng dụng"
           }
         }
       }
@@ -9539,7 +9849,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cập nhật trong app"
+            "value": "Cập nhật trong ứng dụng"
           }
         }
       }
@@ -9674,6 +9984,16 @@
         }
       }
     },
+    "User essentials": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp của người dùng"
+          }
+        }
+      }
+    },
     "Uses Apple's tool and servers. Takes about 15 seconds and uses data.": {
       "localizations": {
         "vi": {
@@ -9770,6 +10090,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dữ liệu máy ảo. Ổ đĩa của các máy ảo có thể nằm ở đây."
+          }
+        }
+      }
+    },
+    "Virtualization": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy ảo"
           }
         }
       }
@@ -9959,7 +10289,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Khi không thấy thiết bị gần bạn hoặc không gửi được file."
+            "value": "Khi không thấy thiết bị gần bạn hoặc không gửi được tệp."
           }
         }
       }
@@ -9999,7 +10329,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Khi menu có app trùng hoặc app đã gỡ."
+            "value": "Khi menu có ứng dụng trùng hoặc ứng dụng đã gỡ."
           }
         }
       }
@@ -10179,7 +10509,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Video, file nén, ảnh và mô hình AI của bạn trên 200 MB. Không tạo lại được."
+            "value": "Video, tệp nén, ảnh và mô hình AI của bạn trên 200 MB. Không tạo lại được."
           }
         }
       }
@@ -10200,16 +10530,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "một bản khác đang cài cũng dùng"
-          }
-        }
-      }
-    },
-    "can be cleaned up. Pick whole groups here, or single items below.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "có thể dọn. Chọn cả nhóm ở đây, hoặc từng mục bên dưới."
           }
         }
       }
@@ -10249,7 +10569,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "trùng tên với app"
+            "value": "trùng tên với ứng dụng"
           }
         }
       }
@@ -10279,7 +10599,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "tên có chứa mã định danh của app"
+            "value": "tên có chứa mã định danh của ứng dụng"
           }
         }
       }
@@ -10369,7 +10689,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS không cho app khác đọc danh sách này."
+            "value": "macOS không cho ứng dụng khác đọc danh sách này."
           }
         }
       }
@@ -10429,7 +10749,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS chỉ cho biết tên app dùng micro. Roly không ghi lại gì."
+            "value": "macOS chỉ cho biết tên ứng dụng dùng micro. Roly không ghi lại gì."
           }
         }
       }
@@ -10459,7 +10779,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS dùng các file này để cập nhật và tự dọn."
+            "value": "macOS dùng các tệp này để cập nhật và tự dọn."
           }
         }
       }
@@ -10469,7 +10789,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "đặt tên theo mã định danh của app"
+            "value": "đặt tên theo mã định danh của ứng dụng"
           }
         }
       }
@@ -10484,12 +10804,42 @@
         }
       }
     },
+    "safe to clean": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dọn được ngay"
+          }
+        }
+      }
+    },
+    "safe to clean, and %@ to review first": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dọn được ngay, và %@ cần xem lại trước"
+          }
+        }
+      }
+    },
     "starts a program inside the app": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "chạy một chương trình nằm trong app"
+            "value": "chạy một chương trình nằm trong ứng dụng"
+          }
+        }
+      }
+    },
+    "to review first": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cần xem lại trước"
           }
         }
       }

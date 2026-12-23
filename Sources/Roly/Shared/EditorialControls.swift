@@ -207,7 +207,7 @@ struct LedgerSearchField: View {
                     text = ""
                 } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 9.5, weight: .bold))
+                        .font(.system(size: 10, weight: .bold))
                         .foregroundStyle(muted)
                         .frame(width: 16, height: 16)
                         .contentShape(Rectangle())
@@ -270,6 +270,8 @@ struct LedgerSegmentedControl<T: Hashable>: View {
         .background(Surface.tabRail(scheme).opacity(scheme == .dark ? 0.9 : 0.72), in: outerShape)
         .overlay { outerShape.strokeBorder(border, lineWidth: 1) }
         .fixedSize()
+        // Keeps a label set on the control off the segments, which have their own names.
+        .accessibilityElement(children: .contain)
     }
 
     private struct SegmentCell: View {
@@ -299,7 +301,7 @@ struct LedgerSegmentedControl<T: Hashable>: View {
                     }
                     if let badge = option.badge, !badge.isEmpty {
                         Text(badge)
-                            .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                            .font(.system(size: 10, weight: .bold, design: .monospaced))
                             .monospacedDigit()
                             .foregroundStyle(isSelected ? paper : muted)
                             .padding(.horizontal, 4.5)
@@ -499,11 +501,11 @@ struct LedgerCheckbox: View {
                 shape.strokeBorder(border, lineWidth: 1)
                 if state == .all {
                     Image(systemName: "checkmark")
-                        .font(.system(size: 9.5, weight: .black))
+                        .font(.system(size: 10, weight: .black))
                         .foregroundStyle(checkColor)
                 } else if state == .some {
                     Image(systemName: "minus")
-                        .font(.system(size: 9.5, weight: .black))
+                        .font(.system(size: 10, weight: .black))
                         .foregroundStyle(checkColor)
                 }
             }

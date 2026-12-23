@@ -72,7 +72,7 @@ struct SpeedTestCard: View {
     private func figure(_ name: String, _ value: String, _ unit: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(name.uppercased())
-                .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                .font(.system(size: 10, weight: .bold, design: .monospaced))
                 .tracking(0.5)
                 .foregroundStyle(Surface.muted(scheme))
             HStack(alignment: .firstTextBaseline, spacing: 4) {

@@ -40,9 +40,7 @@ struct CleanRow: View {
             }
             Spacer(minLength: 8)
             if item.requests.count > 1 {
-                Text("\(item.requests.count) items")
-                    .font(.system(size: 11, design: .monospaced))
-                    .foregroundStyle(muted)
+                CleanFilesButton(item: item)
             }
             Text(bytes(item.size))
                 .font(.system(size: 12, weight: .semibold, design: .monospaced))
@@ -70,7 +68,7 @@ struct CleanRow: View {
         .onTapGesture {
             if owner == nil { isSelected.toggle() }
         }
-        .help(item.requests.prefix(12).map(\.path).joined(separator: "\n"))
+        .help(item.location)
         .contextMenu {
             if let url = item.previewURL {
                 Button("Open") { NSWorkspace.shared.open(url) }

@@ -57,7 +57,7 @@ struct StatusView: View {
                         .padding(.top, 8)
                         .padding(.bottom, 14)
                     }
-                    .frame(maxWidth: 920, alignment: .leading)
+                    .besideArtwork(maxWidth: 920)
                 }
 
                 Rectangle()
@@ -67,7 +67,7 @@ struct StatusView: View {
 
                 StatusCombinedFooter(healthCapacity: model.status?.batteries?.first?.capacity)
             }
-            .frame(maxWidth: 920, alignment: .leading)
+            .besideArtwork(maxWidth: 920)
         } wideStage: {
             CottonOverviewStage(
                 cpuPercent: metrics?.cpuPercent ?? 0,
@@ -103,12 +103,12 @@ private struct StatusCombinedFooter: View {
 
     var body: some View {
         HStack(spacing: 16) {
-            Text(verbatim: "NETWORK · \((live.connection ?? "OFFLINE").uppercased())")
+            Text(verbatim: "\(String(localized: "Network")) · \(live.connection ?? String(localized: "Offline"))".uppercased())
             Text(verbatim: networkSpeed)
             Spacer(minLength: 8)
             Text(verbatim: batteryLabel)
             if let healthCapacity {
-                Text(verbatim: "\(healthCapacity)% HEALTH")
+                Text(verbatim: String(localized: "\(healthCapacity)% health").uppercased())
             }
         }
         .font(.system(size: 10.5, weight: .medium, design: .monospaced))
@@ -125,8 +125,9 @@ private struct StatusCombinedFooter: View {
     }
 
     private var batteryLabel: String {
-        guard let bat = live.metrics?.battery else { return "POWER · AC" }
+        guard let bat = live.metrics?.battery else { return String(localized: "Mains power").uppercased() }
         let cycles = live.details?.battery?.cycles
-        return cycles.map { "BATTERY \(bat.percent)% · \($0) CYC" } ?? "BATTERY \(bat.percent)%"
+        let charge = "\(String(localized: "Battery")) \(bat.percent)%"
+        return (cycles.map { "\(charge) · " + String(localized: "\($0) cycles") } ?? charge).uppercased()
     }
 }
