@@ -12,15 +12,23 @@ struct CleanView: View {
     @State private var filter = CleanFilter()
     @State private var focusedID: CleanItem.ID?
     @State private var previewed: URL?
-    @AppStorage("cleanSheetExpanded") private var isTableExpanded = true
+    /// The scope under the pointer, in the list or in the scene.
+    @State private var highlighted: CleanScope?
+    /// The scope just clicked in the scene, until the list has scrolled to it.
+    @State private var revealed: CleanScope?
+    /// The groups that are open. Those to review first start closed.
+    @State private var expanded = Set(CleanCategory.allCases.filter(\.isRebuildable))
+    /// The user chose to look at the list before the scan ended.
+    @State private var isPeeking = false
+    @AppStorage("cleanSheetExpanded") private var isTableExpanded = false
     @FocusState private var isListFocused: Bool
 
     var body: some View {
-        let sheetMode: CottonSheetMode = (model.hasResults && isTableExpanded) ? .expandedTable : .split
+        let sheetMode: CottonSheetMode = (showsList && isTableExpanded) ? .expandedTable : .split
 
         SlidingCottonSheet(mode: sheetMode) {
             VStack(spacing: 0) {
-                if model.hasResults {
+                if showsList {
                     resultsStrip
                 } else if model.isScanning {
                     LedgerPageStrip(icon: .dustBall, title: String(localized: "Clean Up"), subtitle: subtitle)
@@ -31,49 +39,25 @@ struct CleanView: View {
 
                 notices
 
-                if model.isScanning && !model.hasResults {
-                    scanningState
-                } else if !model.hasResults {
-                    startBroadsheet
+                if model.isScanning && !showsList {
+                    scanningState.transition(.unfold)
+                } else if !showsList {
+                    startBroadsheet.transition(.unfold)
                 } else {
-                    resultsSummaryBand
-                    if hiddenCount > 0 {
-                        Text("\(hiddenCount) selected items are hidden by the search.")
-                            .font(.system(size: 11.5, design: .monospaced))
-                            .foregroundStyle(Surface.muted(scheme))
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, 24)
-                            .padding(.vertical, 8)
-                            .overlay(alignment: .bottom) {
-                                Rectangle().fill(Surface.edge(scheme)).frame(height: 1)
-                            }
-                    }
-                    list
-                    let moving = model.moving
-                    TrashBar(
-                        count: moving.count,
-                        size: moving.reduce(0) { $0 + $1.size },
-                        isWorking: model.isMoving || model.isScanning,
-                        question: hiddenCount == 0
-                            ? String(localized: "Move the selected items to the Trash?")
-                            : String(localized: "Move the selected items to the Trash, including \(hiddenCount) hidden by the search?"),
-                        warning: syncWarning(moving),
-                        freeSpace: model.freeSpace
-                    ) {
-                        await model.moveSelected(using: history)
-                    }
+                    resultsPage.transition(.unfold)
                 }
             }
         } wideStage: {
-            CottonKnollingStage(parcels: model.hasResults ? scenePiles : []) { id in
-                if model.hasResults && !model.isMoving {
-                    togglePile(id)
-                } else if !model.isScanning && !model.isMoving {
-                    model.scan()
-                }
-            }
+            CleanScene(model: model, filter: filter, highlighted: $highlighted, reveal: reveal)
         }
         .motion(Motion.settle, value: model.result == nil)
+        .motion(Motion.settle, value: showsList)
+        .onChange(of: model.isScanning) { if !model.isScanning { isPeeking = false } }
+        // The row or label under the pointer can go away without telling.
+        .onChange(of: showsList) { highlighted = nil }
+        .onChange(of: isTableExpanded) { highlighted = nil }
+        .onChange(of: filter.search) { highlighted = nil }
+        .onChange(of: model.isMoving) { highlighted = nil }
         .onAppear {
             model.checkMole()
             model.checkOpenApps()
@@ -90,6 +74,11 @@ struct CleanView: View {
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didLaunchApplicationNotification)) { _ in model.checkOpenApps() }
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didTerminateApplicationNotification)) { _ in model.checkOpenApps() }
         .refreshCommand(model.hasScanned ? String(localized: "Scan Again") : String(localized: "Scan Mac"), isEnabled: !model.isScanning && !model.isMoving, run: model.scan)
+    }
+
+    /// A scan of the whole Mac tells its story on the start page. The list opens when it ends, or on request.
+    private var showsList: Bool {
+        model.hasResults && (!model.isScanning || isPeeking || !model.progress.isFullScan)
     }
 
     @ViewBuilder private var notices: some View {
@@ -189,31 +178,7 @@ struct CleanView: View {
             .padding(.vertical, 12)
             .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1).padding(.horizontal, 28) }
 
-            scopeRow(
-                title: String(localized: "System & App Caches"),
-                description: String(localized: "Browser, Xcode and app caches that rebuild safely on next launch."),
-                tag: String(localized: "Rebuilt automatically")
-            )
-            scopeRow(
-                title: String(localized: "Build & Dev Folders"),
-                description: String(localized: "DerivedData, SwiftPM caches and stale project build artifacts."),
-                tag: String(localized: "Rebuilt automatically")
-            )
-            scopeRow(
-                title: String(localized: "Removed App Leftovers"),
-                description: String(localized: "Support folders and preferences left behind by deleted apps."),
-                tag: String(localized: "Review first")
-            )
-            scopeRow(
-                title: String(localized: "Duplicates & Large Files"),
-                description: String(localized: "Exact copies, and big files you have not opened in 3 months."),
-                tag: String(localized: "Review first")
-            )
-            scopeRow(
-                title: String(localized: "Installers & Old Sessions"),
-                description: String(localized: "Old disk images, package installers and aged AI coding sessions."),
-                tag: String(localized: "Review first")
-            )
+            ForEach(CleanScope.allCases) { scopeRow($0) }
 
             Text("System files and open apps are protected by default.")
                 .font(.system(size: 11, design: .monospaced))
@@ -223,30 +188,85 @@ struct CleanView: View {
         }
     }
 
-    private func scopeRow(title: String, description: String, tag: String) -> some View {
+    private func scopeRow(_ scope: CleanScope) -> some View {
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
-        let rule = Surface.hairline(scheme)
+        let isHighlighted = highlighted == scope
+        // While it scans, the rows it has not reached stay quiet.
+        let isQuiet = model.isScanning && model.progress.currentScope != scope && !model.progress.isDone(with: scope)
+            && model.items(in: scope).isEmpty
 
         return VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline) {
-                Text(title)
+                Text(scope.title)
                     .font(.system(size: 13.5, weight: .bold))
                     .foregroundStyle(ink)
                 Spacer(minLength: 8)
-                Text(tag.uppercased())
-                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                    .tracking(0.5)
-                    .foregroundStyle(muted)
+                if model.isScanning {
+                    scopeStatus(scope)
+                } else {
+                    Text(scope.tag.uppercased())
+                        .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                        .tracking(0.5)
+                        .foregroundStyle(muted)
+                }
             }
-            Text(description)
+            Text(scope.note)
                 .font(.system(size: 12))
                 .foregroundStyle(muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .opacity(isQuiet ? 0.6 : 1)
         .padding(.horizontal, 28)
         .padding(.vertical, 13)
-        .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1).padding(.horizontal, 28) }
+        .background(isHighlighted ? Surface.tintWash(.brand, scheme) : .clear)
+        .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.horizontal, 28) }
+        .contentShape(.rect)
+        .onHover { hover(scope, $0) }
+        .motion(Motion.press, value: isHighlighted)
+        .motion(Motion.settle, value: isQuiet)
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private func scopeStatus(_ scope: CleanScope) -> some View {
+        let size = model.items(in: scope).reduce(0) { $0 + $1.size }
+        let isCovered = model.progress.covers(scope)
+        let isDone = isCovered && model.progress.isDone(with: scope)
+        HStack(spacing: 5) {
+            if size > 0 {
+                Text(bytes(size))
+                    .font(.system(size: 12.5, weight: .bold, design: .monospaced))
+                    .monospacedDigit()
+                    .foregroundStyle(Surface.ink(scheme))
+            } else {
+                Text(!isCovered ? "Skipped" : isDone ? "Nothing found" : model.progress.currentScope == scope ? "Looking…" : "Waiting")
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundStyle(Surface.muted(scheme))
+            }
+            Image(systemName: "checkmark")
+                .font(.system(size: 10, weight: .bold))
+                .foregroundStyle(Surface.ok(scheme))
+                .opacity(isDone ? 1 : 0)
+                .accessibilityLabel(Text("Done"))
+                .accessibilityHidden(!isDone)
+        }
+        // One word replaces another in the same place, so a fade would show both.
+        .transaction { $0.animation = nil }
+    }
+
+    /// Opens the groups of `scope` and closes the others, so they are all that the list shows. With many rows
+    /// above them, a scroll alone can end in the wrong place. False when they were not all open before.
+    private func reveal(_ scope: CleanScope) -> Bool {
+        let shown = scope.categories.filter { !filter.apply(to: model.items[$0] ?? []).isEmpty }
+        let wasOpen = filter.isSearching || expanded.isSuperset(of: shown)
+        withMotion(Motion.settle) { expanded = Set(shown) }
+        revealed = scope
+        return wasOpen
+    }
+
+    /// Lights the object that stands for `scope` in the scene.
+    private func hover(_ scope: CleanScope, _ isInside: Bool) {
+        if isInside { highlighted = scope } else if highlighted == scope { highlighted = nil }
     }
 
     // MARK: - Scanning State
@@ -273,6 +293,11 @@ struct CleanView: View {
                         Button("Stop", action: model.stop)
                             .ledgerButton()
                             .keyboardShortcut(.cancelAction)
+                        if model.hasResults {
+                            Button("Show Results So Far") { isPeeking = true }
+                                .ledgerGhostButton(compact: true)
+                                .transition(.opacity)
+                        }
                     }
                     Text("Scanning only looks. Nothing moves to the Trash until you choose it.")
                         .font(.system(size: 12))
@@ -282,7 +307,7 @@ struct CleanView: View {
                 .padding(.horizontal, 28)
                 .padding(.vertical, 26)
 
-                scanScopeList.opacity(0.6)
+                scanScopeList
             }
         }
     }
@@ -317,6 +342,37 @@ struct CleanView: View {
         }
         .overlay(alignment: .bottom) {
             Rectangle().fill(Surface.hairline(scheme)).frame(height: 1)
+        }
+    }
+
+    private var resultsPage: some View {
+        VStack(spacing: 0) {
+            resultsSummaryBand
+            if hiddenCount > 0 {
+                Text("\(hiddenCount) selected items are hidden by the search.")
+                    .font(.system(size: 11.5, design: .monospaced))
+                    .foregroundStyle(Surface.muted(scheme))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 8)
+                    .overlay(alignment: .bottom) {
+                        Rectangle().fill(Surface.edge(scheme)).frame(height: 1)
+                    }
+            }
+            list
+            let moving = model.moving
+            TrashBar(
+                count: moving.count,
+                size: moving.reduce(0) { $0 + $1.size },
+                isWorking: model.isMoving || model.isScanning,
+                question: hiddenCount == 0
+                    ? String(localized: "Move the selected items to the Trash?")
+                    : String(localized: "Move the selected items to the Trash, including \(hiddenCount) hidden by the search?"),
+                warning: syncWarning(moving),
+                freeSpace: model.freeSpace
+            ) {
+                await model.moveSelected(using: history)
+            }
         }
     }
 
@@ -373,65 +429,66 @@ struct CleanView: View {
         .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1) }
     }
 
-    private var scenePiles: [SceneItem] {
-        let groups = piles
-        let largest = max(groups.map(\.size).max() ?? 1, 1)
-        return groups.map { group in
-            SceneItem(
-                id: group.id,
-                title: group.title,
-                detail: bytes(group.size),
-                weight: Double(group.size) / Double(largest),
-                selected: group.state == .all ? 1 : group.state == .some ? 0.5 : 0
-            )
-        }
-    }
-
     private var list: some View {
         let managed = model.managed.filter(filter.matches)
-        return List(selection: $focusedID) {
-            ForEach(CleanCategory.allCases) { category in
-                let items = filter.apply(to: model.items[category] ?? [])
-                let isAgeShown = category == .aiSession && model.hasScanned && !filter.isSearching
-                if !items.isEmpty || isAgeShown {
-                    CleanSection(
-                        category: category,
-                        items: items,
-                        selection: $model.selection,
-                        focusedID: focusedID,
-                        isSearching: filter.isSearching,
-                        openApps: model.openApps,
-                        quit: { app in Task { await model.quit(app) } },
-                        protect: model.protect,
-                        preview: { previewed = $0 }
-                    ) {
-                        if isAgeShown {
-                            SessionAgeMenu(days: model.sessionDays, change: model.listSessions).disabled(model.isScanning || model.isMoving)
+        return ScrollViewReader { proxy in
+            List(selection: $focusedID) {
+                ForEach(CleanScope.allCases.flatMap(\.categories)) { category in
+                    let items = filter.apply(to: model.items[category] ?? [])
+                    let isAgeShown = category == .aiSession && model.hasScanned && !filter.isSearching
+                    if !items.isEmpty || isAgeShown {
+                        CleanSection(
+                            category: category,
+                            items: items,
+                            selection: $model.selection,
+                            focusedID: focusedID,
+                            isHighlighted: highlighted == CleanScope(category),
+                            isExpanded: $expanded[contains: category],
+                            hover: { hover(CleanScope(category), $0) },
+                            isSearching: filter.isSearching,
+                            openApps: model.openApps,
+                            quit: { app in Task { await model.quit(app) } },
+                            protect: model.protect,
+                            preview: { previewed = $0 }
+                        ) {
+                            if isAgeShown {
+                                SessionAgeMenu(days: model.sessionDays, change: model.listSessions).disabled(model.isScanning || model.isMoving)
+                            }
                         }
                     }
                 }
+                if !managed.isEmpty { ManagedSection(items: managed, isSearching: filter.isSearching) }
             }
-            if !managed.isEmpty { ManagedSection(items: managed, isSearching: filter.isSearching) }
-        }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
-        .overlay {
-            if filter.isSearching, managed.isEmpty, !model.items.values.joined().contains(where: filter.matches) {
-                ContentUnavailableView.search(text: filter.search)
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .overlay {
+                if filter.isSearching, managed.isEmpty, !model.items.values.joined().contains(where: filter.matches) {
+                    ContentUnavailableView.search(text: filter.search)
+                }
+            }
+            .motion(Motion.settle, value: model.items.values.reduce(0) { $0 + $1.count })
+            .focused($isListFocused)
+            .background {
+                Button("All Shown", action: selectShown).keyboardShortcut("a").disabled(!isListFocused)
+                    .opacity(0).accessibilityHidden(true)
+            }
+            .onKeyPress(.space) {
+                guard let url = model.items.values.joined().first(where: { $0.id == focusedID })?.previewURL else { return .ignored }
+                previewed = previewed == nil ? url : nil
+                return .handled
+            }
+            .quickLookPreview($previewed)
+            .onChange(of: revealed) {
+                guard let scope = revealed else { return }
+                revealed = nil
+                guard let first = scope.categories.first(where: { !filter.apply(to: model.items[$0] ?? []).isEmpty }) else { return }
+                // Once the other groups have closed, the rows are where the list thinks they are.
+                Task {
+                    try? await Task.sleep(for: .milliseconds(Motion.reducesMotion ? 50 : 450))
+                    withMotion(Motion.settle) { proxy.scrollTo(first, anchor: .top) }
+                }
             }
         }
-        .motion(Motion.settle, value: model.items.values.reduce(0) { $0 + $1.count })
-        .focused($isListFocused)
-        .background {
-            Button("All Shown", action: selectShown).keyboardShortcut("a").disabled(!isListFocused)
-                .opacity(0).accessibilityHidden(true)
-        }
-        .onKeyPress(.space) {
-            guard let url = model.items.values.joined().first(where: { $0.id == focusedID })?.previewURL else { return .ignored }
-            previewed = previewed == nil ? url : nil
-            return .handled
-        }
-        .quickLookPreview($previewed)
     }
 
     private var startVerse: String {
@@ -457,26 +514,8 @@ struct CleanView: View {
         .help("Recommended selects only caches that apps and tools create again")
     }
 
-    private var piles: [GroupChips.Group] {
-        CleanCategory.allCases.compactMap { category in
-            let shown = filter.apply(to: model.items[category] ?? [])
-            guard !shown.isEmpty else { return nil }
-            return GroupChips.Group(
-                id: "\(category)",
-                title: category.title,
-                size: shown.reduce(0) { $0 + $1.size },
-                state: GroupSelection(of: selectable(in: category), in: model.selection)
-            )
-        }
-    }
-
     private func selectable(in category: CleanCategory) -> [CleanItem.ID] {
         filter.apply(to: model.items[category] ?? []).filter { model.openApps.owner(of: $0) == nil }.map(\.id)
-    }
-
-    private func togglePile(_ id: GroupChips.Group.ID) {
-        guard let category = CleanCategory.allCases.first(where: { "\($0)" == id }) else { return }
-        model.selection = GroupSelection.toggling(selectable(in: category), in: model.selection)
     }
 
     private func selectShown() { model.select(CleanCategory.allCases, matching: filter) }

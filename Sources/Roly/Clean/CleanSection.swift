@@ -8,6 +8,10 @@ struct CleanSection<Accessory: View>: View {
     @Binding var selection: Set<CleanItem.ID>
     /// The row the keyboard is on. Not the same as a ticked one.
     let focusedID: CleanItem.ID?
+    /// The object that stands for this group is under the pointer in the scene.
+    let isHighlighted: Bool
+    @Binding var isExpanded: Bool
+    let hover: (Bool) -> Void
     /// A search opens every group that has a match.
     let isSearching: Bool
     let openApps: OpenApps
@@ -15,13 +19,15 @@ struct CleanSection<Accessory: View>: View {
     let protect: (CleanItem) -> Void
     let preview: (URL) -> Void
     @ViewBuilder let accessory: Accessory
-    @State private var isExpanded: Bool
 
     init(
         category: CleanCategory,
         items: [CleanItem],
         selection: Binding<Set<CleanItem.ID>>,
         focusedID: CleanItem.ID?,
+        isHighlighted: Bool,
+        isExpanded: Binding<Bool>,
+        hover: @escaping (Bool) -> Void,
         isSearching: Bool,
         openApps: OpenApps,
         quit: @escaping (OpenApp) -> Void,
@@ -33,13 +39,15 @@ struct CleanSection<Accessory: View>: View {
         self.items = items
         self._selection = selection
         self.focusedID = focusedID
+        self.isHighlighted = isHighlighted
+        self._isExpanded = isExpanded
+        self.hover = hover
         self.isSearching = isSearching
         self.openApps = openApps
         self.quit = quit
         self.protect = protect
         self.preview = preview
         self.accessory = accessory()
-        self._isExpanded = State(initialValue: category.isRebuildable)
     }
 
     @ViewBuilder var body: some View {
@@ -65,6 +73,9 @@ struct CleanSection<Accessory: View>: View {
                        symbol: category.isRebuildable ? "checkmark.shield" : "eye")
             accessory
         }
+        .onHover(perform: hover)
+        .selectionWash(isHighlighted)
+        .id(category)
         if isOpen {
             ForEach(items) { item in
                 CleanRow(item: item, isSelected: $selection[contains: item.id], owner: openApps.owner(of: item), quit: quit,

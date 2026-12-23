@@ -90,6 +90,9 @@ struct SlidingCottonSheet<SheetContent: View, WideStage: View>: View {
                     }
                     .environment(\.cottonReservedLeftWidth, leftW)
                     .frame(width: W, height: H)
+                    // VoiceOver reads the page before the scene beside it.
+                    .accessibilityElement(children: .contain)
+                    .accessibilitySortPriority(-1)
                 }
 
                 sheetContent

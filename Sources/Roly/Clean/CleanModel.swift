@@ -39,6 +39,13 @@ final class CleanModel {
     /// With sessions turned off the results stay, since the menu to turn them on is there.
     var hasResults: Bool { !items.isEmpty || !managed.isEmpty || (hasScanned && sessionDays == nil) }
 
+    func items(in scope: CleanScope) -> [CleanItem] { scope.categories.flatMap { items[$0] ?? [] } }
+
+    /// What a click on the whole scope selects: nothing hidden by a search, and nothing an open app uses.
+    func selectable(in scope: CleanScope, matching filter: CleanFilter) -> [CleanItem.ID] {
+        items(in: scope).filter { filter.matches($0) && openApps.owner(of: $0) == nil }.map(\.id)
+    }
+
     static let hasScannedOnceKey = "cleanHasScannedOnce"
     static let lastFoundBytesKey = "cleanLastFoundBytes"
 
@@ -53,6 +60,8 @@ final class CleanModel {
         warnings = []
         result = nil
         skipped = nil
+        // Otherwise the page shows the last scan as done until the new one has started.
+        progress = .scan(withMole: !isMoleMissing, withSessions: sessionDays != nil)
         isScanning = true
         isStopped = false
         checkMole()

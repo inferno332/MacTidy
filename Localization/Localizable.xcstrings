@@ -2110,6 +2110,16 @@
         }
       }
     },
+    "Caches": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bộ nhớ đệm"
+          }
+        }
+      }
+    },
     "Caches, build folders, installer files, data from removed apps and old AI sessions. Scanning only looks. Nothing moves to the Trash until you select it.": {
       "localizations": {
         "vi": {
@@ -3146,6 +3156,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chi tiết"
+          }
+        }
+      }
+    },
+    "Dev folders": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thư mục build"
           }
         }
       }
@@ -4511,6 +4531,16 @@
         }
       }
     },
+    "Installers & AI": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bộ cài & AI"
+          }
+        }
+      }
+    },
     "Installers & Old Sessions": {
       "localizations": {
         "vi": {
@@ -4851,6 +4881,16 @@
         }
       }
     },
+    "Leftovers": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dữ liệu thừa"
+          }
+        }
+      }
+    },
     "Let the screen turn off": {
       "localizations": {
         "vi": {
@@ -5027,6 +5067,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đang tìm dữ liệu liên quan…"
+          }
+        }
+      }
+    },
+    "Looking…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang tìm…"
           }
         }
       }
@@ -6339,6 +6389,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mở App Store"
+          }
+        }
+      }
+    },
+    "Open History": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở Lịch sử"
           }
         }
       }
@@ -8228,6 +8288,16 @@
         }
       }
     },
+    "Show Results So Far": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem kết quả hiện có"
+          }
+        }
+      }
+    },
     "Show Roly in Finder": {
       "localizations": {
         "vi": {
@@ -8394,6 +8464,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bỏ qua phiên bản %@"
+          }
+        }
+      }
+    },
+    "Skipped": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bỏ qua"
           }
         }
       }
@@ -10554,6 +10634,16 @@
         }
       }
     },
+    "found so far": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "đã tìm thấy"
+          }
+        }
+      }
+    },
     "full in %@": {
       "localizations": {
         "vi": {
@@ -10784,6 +10874,16 @@
         }
       }
     },
+    "moved to the Trash": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "đã vào Thùng rác"
+          }
+        }
+      }
+    },
     "named after the app's identifier": {
       "localizations": {
         "vi": {
@@ -10820,6 +10920,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "dọn được ngay, và %@ cần xem lại trước"
+          }
+        }
+      }
+    },
+    "selected": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "đã chọn"
           }
         }
       }

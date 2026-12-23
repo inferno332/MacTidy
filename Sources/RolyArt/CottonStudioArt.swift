@@ -9,6 +9,9 @@ public enum CottonPlate: String, CaseIterable, Sendable {
     case overview
     case cenote
     case knolling
+    /// `knolling` with the parcel open and empty, and open and filled. Everything else lines up with it.
+    case knollingOpen = "knolling-open"
+    case knollingFull = "knolling-full"
     case system
     case history
     case margin
@@ -19,7 +22,7 @@ public enum CottonPlate: String, CaseIterable, Sendable {
         switch self {
         case .overview: 0.54
         case .cenote: 0.20
-        case .knolling: 0.18
+        case .knolling, .knollingOpen, .knollingFull: 0.18
         case .system: 0.54
         case .history: 0.52
         case .margin: 0.46
@@ -27,12 +30,15 @@ public enum CottonPlate: String, CaseIterable, Sendable {
         }
     }
 
+    /// A scene in the middle of the paper, with paper all around it.
+    var isIsland: Bool { [.cenote, .knolling, .knollingOpen, .knollingFull].contains(self) }
+
     /// Fraction from the plate's left edge where the visible tear / masking tape begins.
     public var tearStartFraction: CGFloat {
         switch self {
         case .overview: 0.61
         case .cenote: 0.26
-        case .knolling: 0.22
+        case .knolling, .knollingOpen, .knollingFull: 0.22
         case .system: 0.60
         case .history: 0.58
         case .margin: 0.56
@@ -183,7 +189,7 @@ public struct CottonSeamlessBackdrop: View {
             return CGRect(origin: .zero, size: size)
         }
         let imgAspect = CGFloat(cg.width) / max(1, CGFloat(cg.height))
-        let isIsland = (plate == .knolling || plate == .cenote)
+        let isIsland = plate.isIsland
         let isAlcove = (plate == .overview || plate == .system || plate == .history)
 
         // 1. Floating island sculptures (Cenote, Knolling):
@@ -300,7 +306,7 @@ public struct CottonSeamlessBackdrop: View {
                     let feather = min(26, min(drawW, drawH) * 0.05)
                     // The paper under the cut-out scenes is lit darker than the sheet. A longer fade, still
                     // inside their empty margin, keeps the plate from showing as a box.
-                    let edgeFeather = plate == .cenote || plate == .knolling ? drawH * 0.1 : feather
+                    let edgeFeather = plate.isIsland ? drawH * 0.1 : feather
                     layer.blendMode = .destinationOut
                     if artMinX > 0 {
                         let leftFade = CGRect(x: artMinX - 1, y: drawY - 1, width: feather, height: drawH + 2)
