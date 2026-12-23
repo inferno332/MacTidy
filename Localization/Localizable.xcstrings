@@ -10204,6 +10204,26 @@
         }
       }
     },
+    "Uses the most CPU. Show it in the list.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dùng nhiều CPU nhất. Bấm để xem trong danh sách."
+          }
+        }
+      }
+    },
+    "Uses the most memory. Show it in the list.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dùng nhiều bộ nhớ nhất. Bấm để xem trong danh sách."
+          }
+        }
+      }
+    },
     "VPN": {
       "localizations": {
         "vi": {
