@@ -116,7 +116,7 @@ struct UpkeepSection: View {
         let ok = Surface.ok(scheme)
         let badgeShape = RoundedRectangle(cornerRadius: Radius.badge, style: .continuous)
         return Text(text.uppercased())
-            .font(.system(size: 9.5, weight: .heavy, design: .monospaced))
+            .font(.system(size: 10, weight: .heavy, design: .monospaced))
             .tracking(0.5)
             .foregroundStyle(ok)
             .padding(.horizontal, 6.5)

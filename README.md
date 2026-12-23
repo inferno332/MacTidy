@@ -97,7 +97,7 @@
   </tr>
 </table>
 
-Roly never deletes anything permanently. Files go to the Trash only after you preview, select and confirm them, and the History page can put them back. The window sits on one continuous 300gsm cold-press cotton sheet (or matte charcoal rag in Dark Mode) with hand-painted gouache studio stages that react to live data, while dense lists and tables open to a wide 77–80% workspace with Roly peeking from a slim torn-paper margin and a one-click `Show Scene` toggle.
+Roly never deletes anything permanently. Files go to the Trash only after you preview, select and confirm them, and the History page can put them back. The window sits on one continuous 300gsm cold-press cotton sheet (or matte charcoal rag in Dark Mode) with hand-painted gouache studio stages that react to live data, while dense lists and tables open to a wide 77–80% workspace with Roly peeking from a slim torn-paper margin and a one-click `Show Scene` toggle. `View > Hide Artwork` leaves the whole window to the content.
 
 ## Contents
 
@@ -117,7 +117,7 @@ Roly never deletes anything permanently. Files go to the Trash only after you pr
 | Page | What it does |
 | --- | --- |
 | Overview | Shows what needs attention alongside a 5-metric live strip (CPU, GPU, memory, disk, fan), forgotten background helper detection, the heaviest apps, and live network and battery readings beside Roly's desk lamp stage. Includes a companion menu bar panel with a 3-ply torn corner peel, quick controls, and an optional alert when the disk is almost full. |
-| Clean Up | Finds caches, logs, build folders, installers, duplicate files, large files you have not used in a long time, data left by removed apps, and old Claude Code, Codex and Cursor sessions. You can search, sort and preview before selecting, toggle parcel tags on Roly's cutting mat, and keep an always-skip list. |
+| Clean Up | Finds caches, logs, build folders, installers, duplicate files, large files you have not used in a long time, data left by removed apps, and old Claude Code, Codex and Cursor sessions. Nothing is selected for you, and the total keeps what is safe to clean apart from what needs a look first. You can search, sort, list every file in a row and preview before selecting, toggle parcel tags on Roly's cutting mat, and keep an always-skip list. |
 | Uninstall Apps (`Apps`) | Removes one or more apps with their data, or only the data. Shows quick picks for apps unused in 6+ months, expands to a wide file-path checklist when inspecting leftovers, skips running apps, finds apps outside Applications folders, and lists Homebrew command line tools with the command that removes them. |
 | Updates (`Apps`) | Grouped inside the `Apps` tab (`⌘4`). Covers Homebrew (one at a time or all), the App Store and apps that use Sparkle. You can skip updates and read release notes when the source has a release page. |
 | Disk Usage | 6-tone mineral treemap with percentage shares and animated subfolder depth transitions, list view, Quick Look with the space bar, and large files grouped by kind and last use. Swipe with two fingers to go back and forward. |

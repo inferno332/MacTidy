@@ -6,6 +6,7 @@ import RolyCore
 struct LeftoversView: View {
     @Bindable var model: AppsModel
     @AppStorage("appsSheetExpanded") private var isTableExpanded = true
+    @AppStorage(Artwork.hiddenKey) private var hidesArtwork = false
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -22,7 +23,7 @@ struct LeftoversView: View {
 
         return GeometryReader { geo in
             let W = max(1, geo.size.width)
-            let showsSideStage = isTableExpanded ? W >= 760 : W >= 680
+            let showsSideStage = !hidesArtwork && (isTableExpanded ? W >= 760 : W >= 680)
             let artW: CGFloat = isTableExpanded
                 ? min(260, max(200, floor(W * 0.24)))
                 : min(440, max(300, floor(W * 0.44)))
@@ -209,7 +210,7 @@ struct LeftoversView: View {
 
         return GeometryReader { geo in
             let W = max(1, geo.size.width)
-            let sideBySide = W >= 680
+            let sideBySide = !hidesArtwork && W >= 680
             let artW = min(460, max(300, floor(W * 0.45)))
             let leftW = W - artW
 
@@ -225,6 +226,8 @@ struct LeftoversView: View {
                         .frame(width: leftW, height: geo.size.height)
                         .clipped()
                 }
+            } else if hidesArtwork {
+                emptyChecklistColumn(ink: ink, muted: muted, rule: rule, unused: unused, topBytes: topBytes)
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
@@ -254,7 +257,9 @@ struct LeftoversView: View {
                     .font(.system(size: 26, weight: .heavy))
                     .tracking(-0.7)
                     .foregroundStyle(ink)
-                Text("Pick an app on the left, a suggestion below, or click a parcel to inspect its data. Hold ⌘ to select several.")
+                Text(hidesArtwork
+                     ? "Pick an app on the left or a suggestion below. Hold ⌘ to select several."
+                     : "Pick an app on the left, a suggestion below, or click a parcel to inspect its data. Hold ⌘ to select several.")
                     .font(.system(size: 12.5))
                     .foregroundStyle(muted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -359,7 +364,7 @@ private struct QuickPickAppRow: View {
                                 .frame(width: 6, height: 6)
                         } else if isUnused {
                             Image(systemName: "clock.badge.exclamationmark")
-                                .font(.system(size: 9.5, weight: .semibold))
+                                .font(.system(size: 10, weight: .semibold))
                                 .foregroundStyle(Surface.warn(scheme))
                         }
                         Text(subtitle)
@@ -376,7 +381,7 @@ private struct QuickPickAppRow: View {
                     .foregroundStyle(ink)
 
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 9.5, weight: .bold))
+                    .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(isHovered ? ink : muted.opacity(0.65))
             }
             .padding(.horizontal, 24)

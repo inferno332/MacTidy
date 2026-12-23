@@ -10,6 +10,7 @@ struct AppCommands: Commands {
     @FocusedValue(\.refresh) private var refresh
     @FocusedValue(\.trash) private var trash
     @FocusedValue(\.toggleScene) private var toggleScene
+    @AppStorage(Artwork.hiddenKey) private var hidesArtwork = false
 
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {
@@ -35,6 +36,7 @@ struct AppCommands: Commands {
             Button(toggleScene?.title ?? String(localized: "Show Studio Scene")) { toggleScene?.run() }
                 .keyboardShortcut("\\")
                 .disabled(toggleScene?.isEnabled != true)
+            Toggle("Hide Artwork", isOn: $hidesArtwork).keyboardShortcut("\\", modifiers: [.command, .shift])
             Divider()
         }
         CommandMenu("Actions") {

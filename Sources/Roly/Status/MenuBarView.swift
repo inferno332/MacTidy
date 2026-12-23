@@ -36,7 +36,7 @@ struct MenuBarView: View {
                             .foregroundStyle(ink)
                         let stampShape = RoundedRectangle(cornerRadius: Radius.badge, style: .continuous)
                         Text(isAlert ? "CHECK" : "HEALTHY")
-                            .font(.system(size: 9, weight: .heavy, design: .monospaced))
+                            .font(.system(size: 10, weight: .heavy, design: .monospaced))
                             .tracking(0.4)
                             .foregroundStyle(isAlert ? warnFg : ok)
                             .padding(.horizontal, 5.5)

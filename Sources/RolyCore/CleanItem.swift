@@ -84,6 +84,10 @@ public struct CleanItem: Identifiable, Equatable, Sendable {
 }
 
 extension [CleanItem] {
+    public var totalSize: Int64 { reduce(0) { $0 + $1.size } }
+    /// Only what apps and tools make again. The rest needs a look first.
+    public var rebuildableSize: Int64 { filter(\.category.isRebuildable).totalSize }
+
     /// Leaves out files that move anyway, because a folder around them is in the
     /// list too. Each path stays once.
     public var withoutNested: [CleanItem] {

@@ -23,9 +23,7 @@ struct CleanView: View {
                 if model.hasResults {
                     resultsStrip
                 } else if model.isScanning {
-                    LedgerPageStrip(icon: .dustBall, title: String(localized: "Clean Up"), subtitle: subtitle) {
-                        Button("Stop", action: model.cancel).ledgerButton()
-                    }
+                    LedgerPageStrip(icon: .dustBall, title: String(localized: "Clean Up"), subtitle: subtitle)
                     .overlay(alignment: .bottom) {
                         Rectangle().fill(Surface.hairline(scheme)).frame(height: 1)
                     }
@@ -81,7 +79,7 @@ struct CleanView: View {
             model.checkOpenApps()
             model.checkFreeSpace()
             if UserDefaults.standard.bool(forKey: CleanModel.hasScannedOnceKey),
-               !model.hasScanned, !model.isScanning, model.result == nil {
+               !model.hasScanned, !model.isScanning, !model.isStopped, model.result == nil {
                 model.scan()
             }
         }
@@ -178,7 +176,7 @@ struct CleanView: View {
 
         return VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("SCAN SCOPE · 4 CATEGORIES")
+                Text("SCAN SCOPE")
                     .font(.system(size: 10.5, weight: .bold, design: .monospaced))
                     .tracking(0.8)
                     .foregroundStyle(ink)
@@ -207,6 +205,11 @@ struct CleanView: View {
                 tag: String(localized: "Review first")
             )
             scopeRow(
+                title: String(localized: "Duplicates & Large Files"),
+                description: String(localized: "Exact copies, and big files you have not opened in 3 months."),
+                tag: String(localized: "Review first")
+            )
+            scopeRow(
                 title: String(localized: "Installers & Old Sessions"),
                 description: String(localized: "Old disk images, package installers and aged AI coding sessions."),
                 tag: String(localized: "Review first")
@@ -232,7 +235,7 @@ struct CleanView: View {
                     .foregroundStyle(ink)
                 Spacer(minLength: 8)
                 Text(tag.uppercased())
-                    .font(.system(size: 9.5, weight: .semibold, design: .monospaced))
+                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
                     .tracking(0.5)
                     .foregroundStyle(muted)
             }
@@ -267,7 +270,7 @@ struct CleanView: View {
                     HStack(spacing: 12) {
                         ScanProgressBar(progress: model.progress)
                             .frame(maxWidth: 260)
-                        Button("Stop", action: model.cancel)
+                        Button("Stop", action: model.stop)
                             .ledgerButton()
                             .keyboardShortcut(.cancelAction)
                     }
@@ -324,19 +327,30 @@ struct CleanView: View {
         return HStack(alignment: .center, spacing: 14) {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(bytes(model.totalSize))
-                        .figure(bytes(model.totalSize), size: .system(size: 24, weight: .heavy))
+                    let safe = model.safeSize, rest = model.totalSize - safe
+                    let shown = bytes(safe > 0 ? safe : rest)
+                    Text(shown)
+                        .figure(shown, size: .system(size: 24, weight: .heavy))
                         .foregroundStyle(ink)
-                    Text("can be cleaned up. Pick whole groups here, or single items below.")
-                        .font(.system(size: 12))
-                        .foregroundStyle(muted)
-                        .lineLimit(1)
+                    Group {
+                        if safe > 0, rest > 0 {
+                            Text("safe to clean, and \(bytes(rest)) to review first")
+                        } else if safe > 0 {
+                            Text("safe to clean")
+                        } else {
+                            Text("to review first")
+                        }
+                    }
+                    .font(.system(size: 12))
+                    .foregroundStyle(muted)
+                    .lineLimit(1)
                 }
                 if model.isScanning {
                     HStack(spacing: 6) {
                         ScanProgressBar(progress: model.progress).frame(width: 140)
+                        // Before the text, whose width changes with every step.
+                        Button("Stop", action: model.stop).ledgerButton().keyboardShortcut(.cancelAction)
                         Text(model.progress.label).font(.system(size: 11.5)).foregroundStyle(muted).lineLimit(1)
-                        Button("Stop", action: model.cancel).ledgerButton()
                     }
                     .padding(.top, 3)
                 }
@@ -347,7 +361,7 @@ struct CleanView: View {
                     Button("Select Recommended") {
                         model.select(CleanCategory.allCases.filter(\.isRebuildable), matching: filter)
                     }
-                    .ledgerButton()
+                    .ledgerPrimaryButton(compact: true)
                     .disabled(model.isMoving)
                     .help("Recommended selects only caches that apps and tools create again")
                 }
@@ -483,6 +497,7 @@ struct CleanView: View {
 
     private var subtitle: String {
         if model.isScanning { return String(localized: "Scanning…") }
+        if model.isStopped { return String(localized: "Stopped, found \(bytes(model.totalSize))") }
         return model.hasScanned || !model.items.isEmpty ? String(localized: "Found \(bytes(model.totalSize))") : String(localized: "Not scanned yet")
     }
 }

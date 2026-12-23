@@ -65,6 +65,12 @@ struct OverviewHero: View {
                         .ledgerPrimaryButton()
                     Button("Find Clutter") { open(.clean) }
                         .ledgerButton(compact: false)
+                } else if hasIssue {
+                    // Nothing in Roly fixes this, so no button may look like the answer.
+                    Button("Find Clutter") { open(.clean) }
+                        .ledgerButton(compact: false)
+                    Button(Page.processes.title) { open(.processes) }
+                        .ledgerButton(compact: false)
                 } else {
                     Button(String(localized: "Find Clutter →")) { open(.clean) }
                         .ledgerPrimaryButton()
@@ -82,12 +88,12 @@ struct OverviewHero: View {
     }
 
     private func kicker(_ advice: [HealthAdvice]) -> String {
-        if live.metrics == nil { return "CHECKING · \(Self.chip.uppercased())" }
+        if live.metrics == nil { return "\(String(localized: "CHECKING")) · \(Self.chip.uppercased())" }
         let tag = switch strain(advice) {
-        case .memory: "MEMORY TIGHT"
-        case .heat: "THERMALS HIGH"
-        case .disk: "DISK FULL"
-        case .none: advice.isEmpty ? "ALL CLEAR" : "CHECK"
+        case .memory: String(localized: "MEMORY TIGHT")
+        case .heat: String(localized: "RUNNING HOT")
+        case .disk: String(localized: "DISK ALMOST FULL")
+        case .none: advice.isEmpty ? String(localized: "ALL CLEAR") : String(localized: "CHECK")
         }
         return "\(tag) · \(Self.chip.uppercased())"
     }
@@ -157,7 +163,7 @@ struct OverviewHero: View {
     }
 
     private func detail(_ advice: [HealthAdvice]) -> String {
-        if let first = advice.first { return first.title }
+        if let first = advice.first { return "\(first.title). \(first.message)" }
         if live.metrics == nil { return String(localized: "Reading storage, memory, heat and battery.") }
         return String(localized: "Storage, memory, heat and battery are all fine right now.")
     }

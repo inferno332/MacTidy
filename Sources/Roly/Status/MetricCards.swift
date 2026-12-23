@@ -101,7 +101,7 @@ struct MetricCards: View {
             HStack(spacing: 10) {
                 if let net {
                     HStack(spacing: 5) {
-                        Text(verbatim: (live.connection ?? "OFFLINE").uppercased())
+                        Text(verbatim: (live.connection ?? String(localized: "Offline")).uppercased())
                             .foregroundStyle(muted)
                         Text(verbatim: "↓ \(shortRate(net.bytesIn))")
                             .foregroundStyle(ink)
@@ -116,7 +116,7 @@ struct MetricCards: View {
                 if let bat {
                     HStack(spacing: 4) {
                         Image(systemName: bat.isCharging ? "bolt.fill" : "battery.75percent")
-                            .font(.system(size: 9.5, weight: .semibold))
+                            .font(.system(size: 10, weight: .semibold))
                         Text(verbatim: "\(bat.percent)%")
                     }
                     .foregroundStyle(isLowBattery ? warn : (bat.isCharging ? Surface.ok(scheme) : muted))

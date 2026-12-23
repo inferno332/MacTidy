@@ -298,6 +298,9 @@ public struct CottonSeamlessBackdrop: View {
                 context.drawLayer { layer in
                     layer.draw(resolvedArt, in: rect)
                     let feather = min(26, min(drawW, drawH) * 0.05)
+                    // The paper under the cut-out scenes is lit darker than the sheet. A longer fade, still
+                    // inside their empty margin, keeps the plate from showing as a box.
+                    let edgeFeather = plate == .cenote || plate == .knolling ? drawH * 0.1 : feather
                     layer.blendMode = .destinationOut
                     if artMinX > 0 {
                         let leftFade = CGRect(x: artMinX - 1, y: drawY - 1, width: feather, height: drawH + 2)
@@ -311,7 +314,7 @@ public struct CottonSeamlessBackdrop: View {
                         )
                     }
                     if drawY > 0 {
-                        let topFade = CGRect(x: artMinX - 1, y: drawY - 1, width: drawW + 2, height: feather)
+                        let topFade = CGRect(x: artMinX - 1, y: drawY - 1, width: drawW + 2, height: edgeFeather)
                         layer.fill(
                             Path(topFade),
                             with: .linearGradient(
@@ -322,7 +325,7 @@ public struct CottonSeamlessBackdrop: View {
                         )
                     }
                     if (drawY + drawH) < H {
-                        let botFade = CGRect(x: artMinX - 1, y: rect.maxY - feather + 1, width: drawW + 2, height: feather)
+                        let botFade = CGRect(x: artMinX - 1, y: rect.maxY - edgeFeather + 1, width: drawW + 2, height: edgeFeather)
                         layer.fill(
                             Path(botFade),
                             with: .linearGradient(

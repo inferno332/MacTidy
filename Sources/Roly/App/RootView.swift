@@ -40,7 +40,7 @@ struct RootView: View {
                 selection: $page,
                 lastAppsPage: lastAppsPage,
                 lastSystemPage: lastSystemPage,
-                cleanSize: clean.totalSize,
+                cleanSize: clean.safeSize,
                 updatesCount: updates.pendingCount,
                 newStartupCount: startup.newLabels.count,
                 isCleanBusy: clean.isScanning || clean.isMoving,
@@ -445,9 +445,9 @@ private struct LiveCornerStamp: View {
         }
         if let disk = live.metrics?.disk {
             let free = shortBytes(Double(disk.free))
-            parts.append("\(free.number) \(free.unit.uppercased()) FREE")
+            parts.append(String(localized: "\(free.number) \(free.unit) free").uppercased())
         }
-        return parts.isEmpty ? "LIVE" : parts.joined(separator: " · ")
+        return parts.isEmpty ? String(localized: "LIVE") : parts.joined(separator: " · ")
     }
 }
 
@@ -503,7 +503,7 @@ private struct FolderTab: View {
                         .frame(width: 11, height: 11)
                 } else if let badgeText {
                     let badge = Text(badgeText)
-                        .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                        .font(.system(size: 10, weight: .bold, design: .monospaced))
                         .foregroundStyle(badgeIsAlert ? warnFg : muted)
                         .lineLimit(1)
                         .padding(.horizontal, 4.5)

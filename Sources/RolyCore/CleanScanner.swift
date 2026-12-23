@@ -117,8 +117,17 @@ public struct CleanScanner: Sendable {
         return home + "/" + parts.prefix(depth).joined(separator: "/")
     }
 
-    private func title(_ location: String) -> String {
+    /// Folder names such as `install` or `_cacache` say nothing without the tool they belong to.
+    func title(_ location: String) -> String {
         let name = (location as NSString).lastPathComponent
+        let parts = location.hasPrefix(home + "/") ? location.dropFirst(home.count + 1).split(separator: "/") : []
+        if parts.count == 2, parts[0].hasPrefix("."), parts[0] != ".cache" {
+            let editors = [".vscode": "VS Code", ".vscode-insiders": "VS Code Insiders", ".cursor": "Cursor"]
+            if name == "extensions", let editor = editors[String(parts[0])] {
+                return String(localized: "Old extension versions of \(editor)")
+            }
+            return "\(parts[0].dropFirst()) · \(name)"
+        }
         return location.hasPrefix(home) ? name : String(localized: "System temporary files (\(name))")
     }
 

@@ -60,7 +60,7 @@ struct ToolsView: View {
                             network
                             local
                         }
-                        .frame(maxWidth: 880, alignment: .leading)
+                        .besideArtwork(maxWidth: 880)
                         .padding(.horizontal, 28)
                         .padding(.bottom, 24)
                     }
@@ -138,7 +138,7 @@ struct ToolsView: View {
             HStack(spacing: 24) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(String(localized: "Download").uppercased())
-                        .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                        .font(.system(size: 10, weight: .bold, design: .monospaced))
                         .tracking(0.6)
                         .foregroundStyle(muted)
                     Text(verbatim: net.map { "↓ \(shortRate($0.bytesIn))" } ?? "–")
@@ -148,7 +148,7 @@ struct ToolsView: View {
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(String(localized: "Upload").uppercased())
-                        .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                        .font(.system(size: 10, weight: .bold, design: .monospaced))
                         .tracking(0.6)
                         .foregroundStyle(muted)
                     Text(verbatim: net.map { "↑ \(shortRate($0.bytesOut))" } ?? "–")

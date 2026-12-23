@@ -22,7 +22,7 @@ public struct RemovalFailure: Equatable, Sendable, Identifiable {
             case .missing: .missing
             case .changed, .keptCopyChanged: .changed
             case .inUse: .inUse
-            case .ownedByTool, .invalid, .outsideAllowedArea, .protected, .excluded: .protected
+            case .ownedByTool, .insidePackage, .invalid, .outsideAllowedArea, .protected, .excluded: .protected
             }
         }
         return switch (error as? CocoaError)?.code {

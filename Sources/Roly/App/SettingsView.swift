@@ -25,6 +25,7 @@ struct SettingsView: View {
 private struct GeneralSettings: View {
     @AppStorage(MenuBarItem.shownKey) private var showMenuBar = true
     @AppStorage(WindowWatcher.hidesDockKey) private var hidesDock = false
+    @AppStorage(Artwork.hiddenKey) private var hidesArtwork = false
     @AppStorage(Temperature.fahrenheitKey) private var usesFahrenheit = false
     @AppStorage("sessionDays") private var sessionDays = 60
     @State private var login = SMAppService.mainApp.status
@@ -48,6 +49,11 @@ private struct GeneralSettings: View {
             }
             MenuBarSettings().disabled(!showMenuBar)
             UpdateSettings()
+            Section {
+                Toggle("Hide artwork", isOn: $hidesArtwork)
+            } footer: {
+                Text("Gives the whole window to lists and readings.")
+            }
             Section {
                 Picker("Temperature", selection: $usesFahrenheit) {
                     Text(verbatim: "°C").tag(false)

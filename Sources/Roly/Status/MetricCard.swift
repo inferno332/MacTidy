@@ -31,7 +31,7 @@ struct MetricCard: View {
                 Spacer(minLength: 4)
                 if isCritical {
                     Image(systemName: "exclamationmark.triangle.fill")
-                        .font(.system(size: 9.5))
+                        .font(.system(size: 10))
                         .foregroundStyle(warn)
                         .accessibilityLabel(isLowBad ? "Running low" : "Almost full")
                 }
