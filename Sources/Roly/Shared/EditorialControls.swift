@@ -516,7 +516,7 @@ struct LedgerCheckbox: View {
         let isFilled = state != .none
         let activeFill = pageTint
         let checkColor = scheme == .dark ? Surface.page(scheme) : Color(red: 0.98, green: 0.96, blue: 0.92)
-        let border = isFilled ? activeFill : Surface.strongEdge(scheme).opacity(isHovered && isEnabled ? 0.85 : 0.48)
+        let border = isFilled ? activeFill : ink.opacity(isHovered && isEnabled ? 0.55 : 0.34)
         let shape = RoundedRectangle(cornerRadius: Radius.badge, style: .continuous)
 
         Button {
