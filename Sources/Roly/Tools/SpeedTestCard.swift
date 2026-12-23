@@ -28,7 +28,7 @@ struct SpeedTestCard: View {
 
     private func result(_ record: SpeedRecord) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 24) {
+            FlowLayout(spacing: 20) {
                 figure(String(localized: "Download"), megabits(record.result.download), "Mbps")
                 figure(String(localized: "Upload"), megabits(record.result.upload), "Mbps")
                 if let latency = record.result.latency { figure(String(localized: "Latency"), Int(latency).formatted(), "ms") }

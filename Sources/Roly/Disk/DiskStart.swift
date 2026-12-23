@@ -98,6 +98,7 @@ struct DiskStart: View {
                     }
                     .padding(.bottom, 24)
                 }
+                .frame(maxWidth: 920, alignment: .leading)
             }
         } wideStage: {
             CottonCenoteStage(

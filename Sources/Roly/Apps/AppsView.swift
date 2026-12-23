@@ -56,7 +56,7 @@ struct AppsView: View {
                         }
                     }
                 }
-                .frame(minWidth: 320, idealWidth: 356, maxWidth: 440)
+                .frame(minWidth: 260, idealWidth: 310, maxWidth: 440)
                 // An overlay has no size of its own, so a new selection cannot move the divider.
                 Color.clear
                     .frame(minWidth: 320, maxWidth: .infinity, maxHeight: .infinity)

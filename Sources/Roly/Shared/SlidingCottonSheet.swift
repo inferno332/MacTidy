@@ -2,17 +2,29 @@
 import SwiftUI
 import RolyArt
 
+extension EnvironmentValues {
+    /// False when the window is too narrow for the right-hand studio stage, so slide toggle buttons hide automatically.
+    @Entry var cottonStageAvailable: Bool = true
+}
+
 /// Controls how far the left cotton paper sheet extends across the window:
-/// - `.split`: ~62% clean editorial cotton sheet on the left, ~38% compact torn-paper studio alcove on the right.
-/// - `.expandedTable`: ~77% wide cotton sheet for multi-column tables, ~23% narrow right torn margin peek.
+/// - `.split`: responsive editorial cotton sheet on the left, bounded compact torn-paper studio alcove (`320–490 pt`) on the right.
+/// - `.expandedTable`: wide multi-column table sheet (`>= 850 pt` before showing the slim `230–290 pt` right torn margin peek).
 enum CottonSheetMode: String, CaseIterable {
     case split
     case expandedTable
 
-    var leftFraction: CGFloat {
+    /// Computes the left UI sheet width and whether the trailing studio stage is shown for window width `W`.
+    func layout(for width: CGFloat) -> (leftWidth: CGFloat, showsStage: Bool) {
         switch self {
-        case .split: 0.62
-        case .expandedTable: 0.77
+        case .split:
+            guard width >= 940 else { return (width, false) }
+            let artWidth = min(490, max(320, floor(width * 0.36)))
+            return (width - artWidth, true)
+        case .expandedTable:
+            guard width >= 1060 else { return (width, false) }
+            let marginWidth = min(290, max(230, floor(width * 0.215)))
+            return (width - marginWidth, true)
         }
     }
 }
@@ -41,14 +53,12 @@ struct SlidingCottonSheet<SheetContent: View, WideStage: View>: View {
         GeometryReader { geo in
             let W = max(1, geo.size.width)
             let H = max(1, geo.size.height)
-            // Keep compact right-side alcoves on comfortable widths so text never collides with the torn rim;
-            // `.expandedTable` uses the slim vertical margin peek down to 780 pt.
-            let hideStage = mode == .split ? W < 980 : W < 780
-            let effectiveLeftFrac: CGFloat = hideStage ? 1.0 : mode.leftFraction
-            let leftW = floor(W * effectiveLeftFrac)
+            let metrics = mode.layout(for: W)
+            let leftW = metrics.leftWidth
+            let showsStage = metrics.showsStage
 
             ZStack(alignment: .leading) {
-                if hideStage {
+                if !showsStage {
                     CottonPaperFill()
                         .frame(width: W, height: H)
                 } else {
@@ -64,7 +74,9 @@ struct SlidingCottonSheet<SheetContent: View, WideStage: View>: View {
                 }
 
                 sheetContent
+                    .environment(\.cottonStageAvailable, showsStage)
                     .frame(width: leftW, height: H, alignment: .topLeading)
+                    .clipped()
             }
             .frame(width: W, height: H)
             .animation(reduceMotion ? nil : Animation.spring(duration: 0.44, bounce: 0.06), value: mode)
@@ -73,29 +85,32 @@ struct SlidingCottonSheet<SheetContent: View, WideStage: View>: View {
 }
 
 /// Minimal inline button allowing dense table pages (`Processes`, `Clean Up`, `System`) to glide the cotton
-/// sheet smoothly between `.expandedTable` (74% wide table) and `.split` (44% sheet / 56% studio scene).
+/// sheet smoothly between `.expandedTable` and `.split`. Hides automatically when the window is too narrow for a stage.
 struct CottonSheetSlideButton: View {
     @Binding var isTableExpanded: Bool
+    @Environment(\.cottonStageAvailable) private var isStageAvailable
 
     var body: some View {
-        Button {
-            withMotion(Motion.settle) {
-                isTableExpanded.toggle()
+        if isStageAvailable {
+            Button {
+                withMotion(Motion.settle) {
+                    isTableExpanded.toggle()
+                }
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: isTableExpanded ? "sidebar.trailing" : "arrow.left.and.right")
+                        .font(.system(size: 10.5, weight: .semibold))
+                    Text(isTableExpanded ? "Show Scene" : "Wide Table")
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
             }
-        } label: {
-            HStack(spacing: 4) {
-                Image(systemName: isTableExpanded ? "sidebar.trailing" : "arrow.left.and.right")
-                    .font(.system(size: 10.5, weight: .semibold))
-                Text(isTableExpanded ? "Show Scene" : "Wide Table")
-                    .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
-            }
+            .ledgerGhostButton(compact: true)
+            .help(
+                isTableExpanded
+                    ? String(localized: "Slide the paper sheet left to open Roly’s studio scene")
+                    : String(localized: "Slide the paper sheet right for a wider multi-column table")
+            )
         }
-        .ledgerGhostButton(compact: true)
-        .help(
-            isTableExpanded
-                ? String(localized: "Slide the paper sheet left to open Roly’s studio scene")
-                : String(localized: "Slide the paper sheet right for a wider multi-column table")
-        )
     }
 }

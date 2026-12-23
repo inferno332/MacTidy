@@ -83,6 +83,7 @@ struct MaintenanceView: View {
                     }
                 }
             }
+            .frame(maxWidth: 920, alignment: .leading)
         } wideStage: {
             CottonSystemStage(isActiveGlow: isRunningAny)
         }

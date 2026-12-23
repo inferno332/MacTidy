@@ -15,15 +15,28 @@ struct CleanScreenCard: View {
             Button("Start") { CleanScreen.shared.start() }
                 .ledgerButton()
         } content: {
-            HStack(spacing: 10) {
-                Text("Ends after")
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(muted)
-                Spacer(minLength: 8)
-                LedgerSegmentedControl(
-                    selection: $choice,
-                    options: CleanScreenDuration.allCases.map { ($0, $0.title) }
-                )
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) {
+                    Text("Ends after")
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(muted)
+                        .fixedSize(horizontal: true, vertical: false)
+                    Spacer(minLength: 8)
+                    LedgerSegmentedControl(
+                        selection: $choice,
+                        options: CleanScreenDuration.allCases.map { ($0, $0.title) }
+                    )
+                }
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Ends after")
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(muted)
+                    LedgerSegmentedControl(
+                        selection: $choice,
+                        options: CleanScreenDuration.allCases.map { ($0, $0.title) }
+                    )
+                }
             }
             .help("Without a time limit it still ends after 30 minutes")
 

@@ -42,7 +42,7 @@ struct ToolsView: View {
             ScrollView {
                 Group {
                     if isWide {
-                        HStack(alignment: .top, spacing: 20) {
+                        HStack(alignment: .top, spacing: 32) {
                             VStack(alignment: .leading, spacing: 0) {
                                 network
                             }
@@ -53,14 +53,15 @@ struct ToolsView: View {
                             }
                             .frame(maxWidth: .infinity, alignment: .topLeading)
                         }
-                        .padding(.horizontal, 24)
+                        .padding(.horizontal, 28)
                         .padding(.bottom, 24)
                     } else {
                         VStack(alignment: .leading, spacing: 0) {
                             network
                             local
                         }
-                        .padding(.horizontal, 24)
+                        .frame(maxWidth: 880, alignment: .leading)
+                        .padding(.horizontal, 28)
                         .padding(.bottom, 24)
                     }
                 }
@@ -69,7 +70,7 @@ struct ToolsView: View {
         }
     }
 
-    private static let twoColumnWidth: CGFloat = 880
+    private static let twoColumnWidth: CGFloat = 960
 
     @ViewBuilder private var local: some View {
         let rule = Surface.hairline(scheme)

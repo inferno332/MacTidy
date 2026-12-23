@@ -74,6 +74,53 @@ struct CottonStudioTests {
         }
     }
 
+    @Test func artRectClearsReservedLeftWidthAcrossAllAspectRatios() {
+        let sizes: [(CGSize, CGFloat)] = [
+            (CGSize(width: 960, height: 700), 614),
+            (CGSize(width: 1020, height: 940), 653),
+            (CGSize(width: 1240, height: 758), 794),
+            (CGSize(width: 1620, height: 900), 1130),
+            (CGSize(width: 2400, height: 900), 1910),
+        ]
+
+        for plate in [CottonPlate.overview, .system, .history] {
+            for dark in [false, true] {
+                for (size, leftW) in sizes {
+                    let rect = CottonSeamlessBackdrop.artRect(
+                        plate: plate, dark: dark, in: size, reservedLeftWidth: leftW
+                    )
+                    let tearX = rect.minX + rect.width * plate.tearStartFraction
+                    #expect(tearX >= leftW - 16, "\(plate.rawValue) collided at \(size): tearX=\(tearX) < \(leftW - 16)")
+                    #expect(abs(rect.maxX - size.width) <= 2)
+                    #expect(abs(rect.maxY - size.height) <= 2)
+                }
+            }
+        }
+
+        let marginCases: [(CGSize, CGFloat)] = [
+            (CGSize(width: 1060, height: 1100), 830),
+            (CGSize(width: 1240, height: 758), 974),
+            (CGSize(width: 1620, height: 900), 1330),
+        ]
+        for dark in [false, true] {
+            for (size, leftW) in marginCases {
+                let rect = CottonSeamlessBackdrop.artRect(
+                    plate: .margin, dark: dark, in: size, reservedLeftWidth: leftW
+                )
+                let tearX = rect.minX + rect.width * CottonPlate.margin.tearStartFraction
+                #expect(tearX >= leftW - 2, "margin collided at \(size): tearX=\(tearX) < \(leftW)")
+            }
+        }
+
+        // Stacked narrow header mode centers island sculptures horizontally.
+        let stacked = CGSize(width: 520, height: 210)
+        let knollingRect = CottonSeamlessBackdrop.artRect(
+            plate: .knolling, dark: true, in: stacked, reservedLeftWidth: 0
+        )
+        let visualCenterX = knollingRect.minX + knollingRect.width * ((CottonPlate.knolling.tearStartFraction + 1.0) * 0.5)
+        #expect(abs(visualCenterX - stacked.width * 0.5) <= 4)
+    }
+
     private func sampleRGB(of image: CGImage, x: Int, y: Int) -> (r: Double, g: Double, b: Double) {
         let patch = 8
         var buf = [UInt8](repeating: 0, count: patch * patch * 4)
