@@ -43,6 +43,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// A single-window app would quit with its window, and the menu bar item with it.
     func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool { false }
 
+    private var quitsWhenDone = false
+
+    /// Quitting ends a running Homebrew update halfway, and leaves files of an app behind that is being uninstalled.
+    func applicationShouldTerminate(_ app: NSApplication) -> NSApplication.TerminateReply {
+        guard let title = OperationGate.shared.current else { return .terminateNow }
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Roly is still working")
+        alert.informativeText = String(localized: "“\(title)” is not done yet. Stopping it now can leave it half finished.")
+        alert.addButton(withTitle: String(localized: "Quit When Done"))
+        alert.addButton(withTitle: String(localized: "Cancel")).keyEquivalent = "\u{1b}"
+        alert.addButton(withTitle: String(localized: "Quit Now")).hasDestructiveAction = true
+        app.activate()
+        switch alert.runModal() {
+        case .alertFirstButtonReturn:
+            guard !quitsWhenDone else { return .terminateCancel }
+            quitsWhenDone = true
+            Task {
+                await OperationGate.shared.waitUntilIdle()
+                // Cancel, chosen in the meantime, keeps Roly open.
+                if quitsWhenDone { app.terminate(nil) }
+            }
+            return .terminateCancel
+        case .alertThirdButtonReturn: return .terminateNow
+        default:
+            quitsWhenDone = false
+            return .terminateCancel
+        }
+    }
+
     /// macOS marks the open event when it starts the app as a login item.
     private static var isLoginStart: Bool {
         guard let event = NSAppleEventManager.shared().currentAppleEvent, event.eventID == kAEOpenApplication else { return false }

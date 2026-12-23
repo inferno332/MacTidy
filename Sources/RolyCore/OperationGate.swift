@@ -18,7 +18,15 @@ public final class OperationGate {
     public private(set) var waiting: [Waiting] = []
     @ObservationIgnored private var entries: [Waiting.ID: CheckedContinuation<Bool, Never>] = [:]
 
+    @ObservationIgnored private var idleWaiters: [CheckedContinuation<Void, Never>] = []
+
     public init() {}
+
+    /// Returns once nothing runs and nothing waits.
+    public func waitUntilIdle() async {
+        guard current != nil else { return }
+        await withCheckedContinuation { idleWaiters.append($0) }
+    }
 
     /// Nil when the user cancelled it before it started.
     @discardableResult
@@ -48,7 +56,12 @@ public final class OperationGate {
 
     /// Hands over directly, so nothing can slip in between.
     private func startNext() {
-        guard !waiting.isEmpty else { return current = nil }
+        guard !waiting.isEmpty else {
+            current = nil
+            idleWaiters.forEach { $0.resume() }
+            idleWaiters = []
+            return
+        }
         let next = waiting.removeFirst()
         current = next.title
         entries.removeValue(forKey: next.id)?.resume(returning: true)

@@ -38,7 +38,7 @@ struct SystemReportView: View {
         return [
             ("Roly", info["CFBundleShortVersionString"] as? String ?? "–"),
             ("macOS", ProcessInfo.processInfo.operatingSystemVersionString),
-            ("Mac", "\(MacModel.identifier), \(bytes(Int64(ProcessInfo.processInfo.physicalMemory)))"),
+            ("Mac", "\(MacModel.identifier), \(memoryBytes(Int64(ProcessInfo.processInfo.physicalMemory)))"),
             ("Mole", moleVersion),
             ("Homebrew", UpdateChecker.hasHomebrew ? String(localized: "Installed") : String(localized: "Not installed")),
             (String(localized: "Full Disk Access"), FullDiskAccess().status().title),

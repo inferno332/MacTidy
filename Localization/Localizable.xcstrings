@@ -889,16 +889,6 @@
         }
       }
     },
-    "%lld on": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld đang bật"
-          }
-        }
-      }
-    },
     "%lld items, %lld on": {
       "localizations": {
         "vi": {
@@ -1001,6 +991,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đã cài %1$lld trên %2$lld mục."
+          }
+        }
+      }
+    },
+    "%lld on": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld đang bật"
           }
         }
       }
@@ -7061,6 +7061,16 @@
         }
       }
     },
+    "Quit Now": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thoát ngay"
+          }
+        }
+      }
+    },
     "Quit Roly": {
       "localizations": {
         "vi": {
@@ -7077,6 +7087,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Thoát các mục đã chọn…"
+          }
+        }
+      }
+    },
+    "Quit When Done": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thoát khi xong"
           }
         }
       }
@@ -7664,6 +7684,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Roly không tìm dữ liệu của ứng dụng Apple nên không có mục nào được liệt kê."
+          }
+        }
+      }
+    },
+    "Roly is still working": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roly vẫn đang làm việc"
           }
         }
       }
@@ -11030,6 +11060,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "· %@ dữ liệu"
+          }
+        }
+      }
+    },
+    "“%@” is not done yet. Stopping it now can leave it half finished.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” chưa xong. Dừng lúc này có thể để lại việc dở dang."
           }
         }
       }

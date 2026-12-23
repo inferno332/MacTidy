@@ -105,6 +105,14 @@ struct ReviewedFileTests {
         #expect(FileManager.default.fileExists(atPath: used.path))
     }
 
+    @Test func aFolderMadeAgainAfterTheMoveIsNotListedAsBefore() throws {
+        let made = try sandbox.file("Library/Caches/made-\(UUID().uuidString)/again"), other = try sandbox.file("Library/Caches/other-\(UUID().uuidString)")
+        let folder = made.deletingLastPathComponent(), gone = sandbox.home.appending(path: "gone")
+        // Something is at every path but `gone`, as when an app wrote a new cache at once.
+        let left = [item(folder, .cache), item(made, .cache), item(other, .cache), item(gone, .cache)].afterMoving([folder.path])
+        #expect(left.map(\.location) == [other.path])
+    }
+
     @Test func remeasuredCachesCanMoveAgain() async throws {
         let file = try sandbox.file("Library/Caches/com.example.a/x-\(UUID().uuidString)"), gone = sandbox.home.appending(path: "gone")
         let row = CleanItem(category: .appCache, title: "a", location: file.path, requests: [
