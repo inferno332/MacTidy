@@ -38,6 +38,8 @@ struct UpdatesView: View {
         } wideStage: {
             CottonKnollingStage(parcels: hasItems ? sceneItems : [], box: model.isChecking ? .open : .closed) { id in
                 search = search.caseInsensitiveCompare(id) == .orderedSame ? "" : id
+                // The parcel may be one that the filter hides.
+                filter = .all
             }
         }
         .onAppear(perform: model.dropSettled)
@@ -209,8 +211,11 @@ struct UpdatesView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .overlay {
-            if !needle.isEmpty, appUpdates.isEmpty, cliUpdates.isEmpty {
+            if !needle.isEmpty, !showApps || appUpdates.isEmpty, !showCLI || cliUpdates.isEmpty {
                 ContentUnavailableView.search(text: search)
+            } else if filter == .apps && appUpdates.isEmpty || filter == .cli && cliUpdates.isEmpty {
+                ContentUnavailableView(
+                    filter == .apps ? "No app updates" : "No command line tool updates", systemImage: "checkmark.circle")
             }
         }
     }
@@ -227,7 +232,7 @@ struct UpdatesView: View {
 
     private var subtitle: String {
         if model.isChecking { return String(localized: "Checking for updates…") }
-        if let batch = model.batch { return String(localized: "Updating \(batch.done + 1) of \(batch.total)") }
+        if let batch = model.batch { return String(localized: "Updating \(min(batch.done + 1, batch.total)) of \(batch.total)") }
         guard model.hasChecked, let date = model.checkedAt else { return String(localized: "Not checked yet") }
         let ago = date.formatted(.relative(presentation: .numeric, unitsStyle: .abbreviated))
         return model.pendingCount == 0

@@ -5705,6 +5705,16 @@
         }
       }
     },
+    "No app updates": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có bản cập nhật ứng dụng"
+          }
+        }
+      }
+    },
     "No apps in “%@”": {
       "localizations": {
         "vi": {
@@ -5721,6 +5731,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chưa có mức pin"
+          }
+        }
+      }
+    },
+    "No command line tool updates": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có bản cập nhật công cụ dòng lệnh"
           }
         }
       }
@@ -6045,6 +6065,26 @@
         }
       }
     },
+    "Nothing is broken": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có mục nào hỏng"
+          }
+        }
+      }
+    },
+    "Nothing is on": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có mục nào đang bật"
+          }
+        }
+      }
+    },
     "Nothing needed compacting.": {
       "localizations": {
         "vi": {
@@ -6061,6 +6101,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Không có gì cần bạn xử lý."
+          }
+        }
+      }
+    },
+    "Nothing new": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có mục mới"
           }
         }
       }
