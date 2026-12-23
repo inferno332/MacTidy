@@ -27,7 +27,9 @@ private struct GeneralSettings: View {
     @AppStorage(WindowWatcher.hidesDockKey) private var hidesDock = false
     @AppStorage(Artwork.hiddenKey) private var hidesArtwork = false
     @AppStorage(Temperature.fahrenheitKey) private var usesFahrenheit = false
-    @AppStorage("sessionDays") private var sessionDays = 60
+    @AppStorage(SessionAge.daysKey) private var sessionDays = 60
+    /// Turned off here or in Clean Up.
+    @AppStorage(SessionAge.hiddenKey) private var hidesSessions = false
     @State private var login = SMAppService.mainApp.status
     @State private var loginError: String?
     @State private var access = AccessModel()
@@ -62,10 +64,16 @@ private struct GeneralSettings: View {
             } footer: {
                 Text("Roly uses your Mac's language. To give it another one, open System Settings > General > Language & Region > Applications.")
             }
-            Section("Clean Up") {
-                Picker("AI sessions are old after", selection: $sessionDays) {
-                    ForEach([30, 60, 90, 180], id: \.self) { Text("\($0) days") }
+            Section {
+                Picker("AI sessions are old after", selection: Binding<Int?>(get: { hidesSessions ? nil : sessionDays }, set: { SessionAge.saved = $0 })) {
+                    ForEach(SessionAgeMenu.choices, id: \.self) { Text("\($0) days").tag(Int?.some($0)) }
+                    Divider()
+                    Text("Off").tag(Int?.none)
                 }
+            } header: {
+                Text("Clean Up")
+            } footer: {
+                Text("Used from the next scan.")
             }
             ProjectFoldersSection()
             Section {
