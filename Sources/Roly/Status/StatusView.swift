@@ -19,7 +19,7 @@ struct StatusView: View {
     var body: some View {
         let broken = startup.items.count(where: \.isProgramMissing)
         let newCount = startup.newLabels.count
-        let topCount = processes.idleHelpers.isEmpty ? 4 : 3
+        let topCount = processes.idleHelpers.isEmpty ? 6 : 4
         let metrics = live.metrics
 
         SlidingCottonSheet(mode: .split) {

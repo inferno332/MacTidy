@@ -69,7 +69,7 @@ struct ToolsView: View {
         }
     }
 
-    private static let twoColumnWidth: CGFloat = 760
+    private static let twoColumnWidth: CGFloat = 880
 
     @ViewBuilder private var local: some View {
         let rule = Surface.hairline(scheme)

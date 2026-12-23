@@ -57,7 +57,7 @@ struct AppUsageList: View {
                 }
                 .padding(.top, 14)
                 .padding(.bottom, 6)
-                .padding(.horizontal, 24)
+                .padding(.horizontal, 28)
             }
 
             HStack(spacing: 12) {
@@ -84,10 +84,10 @@ struct AppUsageList: View {
             .font(.system(size: 10, weight: .bold, design: .monospaced))
             .tracking(0.5)
             .foregroundStyle(muted)
-            .padding(.horizontal, top == nil ? 14 : 24)
+            .padding(.horizontal, top == nil ? 14 : 28)
             .frame(height: 28)
             .overlay(alignment: .bottom) {
-                Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.horizontal, 24)
+                Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.horizontal, top == nil ? 0 : 28)
             }
             if let error = model.error { ErrorBanner(message: error).padding(14) }
             StopResultBanner(model: model, request: $request)
@@ -101,8 +101,8 @@ struct AppUsageList: View {
                         }
                     }
                 }
-                .padding(.vertical, 4)
-                .padding(.horizontal, top == nil ? 0 : 10)
+                .padding(.vertical, 6)
+                .padding(.horizontal, top == nil ? 0 : 14)
             }
             .overlay { if groups.isEmpty, !query.isEmpty { ContentUnavailableView.search(text: search) } }
         }

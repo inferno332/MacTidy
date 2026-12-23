@@ -29,8 +29,8 @@ struct ProcessesView: View {
                     HStack(spacing: 6) {
                         LedgerSearchField(
                             text: $search,
-                            prompt: String(localized: "Search by name or PID, or :3000 for a port"),
-                            width: isTableExpanded ? 240 : 156
+                            prompt: String(localized: "Search name, PID, or :port"),
+                            width: isTableExpanded ? 196 : 156
                         )
                         if isTableExpanded {
                             LedgerSegmentedControl(

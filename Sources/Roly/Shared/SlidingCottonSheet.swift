@@ -3,15 +3,15 @@ import SwiftUI
 import RolyArt
 
 /// Controls how far the left cotton paper sheet extends across the window:
-/// - `.split`: ~44% clean editorial cotton sheet on the left, ~56% full torn-paper studio world on the right.
-/// - `.expandedTable`: ~74% wide cotton sheet for multi-column tables, ~26% narrow right torn margin peek.
+/// - `.split`: ~62% clean editorial cotton sheet on the left, ~38% compact torn-paper studio alcove on the right.
+/// - `.expandedTable`: ~77% wide cotton sheet for multi-column tables, ~23% narrow right torn margin peek.
 enum CottonSheetMode: String, CaseIterable {
     case split
     case expandedTable
 
     var leftFraction: CGFloat {
         switch self {
-        case .split: 0.48
+        case .split: 0.62
         case .expandedTable: 0.77
         }
     }
@@ -41,8 +41,10 @@ struct SlidingCottonSheet<SheetContent: View, WideStage: View>: View {
         GeometryReader { geo in
             let W = max(1, geo.size.width)
             let H = max(1, geo.size.height)
-            let hideStage = W < 740
-            let effectiveLeftFrac: CGFloat = hideStage ? 1.0 : (W < 920 && mode == .split ? 0.50 : mode.leftFraction)
+            // Keep compact right-side alcoves on comfortable widths so text never collides with the torn rim;
+            // `.expandedTable` uses the slim vertical margin peek down to 780 pt.
+            let hideStage = mode == .split ? W < 980 : W < 780
+            let effectiveLeftFrac: CGFloat = hideStage ? 1.0 : mode.leftFraction
             let leftW = floor(W * effectiveLeftFrac)
 
             ZStack(alignment: .leading) {
