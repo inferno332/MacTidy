@@ -39,7 +39,8 @@ struct PaperPieces<Actions: View>: View {
     var body: some View {
         GeometryReader { area in
             let shown = pieces.filter { $0.weight > 0 }
-            let smallest = shown.reduce(0) { $0 + $1.weight } * Self.smallestShare
+            let total = shown.reduce(0) { $0 + $1.weight }
+            let smallest = total * Self.smallestShare
             let tiles = Treemap.layout(shown.map { max($0.weight, smallest) }, in: CGRect(origin: .zero, size: area.size))
             ForEach(Array(zip(shown, tiles)), id: \.0.id) { piece, tile in
                 tileView(piece, size: CGSize(width: max(tile.width - 4, 0), height: max(tile.height - 4, 0)))
@@ -47,7 +48,8 @@ struct PaperPieces<Actions: View>: View {
                     .zIndex(focus.highlighted == piece.id ? 1 : 0)
                     .transition(.opacity)
             }
-            .movement(Motion.settle, value: tiles)
+            // Only the numbers move the pieces. A resized window takes them along at once.
+            .movement(Motion.settle, value: shown.map { "\($0.id) \(Int(($0.weight / max(total, 1) * 200).rounded()))" })
         }
     }
 
