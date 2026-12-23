@@ -35,6 +35,16 @@ private func app(_ name: String, id: String = "org.example.app", used: Date? = n
         #expect(slots.map(\.id) == ["/c", "/a"])
     }
 
+    @Test func foldsItemsBelowTheSmallestShare() {
+        let entries = [entry("/a", 9_000), entry("/b", 980), entry("/c", 15), entry("/d", 5)]
+        let slots = Treemap.slots(for: entries, limit: 60, smallestShare: 0.005)
+        #expect(slots.map(\.id) == ["/a", "/b", Treemap.Slot.smaller(count: 2, size: 20).id])
+        #expect(slots.last == .smaller(count: 2, size: 20))
+        // One small item keeps its name.
+        #expect(Treemap.slots(for: Array(entries.prefix(3)), limit: 60, smallestShare: 0.005).map(\.id) == ["/a", "/b", "/c"])
+        #expect(Treemap.drawnWeights(slots, smallestShare: 0.015) == [9_000, 980, 150])
+    }
+
     @Test func decodesLargeFilesWithoutFolderFlag() throws {
         let json = #"{"path":"/x","total_size":9,"large_files":[{"name":"a.mov","path":"/x/a.mov","size":3},{"name":"b.iso","path":"/x/b.iso","size":8}]}"#
         let report = try MoleJSON.decode(DiskReport.self, from: Data(json.utf8))

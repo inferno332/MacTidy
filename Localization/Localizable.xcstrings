@@ -1091,12 +1091,12 @@
         }
       }
     },
-    "%lld smaller items, %@. Show the list.": {
+    "%lld smaller items, %@": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld mục nhỏ hơn, %@. Hiện danh sách."
+            "value": "%lld mục nhỏ hơn, %@"
           }
         }
       }
