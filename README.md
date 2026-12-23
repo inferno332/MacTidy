@@ -18,7 +18,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/overview-dark.jpg">
-    <img src="docs/screenshots/overview.jpg" width="860" alt="The Overview page on a torn cold-press cotton sheet with live CPU, GPU, memory, disk, and fan readings beside Roly's studio scene">
+    <img src="docs/screenshots/overview.jpg" width="860" alt="The Overview page with live CPU, GPU, memory, disk and fan readings beside a paper map of the apps that use the most memory">
   </picture>
 </p>
 
@@ -27,7 +27,7 @@
     <td>
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/clean-up-dark.jpg">
-        <img src="docs/screenshots/clean-up.jpg" alt="The Clean Up page expanded to a wide workspace with Roly peeking from the torn right margin">
+        <img src="docs/screenshots/clean-up.jpg" alt="The Clean Up page during a scan, with the sizes found so far on Roly's cutting mat">
       </picture>
     </td>
     <td>
@@ -51,7 +51,7 @@
     <td>
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/processes-dark.jpg">
-        <img src="docs/screenshots/processes.jpg" alt="The Processes page expanded into a wide multi-column table with Roly peeking from the torn right margin">
+        <img src="docs/screenshots/processes.jpg" alt="The Processes page with a table of apps beside a paper map of the same apps">
       </picture>
     </td>
   </tr>
@@ -97,7 +97,7 @@
   </tr>
 </table>
 
-Roly never deletes anything permanently. Files go to the Trash only after you preview, select and confirm them, and the History page can put them back. The window sits on one continuous 300gsm cold-press cotton sheet (or matte charcoal rag in Dark Mode) with hand-painted gouache studio stages that react to live data, while dense lists and tables open to a wide 77–80% workspace with Roly peeking from a slim torn-paper margin and a one-click `Show Scene` toggle. `View > Hide Artwork` leaves the whole window to the content.
+Roly never deletes anything permanently. Files go to the Trash only after you preview, select and confirm them, and the History page can put them back. The window sits on one continuous 300gsm cold-press cotton sheet (or matte charcoal rag in Dark Mode) with artwork that shows real data: torn-paper maps sized by memory, CPU or disk use on Overview, Processes and Disk, and hand-painted scenes elsewhere. Dense lists and tables open to a wide workspace with a slim torn-paper margin and a one-click toggle. `View > Hide Artwork` leaves the whole window to the content.
 
 ## Contents
 
@@ -116,12 +116,12 @@ Roly never deletes anything permanently. Files go to the Trash only after you pr
 
 | Page | What it does |
 | --- | --- |
-| Overview | Shows what needs attention alongside a 5-metric live strip (CPU, GPU, memory, disk, fan), forgotten background helper detection, the heaviest apps, and live network and battery readings beside Roly's desk lamp stage. Includes a companion menu bar panel with a 3-ply torn corner peel, quick controls, and an optional alert when the disk is almost full. |
-| Clean Up | Finds caches, logs, build folders, installers, duplicate files, large files you have not used in a long time, data left by removed apps, and old Claude Code, Codex and Cursor sessions. Nothing is selected for you, and the total keeps what is safe to clean apart from what needs a look first. You can search, sort, list every file in a row and preview before selecting, toggle parcel tags on Roly's cutting mat, and keep an always-skip list. |
+| Overview | Shows what needs attention alongside a 5-metric live strip (CPU, GPU, memory, disk, fan), forgotten background helper detection, the heaviest apps, and live network and battery readings. A paper map beside them shows memory, CPU or disk use; click a reading to change it, or a piece to see that app. Includes a companion menu bar panel with a 3-ply torn corner peel, quick controls, and an optional alert when the disk is almost full. |
+| Clean Up | Finds caches, logs, build folders, installers, duplicate files, large files you have not used in a long time, data left by removed apps, and old Claude Code, Codex and Cursor sessions. Nothing is selected for you, and the total keeps what is safe to clean now apart from what open apps are using and what needs a look first. You can search, sort, list every file in a row and preview before selecting, toggle parcel tags on Roly's cutting mat, and keep an always-skip list. |
 | Uninstall Apps (`Apps`) | Removes one or more apps with their data, or only the data. Shows quick picks for apps unused in 6+ months, expands to a wide file-path checklist when inspecting leftovers, skips running apps, finds apps outside Applications folders, and lists Homebrew command line tools with the command that removes them. |
 | Updates (`Apps`) | Grouped inside the `Apps` tab (`⌘4`). Covers Homebrew (one at a time or all), the App Store and apps that use Sparkle. You can skip updates and read release notes when the source has a release page. |
-| Disk Usage | 6-tone mineral treemap with percentage shares and animated subfolder depth transitions, list view, Quick Look with the space bar, and large files grouped by kind and last use. Swipe with two fingers to go back and forward. |
-| Processes | Lists your own processes (grouped by app or flat) with memory, CPU and power use, `:port` lookup, and forgotten helper warnings. You can search, quit or force quit them. |
+| Disk Usage | Torn-paper map with a piece for each folder, its share and animated steps into subfolders, list view, Quick Look with the space bar, and large files grouped by kind and last use. Swipe with two fingers to go back and forward. |
+| Processes | Lists your own processes (grouped by app or flat) with memory, CPU and power use, `:port` lookup, and forgotten helper warnings. A live paper map beside the list has a piece for each of the heaviest apps, in the same colour as its row. You can search, quit or force quit them. |
 | Startup Items (`System`) | Grouped under `System` (`⌘7`). Turns your background tasks on or off, removes broken items and notifies you about new ones. Also shows the background items built into apps. |
 | Maintenance (`System`) | Grouped under `System` (`⌘8`). Resets Quick Look, DNS, the "Open With" menu, AirDrop, the clipboard, the keyboard menu, Finder, the Dock and checks Spotlight, Touch ID `sudo`, and `.DS_Store` defaults. |
 | Tools (`System`) | Grouped under `System` (`⌘9`). Keeps the Mac awake, cleans the screen, hides desktop icons, ejects external disks, tests network speed and shows which apps use the network. |
@@ -131,7 +131,7 @@ Roly never deletes anything permanently. Files go to the Trash only after you pr
 
 ### Requirements
 
-- macOS 14 Sonoma or later, on Apple silicon or Intel.
+- macOS 14 Sonoma or later. The downloads are for Apple silicon; on an Intel Mac, [build from source](#build-from-source).
 - [Mole](https://github.com/tw93/Mole), the command line tool Roly uses to find cleanable files:
 
   ```bash
@@ -147,7 +147,7 @@ Roly never deletes anything permanently. Files go to the Trash only after you pr
 3. Optional: check the download against the `.sha256` file from the same release.
 
    ```bash
-   shasum -a 256 -c Roly-0.5.0.sha256
+   shasum -a 256 -c Roly-0.6.0.sha256
    ```
 
 ## First launch
@@ -222,7 +222,7 @@ Roly updates itself with [Sparkle](https://sparkle-project.org). Each release ne
 3. Publish the files, so the download link in the appcast works:
 
    ```bash
-   gh release create v0.5.0 dist/Roly-0.5.0.dmg dist/Roly-0.5.0.zip dist/Roly-0.5.0.sha256 --title "Roly 0.5.0" --generate-notes
+   gh release create v0.6.0 dist/Roly-0.6.0.dmg dist/Roly-0.6.0.zip dist/Roly-0.6.0.sha256 --title "Roly 0.6.0" --generate-notes
    ```
 
 4. Commit `appcast.xml` and merge it into `main`. Installed copies find the update on their next check.
