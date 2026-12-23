@@ -44,7 +44,6 @@ struct MaintenanceView: View {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         LedgerSectionHeader(
                             title: String(localized: "Quick repairs"),
-                            detail: String(localized: "No files deleted"),
                             horizontalPadding: 24
                         )
                         ForEach(MaintenanceTask.allCases.filter { !$0.isRestart }) { task in

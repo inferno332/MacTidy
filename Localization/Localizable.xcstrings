@@ -120,6 +120,16 @@
         }
       }
     },
+    "%@ has changed, so nothing was moved.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ đã thay đổi nên không có gì bị chuyển đi."
+          }
+        }
+      }
+    },
     "%@ has not quit. It may be asking you to save changes.": {
       "localizations": {
         "vi": {
@@ -166,16 +176,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ đã dùng cho “%@”."
-          }
-        }
-      }
-    },
-    "%@ has changed, so nothing was moved.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ đã thay đổi nên không có gì bị chuyển đi."
           }
         }
       }
@@ -372,6 +372,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@, cần cho %@"
+          }
+        }
+      }
+    },
+    "%@, read-only": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, chỉ đọc"
           }
         }
       }
@@ -2643,6 +2653,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Công cụ dòng lệnh"
+          }
+        }
+      }
+    },
+    "Commands in Terminal such as git and swift run from this app, even while it is closed.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các lệnh trong Terminal như git và swift chạy từ ứng dụng này, kể cả khi nó đang đóng."
           }
         }
       }
@@ -5752,16 +5772,6 @@
         }
       }
     },
-    "No files deleted": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Không xóa tệp nào"
-          }
-        }
-      }
-    },
     "No large files": {
       "localizations": {
         "vi": {
@@ -7216,6 +7226,16 @@
         }
       }
     },
+    "Read-only": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ đọc"
+          }
+        }
+      }
+    },
     "Reading disk capacity…": {
       "localizations": {
         "vi": {
@@ -7466,6 +7486,16 @@
         }
       }
     },
+    "Restart from the Apple menu to clear swap and stuck processes.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khởi động lại từ menu Apple để dọn bộ nhớ ảo và các tiến trình bị kẹt."
+          }
+        }
+      }
+    },
     "Restart the Dock": {
       "localizations": {
         "vi": {
@@ -7492,16 +7522,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Khởi động lại menu bàn phím"
-          }
-        }
-      }
-    },
-    "Restarting clears swap and stuck processes.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Khởi động lại giúp dọn bộ nhớ ảo và các tiến trình bị kẹt."
           }
         }
       }

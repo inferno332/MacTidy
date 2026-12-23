@@ -109,7 +109,7 @@ struct DiskStart: View {
             .help("Scan Home Folder")
         }
         .task {
-            let found = await Task.detached(priority: .utility) { MountedVolume.others() }.value
+            let found = await Task.detached(priority: .utility) { MountedVolume.others().filter { !$0.isReadOnly } }.value
             if found != volumes { volumes = found }
         }
     }
@@ -194,7 +194,7 @@ struct DiskStart: View {
 
     private var quickTargets: [QuickTarget] {
         var targets: [QuickTarget] = [
-            QuickTarget(id: "home", title: String(localized: "Home Folder"), subtitle: NSHomeDirectory(), url: .homeDirectory),
+            QuickTarget(id: "home", title: String(localized: "Home Folder"), subtitle: "~", url: .homeDirectory),
             QuickTarget(id: "root", title: String(localized: "Whole Disk"), subtitle: "/", url: URL(filePath: "/")),
         ]
         for volume in volumes {

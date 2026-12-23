@@ -33,13 +33,15 @@ public struct MountedVolume: Identifiable, Equatable, Sendable {
     public let isEjectable: Bool
     /// Can be unplugged or ejected, unlike a second built-in drive.
     public var isRemovable = false
+    /// An installer image, for example. Nothing on it can be moved, so its free space means nothing.
+    public var isReadOnly = false
     /// See `MountedDrive.driveID(of:)`.
     public var driveID: UInt64?
     public var id: URL { url }
 
     /// Mounted volumes other than the startup disk, which the whole-disk scan covers.
     public static func others() -> [MountedVolume] {
-        let keys: Set<URLResourceKey> = [.volumeLocalizedNameKey, .volumeIsEjectableKey, .volumeIsInternalKey,
+        let keys: Set<URLResourceKey> = [.volumeLocalizedNameKey, .volumeIsEjectableKey, .volumeIsInternalKey, .volumeIsReadOnlyKey,
                                          .volumeTotalCapacityKey, .volumeAvailableCapacityKey]
         let urls = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: Array(keys), options: .skipHiddenVolumes) ?? []
         return urls.filter { $0.path != "/" }.compactMap { url in
@@ -48,6 +50,7 @@ public struct MountedVolume: Identifiable, Equatable, Sendable {
                                  free: Int64(values.volumeAvailableCapacity ?? 0), total: Int64(values.volumeTotalCapacity ?? 0),
                                  isEjectable: values.volumeIsEjectable ?? false,
                                  isRemovable: values.volumeIsEjectable == true || values.volumeIsInternal == false,
+                                 isReadOnly: values.volumeIsReadOnly ?? false,
                                  driveID: MountedDrive.driveID(of: url))
         }
     }

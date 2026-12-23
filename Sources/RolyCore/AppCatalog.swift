@@ -40,7 +40,7 @@ public struct InstalledApp: Identifiable, Equatable, Sendable {
     /// An identifier names files, so it is never allowed to act as a path.
     static func isIdentifier(_ id: String) -> Bool { id.wholeMatch(of: /[A-Za-z0-9-]+(\.[A-Za-z0-9_-]+)+/) != nil }
 
-    public enum Trait: Equatable, Sendable { case browser, systemExtension, inputMethod }
+    public enum Trait: Equatable, Sendable { case browser, systemExtension, inputMethod, developerTools }
     public enum Usage: Equatable, Sendable { case recent, unused, unknown }
     public enum LastSeen: Equatable, Sendable { case opened(Date), activity(Date), unknown }
 
@@ -54,7 +54,8 @@ public struct InstalledApp: Identifiable, Equatable, Sendable {
     /// Whether the app was used in the last six months. macOS does not know
     /// this for every app, and says nothing about one that simply stays open.
     public func usage(isRunning: Bool, now: Date = .now) -> Usage {
-        if isRunning { return .recent }
+        // Terminal runs the compiler and git inside Xcode without ever opening it.
+        if isRunning || traits.contains(.developerTools) { return .recent }
         guard let date = lastSeenDate else { return .unknown }
         let limit = Calendar.current.date(byAdding: .month, value: -6, to: now) ?? now
         return date < limit ? .unused : .recent
@@ -153,7 +154,15 @@ public struct AppCatalog: Sendable {
         app.cask = brewed[url.path] ?? brewed[url.resolvingSymlinksInPath().path]
         app.isExternal = url.resolvingSymlinksInPath().path.hasPrefix("/Volumes/")
         app.traits = Self.traits(of: url, info: info)
+        if Self.providesDeveloperTools(url) { app.traits.insert(.developerTools) }
         return app
+    }
+
+    /// Whether commands such as `git` and `swift` run from inside this app, as `xcode-select -p` tells.
+    /// The link exists only after a choice was made; until then macOS uses Xcode in Applications.
+    static func providesDeveloperTools(_ app: URL, link: String = "/var/db/xcode_select_link") -> Bool {
+        let chosen = (try? FileManager.default.destinationOfSymbolicLink(atPath: link)) ?? "/Applications/Xcode.app/Contents/Developer"
+        return chosen.hasPrefix(app.path + "/")
     }
 
     private static func traits(of url: URL, info: [String: Any]) -> Set<InstalledApp.Trait> {

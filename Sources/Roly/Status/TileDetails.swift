@@ -118,7 +118,9 @@ private struct ConnectedDrives: View {
                 HStack {
                     VStack {
                         ForEach(drive.volumes) { volume in
-                            DetailRow(name: volume.name, value: String(localized: "\(bytes(volume.free)) free of \(bytes(volume.total))"))
+                            DetailRow(name: volume.name, value: volume.isReadOnly
+                                ? String(localized: "\(bytes(volume.total)), read-only")
+                                : String(localized: "\(bytes(volume.free)) free of \(bytes(volume.total))"))
                         }
                     }
                     if drive.volumes.contains(where: \.isEjectable) {
