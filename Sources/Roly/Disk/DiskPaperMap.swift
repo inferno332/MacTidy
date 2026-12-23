@@ -24,10 +24,10 @@ struct DiskPaperMap: View {
     }
 
     var body: some View {
-        let slots = Treemap.slots(for: model.entries, limit: Self.limit)
+        let slots = Treemap.slots(for: model.entries, limit: Self.limit, smallestShare: 0.005)
         let ranks = Dictionary(model.entries.enumerated().map { ($0.element.path, $0.offset) }) { first, _ in first }
         GeometryReader { area in
-            let tiles = Treemap.layout(slots.map(\.weight), in: CGRect(origin: .zero, size: area.size))
+            let tiles = Treemap.layout(Treemap.drawnWeights(slots, smallestShare: 0.015), in: CGRect(origin: .zero, size: area.size))
             ForEach(Array(zip(slots, tiles)), id: \.0.id) { slot, tile in
                 piece(slot, rank: ranks[slot.id] ?? 0, size: CGSize(width: max(tile.width - 4, 0), height: max(tile.height - 4, 0)))
                     .offset(x: tile.minX + 2, y: tile.minY + 2)
@@ -46,7 +46,7 @@ struct DiskPaperMap: View {
     /// Roly looks at the largest item, on the free corner of its paper.
     private func roly(on slots: [Treemap.Slot]) -> some View {
         GeometryReader { area in
-            if let largest = Treemap.layout(slots.map(\.weight), in: CGRect(origin: .zero, size: area.size)).first,
+            if let largest = Treemap.layout(Treemap.drawnWeights(slots, smallestShare: 0.015), in: CGRect(origin: .zero, size: area.size)).first,
                largest.width > 130, largest.height > 170, let art = CottonStudioArt.rolyWithSpyglass() {
                 let width = min(120, largest.width * 0.5)
                 Image(decorative: art, scale: 1)
@@ -83,7 +83,7 @@ struct DiskPaperMap: View {
                     }
                 }
                 .frame(width: size.width, height: size.height)
-                .help("\(count) smaller items, \(bytes(bytesUsed)). Show the list.")
+                .help("\(count) smaller items, \(bytes(bytesUsed))")
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(count) smaller items")
         }
