@@ -68,7 +68,13 @@ final class HistoryStore {
 
     /// Batches with nothing left to restore, because the Trash was emptied.
     private(set) var emptied: Set<HistoryBatch.ID> = []
-    func checkTrash() { emptied = Set(batches.filter { !$0.items.contains(where: \.isInTrash) }.map(\.id)) }
+    /// Batches that can be restored once their drive is connected again.
+    private(set) var offline: Set<HistoryBatch.ID> = []
+    func checkTrash() {
+        let absent = batches.filter { !$0.items.contains(where: \.isInTrash) }
+        offline = Set(absent.filter { $0.items.contains(where: \.isOnDisconnectedDisk) }.map(\.id))
+        emptied = Set(absent.map(\.id)).subtracting(offline)
+    }
 
     func forgetEmptied() {
         batches.removeAll { emptied.contains($0.id) }

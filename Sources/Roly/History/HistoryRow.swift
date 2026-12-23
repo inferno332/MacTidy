@@ -7,6 +7,8 @@ struct HistoryRow: View {
     let batch: HistoryBatch
     let isRestoring: Bool
     let isEmptied: Bool
+    /// The drive that holds the files is not connected.
+    let isOffline: Bool
     /// The pointer is on this row or on its parcel in the scene.
     let isHighlighted: Bool
     @Binding var isExpanded: Bool
@@ -48,6 +50,10 @@ struct HistoryRow: View {
                     Text("No longer in the Trash")
                         .font(.system(size: 11, design: .monospaced))
                         .foregroundStyle(muted)
+                } else if isOffline {
+                    Text("Connect the drive to restore")
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundStyle(muted)
                 } else {
                     Button("Restore", systemImage: "arrow.uturn.backward") { restore(nil) }
                         .ledgerButton()
@@ -86,7 +92,7 @@ struct HistoryRow: View {
                         }
                         .labelStyle(.iconOnly)
                         .ledgerGhostButton(compact: true)
-                        if !isEmptied, batch.items.count > 1 {
+                        if !isEmptied, !isOffline, batch.items.count > 1 {
                             Button("Restore") { restore(item) }
                                 .ledgerButton()
                                 .disabled(!item.isInTrash)

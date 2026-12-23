@@ -110,6 +110,8 @@ struct HistoryView: View {
         .onAppear(perform: history.checkTrash)
         .onDisappear(perform: history.dismissRestore)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in history.checkTrash() }
+        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didMountNotification)) { _ in history.checkTrash() }
+        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didUnmountNotification)) { _ in history.checkTrash() }
     }
 
     private var historyEmptyHero: some View {
@@ -146,6 +148,7 @@ struct HistoryView: View {
             batch: batch,
             isRestoring: restoring == batch.id,
             isEmptied: history.emptied.contains(batch.id),
+            isOffline: history.offline.contains(batch.id),
             isHighlighted: highlighted == id,
             isExpanded: $expanded[contains: batch.id],
             restore: { restore(batch, only: $0) },
@@ -157,7 +160,7 @@ struct HistoryView: View {
 
     /// The newest moves that can still be restored.
     private var parcels: [SceneItem] {
-        history.batches.filter { !history.emptied.contains($0.id) }.sorted { $0.date > $1.date }.prefix(4).map { batch in
+        history.batches.filter { !history.emptied.contains($0.id) && !history.offline.contains($0.id) }.sorted { $0.date > $1.date }.prefix(4).map { batch in
             let isToday = Calendar.current.isDateInToday(batch.date)
             return SceneItem(
                 id: batch.id.uuidString,

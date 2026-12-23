@@ -18,7 +18,7 @@ public struct HistoryBatch: Codable, Identifiable, Equatable, Sendable {
     /// Keeps the newest 100, and older ones while their files can still be
     /// restored. The last limit only stops the file from growing forever.
     public static func trimmed(_ batches: [HistoryBatch]) -> [HistoryBatch] {
-        batches.prefix(100) + batches.dropFirst(100).prefix(900).filter { $0.items.contains(where: \.isInTrash) }
+        batches.prefix(100) + batches.dropFirst(100).prefix(900).filter { $0.items.contains(where: \.canComeBack) }
     }
 }
 

@@ -2730,6 +2730,16 @@
         }
       }
     },
+    "Connect the drive to restore": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cắm ổ để khôi phục"
+          }
+        }
+      }
+    },
     "Connected devices": {
       "localizations": {
         "vi": {
@@ -4637,6 +4647,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Các mục có cảnh báo được để lại cho bạn tự chọn từng mục"
+          }
+        }
+      }
+    },
+    "Its drive is not connected. Connect it and try again.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ổ chứa tệp chưa được kết nối. Hãy cắm ổ rồi thử lại."
           }
         }
       }

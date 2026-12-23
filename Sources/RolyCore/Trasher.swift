@@ -29,6 +29,10 @@ public struct TrashedItem: Codable, Equatable, Sendable, Identifiable {
         var info = stat()
         return lstat(trashed.path, &info) == 0 || errno != ENOENT
     }
+    /// Its Trash is on a drive that is not connected, so the file may still be there.
+    public var isOnDisconnectedDisk: Bool { StartupManager.isOnDisconnectedDisk(trashed.path) }
+    /// False only when the file is known to be gone.
+    public var canComeBack: Bool { isInTrash || isOnDisconnectedDisk }
 }
 
 public struct RemovalResult: Sendable {
@@ -36,6 +40,11 @@ public struct RemovalResult: Sendable {
     public var failures: [RemovalFailure] = []
     public init() {}
     public var movedSize: Int64 { moved.reduce(0) { $0 + $1.size } }
+}
+
+enum RestoreError: LocalizedError {
+    case diskNotConnected
+    var errorDescription: String? { String(localized: "Its drive is not connected. Connect it and try again.") }
 }
 
 /// Moves files to the Trash and puts them back. Nothing here deletes a file.
@@ -83,6 +92,7 @@ public struct Trasher: Sendable {
         var restored: [TrashedItem] = [], failures: [RemovalFailure] = []
         for item in items {
             do {
+                guard !item.isOnDisconnectedDisk else { throw RestoreError.diskNotConnected }
                 try FileManager.default.createDirectory(
                     at: item.original.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try FileManager.default.moveItem(at: item.trashed, to: item.original)
