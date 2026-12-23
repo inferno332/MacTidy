@@ -66,7 +66,7 @@ struct StatusView: View {
                     .frame(height: 1)
                     .padding(.horizontal, 28)
 
-                StatusCombinedFooter(healthCapacity: model.status?.batteries?.first?.capacity)
+                StatusCombinedFooter(status: model.status)
             }
             .besideArtwork(maxWidth: 920)
         } wideStage: {
@@ -111,26 +111,38 @@ struct StatusView: View {
 }
 
 private struct StatusCombinedFooter: View {
-    let healthCapacity: Int?
+    let status: SystemStatus?
     @Environment(LiveModel.self) private var live
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        HStack(spacing: 16) {
-            Text(verbatim: "\(String(localized: "Network")) · \(live.connection ?? String(localized: "Offline"))".uppercased())
-            Text(verbatim: networkSpeed)
-            Spacer(minLength: 8)
-            Text(verbatim: batteryLabel)
-            if let healthCapacity {
-                Text(verbatim: String(localized: "\(healthCapacity)% health").uppercased())
+        let capacity = status?.batteries?.first?.capacity
+        HStack(spacing: 0) {
+            FooterReading(title: String(localized: "Network")) {
+                Text(verbatim: "\(String(localized: "Network")) · \(live.connection ?? String(localized: "Offline"))".uppercased())
+                Text(verbatim: networkSpeed)
+            } details: {
+                NetworkDetails(connection: live.connection, peakReceived: live.peakReceived, peakSent: live.peakSent)
+            }
+            Spacer(minLength: 0)
+            FooterReading(title: live.metrics?.battery == nil ? String(localized: "Power") : String(localized: "Battery")) {
+                Text(verbatim: batteryLabel)
+                if let capacity { Text(verbatim: String(localized: "\(capacity)% health").uppercased()) }
+            } details: {
+                if let battery = live.metrics?.battery {
+                    BatteryDetails(battery: battery, details: live.details?.battery, capacity: capacity)
+                    Divider()
+                }
+                AccessoryDetails(devices: status?.bluetooth ?? [])
             }
         }
         .font(.system(size: 10.5, weight: .medium, design: .monospaced))
         .monospacedDigit()
         .lineLimit(1)
         .foregroundStyle(Surface.muted(scheme))
-        .padding(.horizontal, 28)
-        .padding(.vertical, 10)
+        // The readings have padding of their own, so their text lines up with the page.
+        .padding(.horizontal, 20)
+        .padding(.vertical, 4)
     }
 
     private var networkSpeed: String {
@@ -143,5 +155,37 @@ private struct StatusCombinedFooter: View {
         let cycles = live.details?.battery?.cycles
         let charge = "\(String(localized: "Battery")) \(bat.percent)%"
         return (cycles.map { "\(charge) · " + String(localized: "\($0) cycles") } ?? charge).uppercased()
+    }
+}
+
+/// One end of the footer. A click shows everything Roly knows about it.
+private struct FooterReading<Label: View, Details: View>: View {
+    let title: String
+    @ViewBuilder let label: Label
+    @ViewBuilder let details: Details
+    @State private var isOpen = false
+    @State private var isHovered = false
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        Button { isOpen.toggle() } label: {
+            HStack(spacing: 16) { label }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 6)
+                .background(Surface.ink(scheme).opacity(isHovered || isOpen ? 0.07 : 0), in: .rect(cornerRadius: Radius.control, style: .continuous))
+                .contentShape(.rect)
+        }
+        .buttonStyle(FocusablePlainButtonStyle())
+        .onHover { isHovered = $0 }
+        .accessibilityHint("Shows details")
+        .popover(isPresented: $isOpen, arrowEdge: .top) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(title).font(.headline)
+                details
+            }
+            .foregroundStyle(.primary)
+            .padding(16)
+            .frame(width: 320, alignment: .leading)
+        }
     }
 }
