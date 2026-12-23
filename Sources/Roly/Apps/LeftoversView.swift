@@ -209,9 +209,8 @@ struct LeftoversView: View {
         let rule = Surface.hairline(scheme)
         let sizedDesc = model.apps.filter { model.size(of: $0) != nil }
             .sorted { (model.size(of: $0) ?? 0) > (model.size(of: $1) ?? 0) }
-        let unused = Array(
-            sizedDesc.filter { $0.usage(isRunning: model.isRunning($0)) == .unused }.prefix(6)
-        )
+        let allUnused = sizedDesc.filter { $0.usage(isRunning: model.isRunning($0)) == .unused }
+        let unused = Array(allUnused.prefix(6))
         let topBytes = max(sizedDesc.first.flatMap { model.size(of: $0) } ?? 1, 1)
         let candidatePins = Array((unused.isEmpty ? sizedDesc : unused).prefix(4)).map { app -> SceneItem in
             let sz = model.size(of: app) ?? 0
@@ -238,12 +237,12 @@ struct LeftoversView: View {
                     .environment(\.cottonReservedLeftWidth, leftW)
                     .frame(width: W, height: geo.size.height)
 
-                    emptyChecklistColumn(ink: ink, muted: muted, rule: rule, unused: unused, topBytes: topBytes)
+                    emptyChecklistColumn(ink: ink, muted: muted, rule: rule, unused: unused, unusedCount: allUnused.count, topBytes: topBytes)
                         .frame(width: leftW, height: geo.size.height)
                         .clipped()
                 }
             } else if hidesArtwork {
-                emptyChecklistColumn(ink: ink, muted: muted, rule: rule, unused: unused, topBytes: topBytes)
+                emptyChecklistColumn(ink: ink, muted: muted, rule: rule, unused: unused, unusedCount: allUnused.count, topBytes: topBytes)
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
@@ -254,20 +253,20 @@ struct LeftoversView: View {
                         .frame(height: 210)
                         .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
 
-                        emptyChecklistBody(ink: ink, muted: muted, rule: rule, unused: unused, topBytes: topBytes)
+                        emptyChecklistBody(ink: ink, muted: muted, rule: rule, unused: unused, unusedCount: allUnused.count, topBytes: topBytes)
                     }
                 }
             }
         }
     }
 
-    private func emptyChecklistColumn(ink: Color, muted: Color, rule: Color, unused: [InstalledApp], topBytes: Int64) -> some View {
+    private func emptyChecklistColumn(ink: Color, muted: Color, rule: Color, unused: [InstalledApp], unusedCount: Int, topBytes: Int64) -> some View {
         ScrollView {
-            emptyChecklistBody(ink: ink, muted: muted, rule: rule, unused: unused, topBytes: topBytes)
+            emptyChecklistBody(ink: ink, muted: muted, rule: rule, unused: unused, unusedCount: unusedCount, topBytes: topBytes)
         }
     }
 
-    private func emptyChecklistBody(ink: Color, muted: Color, rule: Color, unused: [InstalledApp], topBytes: Int64) -> some View {
+    private func emptyChecklistBody(ink: Color, muted: Color, rule: Color, unused: [InstalledApp], unusedCount: Int, topBytes: Int64) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Choose an app")
@@ -292,7 +291,8 @@ struct LeftoversView: View {
                         .tracking(0.7)
                         .foregroundStyle(muted)
                     Spacer()
-                    Text("\(unused.count)")
+                    // The list below shows only the largest.
+                    Text(verbatim: unusedCount > unused.count ? "\(unused.count)/\(unusedCount)" : "\(unusedCount)")
                         .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
                         .foregroundStyle(muted)
                 }
@@ -300,17 +300,19 @@ struct LeftoversView: View {
                 .padding(.top, 16)
                 .padding(.bottom, 6)
 
-                ForEach(unused) { app in
-                    let appSize = model.size(of: app) ?? 0
-                    QuickPickAppRow(
-                        app: app,
-                        subtitle: quickSubtitle(for: app),
-                        isRunning: model.isRunning(app),
-                        isUnused: true,
-                        size: model.size(of: app),
-                        fraction: Double(appSize) / Double(topBytes)
-                    ) { commandPressed in
-                        selectQuickPick(app.id, commandPressed: commandPressed)
+                VStack(spacing: 0) {
+                    ForEach(unused) { app in
+                        let appSize = model.size(of: app) ?? 0
+                        QuickPickAppRow(
+                            app: app,
+                            subtitle: quickSubtitle(for: app),
+                            isRunning: model.isRunning(app),
+                            isUnused: true,
+                            size: model.size(of: app),
+                            fraction: Double(appSize) / Double(topBytes)
+                        ) { commandPressed in
+                            selectQuickPick(app.id, commandPressed: commandPressed)
+                        }
                     }
                 }
                 .padding(.bottom, 18)
