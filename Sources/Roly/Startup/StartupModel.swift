@@ -56,6 +56,10 @@ final class StartupModel {
         defer { changing = nil }
         let title = String(localized: "Startup item \(item.label)")
         await OperationGate.shared.run(title) {
+            guard manager.isStillBroken(item) else {
+                error = String(localized: "\(item.displayName) has changed, so nothing was moved.")
+                return
+            }
             let result = await history.remove([.init(path: item.file.path, size: 0, purpose: .leftover)], title: title)
             error = result.failures.first?.reason
         }

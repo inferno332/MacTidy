@@ -74,6 +74,11 @@ public struct StartupManager: Sendable {
         }
     }
 
+    /// Reads the launch file again, because an update or a new install may have brought the program back.
+    public func isStillBroken(_ item: StartupItem) -> Bool {
+        Self.read(item.file, scope: item.scope, overrides: [:])?.isRemovable == true
+    }
+
     /// Stops a job whose file is about to be removed. Unlike turning it off,
     /// this leaves no record that would block the app after a new install.
     private func unload(_ item: StartupItem) async {
