@@ -60,14 +60,14 @@ struct SavedPathRow: View {
 
     var body: some View {
         let isMissing = !FileManager.default.fileExists(atPath: path), parent = (path as NSString).deletingLastPathComponent
+        let name = Text((path as NSString).lastPathComponent)
         LabeledContent {
-            HStack {
-                Button("Show in Finder", systemImage: "folder", action: showInFinder).disabled(isMissing).help("Show in Finder")
-                Button("Remove from List", systemImage: "minus.circle", action: remove).help("Remove from List")
+            HStack(spacing: 2) {
+                SmallRowButton("Show in Finder", symbol: "folder", row: name, action: showInFinder).disabled(isMissing)
+                SmallRowButton("Remove from List", symbol: "minus.circle", row: name, action: remove)
             }
-            .labelStyle(.iconOnly).buttonStyle(.borderless)
         } label: {
-            Text((path as NSString).lastPathComponent).lineLimit(1).truncationMode(.middle)
+            name.lineLimit(1).truncationMode(.middle)
             Text((parent as NSString).abbreviatingWithTildeInPath).lineLimit(1).truncationMode(.middle)
             if isMissing { Label("Not found. It may have been moved, or its disk is not connected.", systemImage: "questionmark.circle") }
         }

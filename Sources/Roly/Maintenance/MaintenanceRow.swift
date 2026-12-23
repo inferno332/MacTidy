@@ -29,7 +29,7 @@ struct MaintenanceRow: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: 620, alignment: .leading)
                 if let lastRun {
-                    Text("Last run \(lastRun.formatted(.relative(presentation: .named)))")
+                    Text("Last run \(lastRun.relativeInSentence())")
                         .font(.system(size: 10.5, design: .monospaced))
                         .foregroundStyle(muted)
                         .padding(.top, 2)

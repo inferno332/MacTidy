@@ -13,14 +13,13 @@ struct MenuBarSettings: View {
             Toggle("Show a cup while Keep Mac Awake is on", isOn: $layout.showsAwake)
             ForEach(Array(layout.metrics.enumerated()), id: \.element) { index, metric in
                 LabeledContent {
-                    HStack {
-                        Button("Move Up", systemImage: "chevron.up") { layout.metrics.swapAt(index, index - 1) }
+                    HStack(spacing: 2) {
+                        SmallRowButton("Move Up", symbol: "chevron.up", row: metric.title) { layout.metrics.swapAt(index, index - 1) }
                             .disabled(index == 0)
-                        Button("Move Down", systemImage: "chevron.down") { layout.metrics.swapAt(index, index + 1) }
+                        SmallRowButton("Move Down", symbol: "chevron.down", row: metric.title) { layout.metrics.swapAt(index, index + 1) }
                             .disabled(index == layout.metrics.count - 1)
-                        Button("Remove", systemImage: "minus.circle") { layout.metrics.remove(at: index) }
+                        SmallRowButton("Remove", symbol: "minus.circle", row: metric.title) { layout.metrics.remove(at: index) }
                     }
-                    .labelStyle(.iconOnly).buttonStyle(.borderless)
                 } label: { Text(metric.title) }
             }
             Menu("Add a Value") {

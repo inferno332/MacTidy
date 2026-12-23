@@ -209,10 +209,11 @@ struct LedgerSearchField: View {
                     Image(systemName: "xmark")
                         .font(.system(size: 10, weight: .bold))
                         .foregroundStyle(muted)
-                        .frame(width: 16, height: 16)
+                        .frame(width: 22, height: 24)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .padding(.trailing, -4)
                 .accessibilityLabel("Clear")
             }
         }
@@ -436,6 +437,7 @@ struct LedgerMenuButton<Content: View>: View {
                 Image(systemName: "chevron.down")
                     .font(.system(size: 8.5, weight: .bold))
                     .foregroundStyle(ink.opacity(isEnabled ? 0.78 : 0.35))
+                    .accessibilityHidden(true)
             }
             .foregroundStyle(ink)
             .padding(.leading, compact ? 10 : 14)
@@ -454,6 +456,7 @@ struct LedgerMenuButton<Content: View>: View {
             }
             .contentShape(shape)
         }
+        .accessibilityLabel(title)
         .menuStyle(.button)
         .buttonStyle(FocusablePlainButtonStyle())
         .menuIndicator(.hidden)

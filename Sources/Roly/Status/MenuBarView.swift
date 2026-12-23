@@ -189,7 +189,7 @@ private struct LastCleanUpRow: View {
         HStack {
             Label {
                 if let last = history.batches.first(where: { $0.size > 0 }) {
-                    Text("\(bytes(last.size)) moved to the Trash \(last.date.formatted(.relative(presentation: .named)))").help(last.title)
+                    Text("\(bytes(last.size)) moved to the Trash \(last.date.relativeInSentence())").help(last.title)
                 } else {
                     Text("Nothing cleaned up yet")
                 }

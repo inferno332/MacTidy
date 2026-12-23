@@ -55,8 +55,12 @@ struct TopProcessesCard: View {
                         Menu {
                             Button("Quit…") { request = .init(name: group.name, process: group.main, force: false) }
                             Button("Force Quit…") { request = .init(name: group.name, process: group.main, force: true) }
-                        } label: { Image(systemName: "ellipsis") }
+                        } label: {
+                            // Taller than the row's text, without making the row taller.
+                            Image(systemName: "ellipsis").frame(width: 24, height: 24, alignment: .trailing).contentShape(.rect)
+                        }
                         .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
+                        .padding(.vertical, -4)
                         .disabled(!group.main.canStop)
                         .accessibilityLabel("Actions for \(group.name)")
                     }

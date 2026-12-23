@@ -121,7 +121,7 @@ private struct ConnectedDrives: View {
                     }
                     if drive.volumes.contains(where: \.isEjectable) {
                         Button("Eject", systemImage: "eject.fill") { eject(drive) }
-                            .labelStyle(.iconOnly).buttonStyle(.borderless).help("Eject \(drive.name)")
+                            .labelStyle(.iconOnly).ledgerGhostButton(compact: true).help("Eject \(drive.name)")
                     }
                 }
             }
