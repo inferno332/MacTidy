@@ -28,7 +28,7 @@ struct HistoryView: View {
                 ) {
                     HStack(spacing: 6) {
                         if !history.batches.isEmpty {
-                            LedgerSearchField(text: $query, prompt: String(localized: "Search by path"), width: isTableExpanded ? 210 : 148)
+                            LedgerSearchField(text: $query, prompt: String(localized: "Search by path"), width: isTableExpanded ? 210 : 168)
                         }
                         if !history.emptied.isEmpty && isTableExpanded {
                             Button("Clear Unavailable", systemImage: "text.badge.minus", action: history.forgetEmptied)
