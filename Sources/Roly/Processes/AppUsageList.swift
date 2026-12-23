@@ -143,6 +143,9 @@ struct AppUsageList: View {
                 Text(title)
                 if sort.key == key { Image(systemName: sort.ascending ? "chevron.up" : "chevron.down").font(.caption2) }
             }
+            // The whole height of the header row takes the click.
+            .frame(height: 28)
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .foregroundStyle(sort.key == key ? Surface.ink(scheme) : Surface.muted(scheme))
