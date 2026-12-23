@@ -3,9 +3,8 @@ import SwiftUI
 import RolyArt
 import RolyCore
 
-/// Full-sheet Overview ("The Archivist's Cotton Sheet"): one unbroken cotton / Charcoal Rag page
-/// with Swiss hairline typography & live metrics on the left and Roly's full-height torn-paper
-/// studio alcove on the right — zero horizontal banner cut, zero floating rounded boxes.
+/// The state of the Mac on one page: advice, readings and the heaviest apps, beside a paper map of
+/// whichever reading was clicked.
 struct StatusView: View {
     @Environment(LiveModel.self) private var live
     @Environment(\.colorScheme) private var scheme
@@ -13,15 +12,18 @@ struct StatusView: View {
     let startup: StartupModel
     let processes: ProcessesModel
     let clean: CleanModel
-    let updates: UpdatesModel
+    let appsSize: Int64
     let open: (Page) -> Void
-    @AppStorage(CleanModel.lastReadyBytesKey) private var lastReadyBytes = 0
+    @AppStorage("processSortKey") private var sortKey = ProcessSort.Key.memory
+    @State private var showsDisk = false
+    @State private var focus = MapFocus()
+    /// The app just clicked on the map.
+    @State private var revealed: ProcessGroup.ID?
 
     var body: some View {
         let broken = startup.items.count(where: \.isProgramMissing)
         let newCount = startup.newLabels.count
-        let topCount = processes.idleHelpers.isEmpty ? 6 : 4
-        let metrics = live.metrics
+        let topCount = processes.idleHelpers.isEmpty ? 8 : 5
 
         SlidingCottonSheet(mode: .split) {
             VStack(spacing: 0) {
@@ -44,6 +46,7 @@ struct StatusView: View {
                             status: model.status,
                             brokenStartupItems: broken,
                             newStartupItems: newCount,
+                            subject: subject,
                             open: open
                         )
 
@@ -52,6 +55,8 @@ struct StatusView: View {
                             model: processes,
                             search: "",
                             startup: startup.items,
+                            revealed: $revealed,
+                            focus: focus,
                             compactColumns: true,
                             top: .init(count: topCount) { open(.processes) }
                         )
@@ -70,21 +75,15 @@ struct StatusView: View {
             }
             .besideArtwork(maxWidth: 920)
         } wideStage: {
-            CottonOverviewStage(
-                cpuPercent: metrics?.cpuPercent ?? 0,
-                memoryPercent: metrics?.memory?.percent ?? 0,
-                diskPercent: metrics?.disk?.percent ?? 0,
-                labels: labels
-            ) { part in
-                switch part {
-                case .cpu, .memory:
-                    open(.processes)
-                case .disk:
-                    open(.disk)
-                case .roly, .parcels:
-                    open(.clean)
-                case .papers:
-                    open(.updates)
+            PaperMapStage {
+                VStack(spacing: 10) {
+                    MapHeader(subject: subject, subjects: MapSubject.allCases)
+                    if showsDisk {
+                        StorageMap(clean: clean, appsSize: appsSize, focus: focus, open: open)
+                    } else {
+                        UsageMap(model: processes, startup: startup.items, measure: subject.wrappedValue == .cpu ? .cpu : .memory,
+                                 focus: focus, reveal: reveal, openOthers: { open(.processes) })
+                    }
                 }
             }
         }
@@ -99,17 +98,15 @@ struct StatusView: View {
         }
     }
 
-    /// What the last scan and the last check found, on the things around Roly.
-    private var labels: [OfficePart: SceneItem] {
-        // The same number as the Clean Up tab shows, which changes as apps open and quit.
-        let ready = clean.hasScanned ? clean.readySize : Int64(lastReadyBytes)
-        var labels = [OfficePart.parcels: SceneItem(
-            id: "clean", title: Page.clean.title, detail: ready > 0 ? bytes(ready) : "")]
-        if updates.pendingCount > 0 {
-            labels[.papers] = SceneItem(id: "updates", title: Page.updates.title, detail: updates.pendingCount.formatted())
+    /// The list and the map show the same reading, except while the map shows the disk.
+    private var subject: Binding<MapSubject> {
+        Binding { showsDisk ? .disk : [.cpu, .power].contains(sortKey) ? .cpu : .memory } set: {
+            showsDisk = $0 == .disk
+            if $0 != .disk { sortKey = $0 == .cpu ? .cpu : .memory }
         }
-        return labels
     }
+
+    private func reveal(_ id: ProcessGroup.ID) { revealed = id }
 }
 
 private struct StatusCombinedFooter: View {

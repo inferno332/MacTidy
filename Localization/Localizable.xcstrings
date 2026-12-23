@@ -310,6 +310,16 @@
         }
       }
     },
+    "%@ of %lld cores": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ / %lld nhân"
+          }
+        }
+      }
+    },
     "%@ quit.": {
       "localizations": {
         "vi": {
@@ -1199,16 +1209,6 @@
         }
       }
     },
-    "%lld-core GPU": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "GPU %lld nhân"
-          }
-        }
-      }
-    },
     ".dmg and .pkg files in Downloads and Desktop that you have not used for 2 weeks.": {
       "localizations": {
         "vi": {
@@ -1649,6 +1649,16 @@
         }
       }
     },
+    "App": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ứng dụng"
+          }
+        }
+      }
+    },
     "App Store": {
       "localizations": {
         "vi": {
@@ -1779,12 +1789,12 @@
         }
       }
     },
-    "Apps and processes (%lld)": {
+    "Apps and processes": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ứng dụng và tiến trình (%lld)"
+            "value": "Ứng dụng và tiến trình"
           }
         }
       }
@@ -2573,16 +2583,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Xóa…"
-          }
-        }
-      }
-    },
-    "Click any folder below to inspect space immediately": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bấm vào bất kỳ thư mục nào bên dưới để xem dung lượng ngay"
           }
         }
       }
@@ -3715,6 +3715,16 @@
         }
       }
     },
+    "Files and macOS": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp và macOS"
+          }
+        }
+      }
+    },
     "Files go to the Trash and can be restored in History. Apple's own preference files are never listed.": {
       "localizations": {
         "vi": {
@@ -3941,6 +3951,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dung lượng trống"
+          }
+        }
+      }
+    },
+    "Free space on this disk": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dung lượng trống trên ổ đĩa này"
           }
         }
       }
@@ -4354,16 +4374,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lịch sử"
-          }
-        }
-      }
-    },
-    "Home Folder": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Thư mục nhà"
           }
         }
       }
@@ -6460,6 +6470,56 @@
         }
       }
     },
+    "Open Apps to see each one": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở Ứng dụng để xem từng ứng dụng"
+          }
+        }
+      }
+    },
+    "Open Clean Up to look through it": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở Dọn dẹp để xem qua"
+          }
+        }
+      }
+    },
+    "Open Clean Up to select it": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở Dọn dẹp để chọn"
+          }
+        }
+      }
+    },
+    "Open Disk Usage": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở Ổ đĩa"
+          }
+        }
+      }
+    },
+    "Open Disk to see which folders are large": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở Ổ đĩa để xem thư mục nào lớn"
+          }
+        }
+      }
+    },
     "Open History": {
       "localizations": {
         "vi": {
@@ -6646,6 +6706,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lỗi khác"
+          }
+        }
+      }
+    },
+    "Others": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khác"
+          }
+        }
+      }
+    },
+    "Others and macOS": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khác và macOS"
           }
         }
       }
@@ -6926,16 +7006,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trang trước"
-          }
-        }
-      }
-    },
-    "Process": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tiến trình"
           }
         }
       }
@@ -7975,6 +8045,16 @@
         }
       }
     },
+    "Safe to clean": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dọn được"
+          }
+        }
+      }
+    },
     "Same content, over 20 MB. The oldest copy is kept and not listed. Copies made in Finder may share space, so removing them can free less.": {
       "localizations": {
         "vi": {
@@ -8375,6 +8455,16 @@
         }
       }
     },
+    "Show Larger Map": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở rộng bản đồ"
+          }
+        }
+      }
+    },
     "Show Program in Finder": {
       "localizations": {
         "vi": {
@@ -8435,6 +8525,16 @@
         }
       }
     },
+    "Show a larger map (⌘\\)": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở rộng bản đồ (⌘\\)"
+          }
+        }
+      }
+    },
     "Show desktop icons again?": {
       "localizations": {
         "vi": {
@@ -8451,6 +8551,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hiện trong Finder"
+          }
+        }
+      }
+    },
+    "Show in List": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện trong danh sách"
           }
         }
       }
@@ -9595,6 +9705,16 @@
         }
       }
     },
+    "To review": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cần xem lại"
+          }
+        }
+      }
+    },
     "Tools": {
       "localizations": {
         "vi": {
@@ -10197,26 +10317,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dùng Mole CLI của tw93 (GPL-3.0). Không liên kết với dự án Mole."
-          }
-        }
-      }
-    },
-    "Uses the most CPU. Show it in the list.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dùng nhiều CPU nhất. Bấm để xem trong danh sách."
-          }
-        }
-      }
-    },
-    "Uses the most memory. Show it in the list.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dùng nhiều bộ nhớ nhất. Bấm để xem trong danh sách."
           }
         }
       }

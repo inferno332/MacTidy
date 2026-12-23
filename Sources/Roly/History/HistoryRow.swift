@@ -34,7 +34,8 @@ struct HistoryRow: View {
                             Text(batch.title)
                                 .font(.system(size: 13.5, weight: .semibold))
                                 .foregroundStyle(ink)
-                            Text("\(batch.date, format: .dateTime.day().month().hour().minute()) · \(fileCountText) · \(bytes(batch.size))")
+                            // The heading above names the day.
+                            Text("\(batch.date, format: .dateTime.hour().minute()) · \(fileCountText) · \(bytes(batch.size))")
                                 .font(.system(size: 11, design: .monospaced))
                                 .monospacedDigit()
                                 .foregroundStyle(muted)

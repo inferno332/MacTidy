@@ -161,12 +161,7 @@ struct DiskStart: View {
                 }
                 .frame(height: 6)
 
-                HStack(spacing: 10) {
-                    Text("\(Int(disk.percent.rounded()))% used")
-                    Text(verbatim: "·")
-                    Text("Click any folder below to inspect space immediately")
-                        .lineLimit(1)
-                }
+                Text("\(Int(disk.percent.rounded()))% used")
                 .font(.system(size: 11, design: .monospaced))
                 .monospacedDigit()
                 .foregroundStyle(muted)
@@ -194,13 +189,13 @@ struct DiskStart: View {
 
     private var quickTargets: [QuickTarget] {
         var targets: [QuickTarget] = [
-            QuickTarget(id: "home", title: String(localized: "Home Folder"), subtitle: "~", url: .homeDirectory),
             QuickTarget(id: "root", title: String(localized: "Whole Disk"), subtitle: "/", url: URL(filePath: "/")),
         ]
         for volume in volumes {
             targets.append(QuickTarget(id: "vol-\(volume.url.path)", title: volume.name, subtitle: volume.url.path, url: volume.url))
         }
-        let known = Set(targets.map { $0.url.path })
+        // The large button scans the home folder.
+        let known = Set(targets.map { $0.url.path } + [URL.homeDirectory.path])
         for path in model.recent.paths where !known.contains(path) {
             let url = URL(filePath: path)
             targets.append(QuickTarget(

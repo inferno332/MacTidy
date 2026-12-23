@@ -13,6 +13,8 @@ struct AppUsageList: View {
     var isGrouped = true
     /// The app to scroll to and mark. Cleared a moment later.
     var revealed: Binding<ProcessGroup.ID?> = .constant(nil)
+    /// The map beside the list.
+    var focus: MapFocus?
     /// Hides secondary Power & PID columns when the cotton sheet is in compact 46% split mode.
     var compactColumns = false
     /// Shows only the heaviest apps, after the pinned ones, with a button that opens the whole list.
@@ -65,9 +67,9 @@ struct AppUsageList: View {
             HStack(spacing: 12) {
                 Group {
                     if top == nil {
-                        header(String(localized: "Apps and processes (\(groups.count))").uppercased(), .name, help: String(localized: "Sort by name"))
+                        header(String(localized: "Apps and processes").uppercased(), .name, help: String(localized: "Sort by name"))
                     } else {
-                        Text(String(localized: "Process").uppercased())
+                        Text(String(localized: "App").uppercased())
                             .foregroundStyle(muted)
                     }
                 }
@@ -131,7 +133,7 @@ struct AppUsageList: View {
 
     private func row(_ group: ProcessGroup, isPinned: Bool, isExpanded: Binding<Bool>? = nil, isMember: Bool = false) -> some View {
         AppUsageRow(group: group, startup: startup, isExpandedValue: isExpanded?.wrappedValue ?? false, isPinnedValue: isPinned,
-                    compactColumns: compactColumns, isExpanded: isExpanded, isMember: isMember,
+                    compactColumns: compactColumns, isExpanded: isExpanded, isMember: isMember, focus: focus,
                     pin: isGrouped && !isMember ? .init(isPinned: isPinned) { togglePin(group.id) } : nil) {
             request = .init(name: group.name, process: group.main, force: $0)
         }

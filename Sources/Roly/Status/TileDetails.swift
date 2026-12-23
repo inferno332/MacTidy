@@ -8,6 +8,7 @@ struct TileButton<Label: View, Details: View>: View {
     let title: String
     var actionTitle: String? = nil
     var action: (() -> Void)? = nil
+    var onOpen: () -> Void = {}
     @ViewBuilder let label: Label
     @ViewBuilder let details: Details
     @State private var isOpen = false
@@ -15,7 +16,10 @@ struct TileButton<Label: View, Details: View>: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        Button { isOpen.toggle() } label: {
+        Button {
+            isOpen.toggle()
+            if isOpen { onOpen() }
+        } label: {
             label
                 .background(isHovered || isOpen ? Surface.ink(scheme).opacity(0.05) : Color.clear)
                 .overlay(alignment: .bottomTrailing) {

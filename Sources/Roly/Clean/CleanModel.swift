@@ -43,6 +43,12 @@ final class CleanModel {
         return all.totalSize - all.rebuildableSize
     }
 
+    /// For the Overview, before the next scan.
+    private func saveTotals() {
+        UserDefaults.standard.set(Int(readySize), forKey: Self.lastReadyBytesKey)
+        UserDefaults.standard.set(Int(inUseSize + reviewSize), forKey: Self.lastReviewBytesKey)
+    }
+
     private func countSafe() {
         let safe = Array(items.values.joined()).rebuildable(whileOpen: openApps)
         if readySize != safe.ready { readySize = safe.ready }
@@ -61,6 +67,7 @@ final class CleanModel {
 
     static let hasScannedOnceKey = "cleanHasScannedOnce"
     static let lastReadyBytesKey = "cleanLastReadyBytes"
+    static let lastReviewBytesKey = "cleanLastReviewBytes"
 
     func scan() {
         cancel()
@@ -84,7 +91,7 @@ final class CleanModel {
             guard !Task.isCancelled else { return }
             isScanning = false
             hasScanned = true
-            UserDefaults.standard.set(Int(readySize), forKey: Self.lastReadyBytesKey)
+            saveTotals()
             // Nothing is selected here: what moves is the user's own choice.
             Notifier.shared.finished(
                 String(localized: "The scan is done"),
@@ -306,6 +313,6 @@ final class CleanModel {
         let moved = Set(chosen.flatMap(\.requests).map(\.path)).subtracting(outcome.failures.map(\.path))
         items = items.mapValues { $0.afterMoving(moved) }.filter { !$0.value.isEmpty }
         selection.subtract(ids)
-        UserDefaults.standard.set(Int(readySize), forKey: Self.lastReadyBytesKey)
+        saveTotals()
     }
 }

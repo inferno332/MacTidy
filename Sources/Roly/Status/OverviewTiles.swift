@@ -10,6 +10,8 @@ struct OverviewTiles: View {
     let status: SystemStatus?
     let brokenStartupItems: Int
     let newStartupItems: Int
+    /// What the map beside the readings shows. A click on a reading changes it.
+    @Binding var subject: MapSubject
     let open: (Page) -> Void
 
     var body: some View {
@@ -76,8 +78,9 @@ struct OverviewTiles: View {
 
     private func cpuCell(_ load: Double?, _ details: DetailMetrics?, compactLayout: Bool) -> some View {
         let isWarn = (details?.cpuTemperature ?? 0) >= 95
-        return TileButton(title: "CPU", actionTitle: String(localized: "Open \(Page.processes.title) →"), action: { open(.processes) }) {
+        return TileButton(title: "CPU", actionTitle: String(localized: "Open \(Page.processes.title) →"), action: { open(.processes) }, onOpen: { subject = .cpu }) {
             SheetMetricCell(
+                isOnMap: subject == .cpu,
                 label: "CPU",
                 tag: tempText(details?.cpuTemperature),
                 tagIsWarning: isWarn,
@@ -101,8 +104,9 @@ struct OverviewTiles: View {
         let tag: String? = memory.map {
             $0.pressure == .critical ? String(localized: "OVERLOADED") : isTight ? String(localized: "TIGHT") : String(localized: "NORMAL")
         }
-        return TileButton(title: String(localized: "Memory"), actionTitle: String(localized: "Open \(Page.processes.title) →"), action: { open(.processes) }) {
+        return TileButton(title: String(localized: "Memory"), actionTitle: String(localized: "Open \(Page.processes.title) →"), action: { open(.processes) }, onOpen: { subject = .memory }) {
             SheetMetricCell(
+                isOnMap: subject == .memory,
                 label: String(localized: "Memory"),
                 tag: tag,
                 tagIsWarning: isTight,
@@ -122,8 +126,9 @@ struct OverviewTiles: View {
     private func diskCell(_ disk: LiveMetrics.Usage?, _ activity: DetailMetrics.DiskActivity?, compactLayout: Bool) -> some View {
         let used = shortBytes(Double(disk?.used ?? 0)), free = shortBytes(Double(disk?.free ?? 0))
         let isWarn = (disk?.percent ?? 0) >= 90
-        return TileButton(title: String(localized: "Disk"), actionTitle: String(localized: "Open \(Page.disk.title) →"), action: { open(.disk) }) {
+        return TileButton(title: String(localized: "Disk"), actionTitle: String(localized: "Open \(Page.disk.title) →"), action: { open(.disk) }, onOpen: { subject = .disk }) {
             SheetMetricCell(
+                isOnMap: subject == .disk,
                 label: String(localized: "Disk"),
                 tag: String(localized: "\(free.number) \(free.unit) free"),
                 tagIsWarning: isWarn,
@@ -167,7 +172,7 @@ struct OverviewTiles: View {
     private func gpuRow(_ load: Double?, _ temperature: Double?) -> some View {
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
-        let coresText = Self.gpuCores.map { String(localized: "\($0)-core GPU") } ?? String(localized: "Graphics")
+        let coresText = Self.gpuCores.map { String(localized: "\($0) cores") } ?? String(localized: "Graphics")
         return TileButton(title: "GPU") {
             HStack(spacing: 8) {
                 Text(verbatim: "GPU")
@@ -198,6 +203,8 @@ struct OverviewTiles: View {
 }
 
 private struct SheetMetricCell: View {
+    var isOnMap = false
+    @Environment(\.cottonStageAvailable) private var hasMap
     let label: String
     let tag: String?
     let tagIsWarning: Bool
@@ -259,6 +266,7 @@ private struct SheetMetricCell: View {
         .padding(.trailing, trailingPad ? (isFourColumn ? 14 : 16) : 2)
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .background(isHovered ? ink.opacity(0.035) : Color.clear)
+        .overlay(alignment: .top) { if isOnMap, hasMap { Rectangle().fill(ink).frame(height: 2) } }
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }
     }
