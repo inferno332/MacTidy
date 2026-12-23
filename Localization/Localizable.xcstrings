@@ -170,6 +170,16 @@
         }
       }
     },
+    "%@ has changed, so nothing was moved.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ đã thay đổi nên không có gì bị chuyển đi."
+          }
+        }
+      }
+    },
     "%@ is installed again, so its data was not moved.": {
       "localizations": {
         "vi": {
