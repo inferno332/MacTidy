@@ -651,6 +651,16 @@
         }
       }
     },
+    "%lld forgotten background tools": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld công cụ nền bị bỏ quên"
+          }
+        }
+      }
+    },
     "%lld hr": {
       "localizations": {
         "vi": {
@@ -1158,6 +1168,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "1 tệp"
+          }
+        }
+      }
+    },
+    "1 forgotten background tool": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 công cụ nền bị bỏ quên"
           }
         }
       }
@@ -2450,16 +2470,6 @@
         }
       }
     },
-    "Click a suitcase above, a suggestion below, or any row on the left to review its data. Hold ⌘ to select several.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nhấn vào một chiếc vali ở trên, một gợi ý bên dưới hoặc một dòng ở bên trái để xem dữ liệu. Giữ ⌘ để chọn nhiều ứng dụng."
-          }
-        }
-      }
-    },
     "Click any folder below to inspect space immediately": {
       "localizations": {
         "vi": {
@@ -3418,6 +3428,16 @@
         }
       }
     },
+    "Expand Table": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở rộng bảng"
+          }
+        }
+      }
+    },
     "External Drives": {
       "localizations": {
         "vi": {
@@ -4267,6 +4287,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chỉ để xem"
+          }
+        }
+      }
+    },
+    "Inspect": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem"
           }
         }
       }
@@ -6113,6 +6143,16 @@
         }
       }
     },
+    "Open Startup Items": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở Mục khởi động"
+          }
+        }
+      }
+    },
     "Open System Settings": {
       "localizations": {
         "vi": {
@@ -6129,6 +6169,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mở Thùng rác"
+          }
+        }
+      }
+    },
+    "Open Updates": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở Cập nhật"
           }
         }
       }
@@ -6399,6 +6449,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nhân hiệu năng: %lld%%"
+          }
+        }
+      }
+    },
+    "Pick an app on the left, a suggestion below, or click a parcel to inspect its data. Hold ⌘ to select several.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn ứng dụng bên trái, gợi ý bên dưới, hoặc bấm vào gói hàng để xem dữ liệu. Giữ ⌘ để chọn nhiều mục."
           }
         }
       }
@@ -7175,6 +7235,16 @@
         }
       }
     },
+    "Review →": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem kỹ →"
+          }
+        }
+      }
+    },
     "Review, then move the selected items to the Trash (⌘⌫)": {
       "localizations": {
         "vi": {
@@ -7618,16 +7688,6 @@
         }
       }
     },
-    "Search name, PID, or :port": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tìm tên, PID hoặc :cổng"
-          }
-        }
-      }
-    },
     "Search by path": {
       "localizations": {
         "vi": {
@@ -7644,6 +7704,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tìm mục"
+          }
+        }
+      }
+    },
+    "Search name, PID, or :port": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tìm tên, PID hoặc :cổng"
           }
         }
       }
@@ -7724,6 +7794,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bỏ chọn tất cả"
+          }
+        }
+      }
+    },
+    "Select Recommended": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn đề xuất"
           }
         }
       }
@@ -7868,12 +7948,22 @@
         }
       }
     },
-    "Show Scene": {
+    "Show Roly’s studio scene (⌘\\)": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hiện cảnh"
+            "value": "Hiện góc làm việc của Roly (⌘\\)"
+          }
+        }
+      }
+    },
+    "Show Studio Scene": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện góc Roly"
           }
         }
       }
@@ -8034,26 +8124,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bỏ qua vì đang mở: %@."
-          }
-        }
-      }
-    },
-    "Slide the paper sheet left to open Roly’s studio scene": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trượt tờ giấy sang trái để mở rộng cảnh làm việc của Roly"
-          }
-        }
-      }
-    },
-    "Slide the paper sheet right for a wider multi-column table": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trượt tờ giấy sang phải để mở rộng bảng nhiều cột"
           }
         }
       }
@@ -9514,6 +9584,16 @@
         }
       }
     },
+    "Use a wider multi-column table (⌘\\)": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở rộng bảng nhiều cột (⌘\\)"
+          }
+        }
+      }
+    },
     "Use at least two of Control, Option, Shift and Command.": {
       "localizations": {
         "vi": {
@@ -9960,16 +10040,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sóng Wi-Fi"
-          }
-        }
-      }
-    },
-    "Wide Table": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mở rộng bảng"
           }
         }
       }

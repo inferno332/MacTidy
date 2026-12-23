@@ -76,7 +76,7 @@ struct OverviewTiles: View {
 
     private func cpuCell(_ load: Double?, _ details: DetailMetrics?, compactLayout: Bool) -> some View {
         let isWarn = (details?.cpuTemperature ?? 0) >= 95
-        return TileButton(title: "CPU") {
+        return TileButton(title: "CPU", actionTitle: String(localized: "Open \(Page.processes.title) →"), action: { open(.processes) }) {
             SheetMetricCell(
                 label: "CPU",
                 tag: tempText(details?.cpuTemperature),
@@ -101,7 +101,7 @@ struct OverviewTiles: View {
         let tag: String? = memory.map {
             $0.pressure == .critical ? String(localized: "OVERLOADED") : isTight ? String(localized: "TIGHT") : String(localized: "NORMAL")
         }
-        return TileButton(title: String(localized: "Memory")) {
+        return TileButton(title: String(localized: "Memory"), actionTitle: String(localized: "Open \(Page.processes.title) →"), action: { open(.processes) }) {
             SheetMetricCell(
                 label: String(localized: "Memory"),
                 tag: tag,
@@ -122,7 +122,7 @@ struct OverviewTiles: View {
     private func diskCell(_ disk: LiveMetrics.Usage?, _ activity: DetailMetrics.DiskActivity?, compactLayout: Bool) -> some View {
         let used = shortBytes(Double(disk?.used ?? 0)), free = shortBytes(Double(disk?.free ?? 0))
         let isWarn = (disk?.percent ?? 0) >= 90
-        return TileButton(title: String(localized: "Disk")) {
+        return TileButton(title: String(localized: "Disk"), actionTitle: String(localized: "Open \(Page.disk.title) →"), action: { open(.disk) }) {
             SheetMetricCell(
                 label: String(localized: "Disk"),
                 tag: String(localized: "\(free.number) \(free.unit) free"),
@@ -187,6 +187,7 @@ struct OverviewTiles: View {
                     .font(.system(size: 13, weight: .bold, design: .monospaced))
                     .monospacedDigit()
                     .foregroundStyle(ink)
+                    .padding(.trailing, 16)
             }
             .padding(.vertical, 9)
             .contentShape(Rectangle())

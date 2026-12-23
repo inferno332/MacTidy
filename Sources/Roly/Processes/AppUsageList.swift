@@ -78,6 +78,7 @@ struct AppUsageList: View {
                         .frame(width: AppUsageRow.powerWidth, alignment: .trailing)
                     Group { if top == nil { header("PID", .pid) } else { Text(verbatim: "PID") } }
                         .frame(width: AppUsageRow.pidWidth, alignment: .trailing)
+                    Color.clear.frame(width: AppUsageRow.infoWidth, height: 1)
                 }
                 Color.clear.frame(width: AppUsageRow.menuWidth, height: 1)
             }
@@ -93,7 +94,7 @@ struct AppUsageList: View {
             StopResultBanner(model: model, request: $request)
             ScrollView {
                 LazyVStack(spacing: 0) {
-                    IdleHelpersSection(model: model)
+                    IdleHelpersSection(model: model, compact: top != nil, openAll: top?.showAll)
                     ForEach(groups) { group in
                         row(group, isPinned: currentPins.contains(group.id), isExpanded: isGrouped ? binding(for: group) : nil)
                         if isGrouped, isOpen(group) {

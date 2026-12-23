@@ -116,7 +116,7 @@ struct DiskStart: View {
 
     private var kickerText: String {
         if let disk = live.metrics?.disk {
-            return String(localized: "DISK USAGE · \(bytes(disk.total).uppercased())")
+            return String(localized: "DISK USAGE · \(capacityBytes(disk.total).uppercased())")
         }
         return String(localized: "DISK USAGE")
     }
@@ -133,17 +133,17 @@ struct DiskStart: View {
             VStack(alignment: .leading, spacing: 9) {
                 HStack(alignment: .firstTextBaseline) {
                     HStack(alignment: .firstTextBaseline, spacing: 7) {
-                        Text(bytes(disk.used))
+                        Text(capacityBytes(disk.used))
                             .font(.system(size: 24, weight: .heavy))
                             .tracking(-0.5)
                             .monospacedDigit()
                             .foregroundStyle(ink)
-                        Text("used of \(bytes(disk.total))")
+                        Text("used of \(capacityBytes(disk.total))")
                             .font(.system(size: 12.5))
                             .foregroundStyle(muted)
                     }
                     Spacer()
-                    Text("\(bytes(disk.free)) available")
+                    Text("\(capacityBytes(disk.free)) available")
                         .font(.system(size: 11.5, weight: .bold, design: .monospaced))
                         .monospacedDigit()
                         .foregroundStyle(isTight ? warn : ok)

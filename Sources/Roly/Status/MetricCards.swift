@@ -10,20 +10,16 @@ struct MetricCards: View {
 
     private enum Cell: Identifiable {
         case cpu(Double)
-        case gpu(Double)
         case memory(LiveMetrics.Usage)
         case disk(LiveMetrics.Usage)
-        case battery(LiveMetrics.Battery)
-        case network(LiveMetrics.Network)
+        case gpu(Double)
 
         var id: String {
             switch self {
             case .cpu: "cpu"
-            case .gpu: "gpu"
             case .memory: "memory"
             case .disk: "disk"
-            case .battery: "battery"
-            case .network: "network"
+            case .gpu: "gpu"
             }
         }
     }
@@ -32,11 +28,11 @@ struct MetricCards: View {
         let cells = availableCells
         let rule = Surface.hairline(scheme)
 
-        if !cells.isEmpty {
-            let rows = stride(from: 0, to: cells.count, by: 2).map { index in
-                (cells[index], index + 1 < cells.count ? cells[index + 1] : nil)
-            }
-            VStack(spacing: 0) {
+        VStack(spacing: 0) {
+            if !cells.isEmpty {
+                let rows = stride(from: 0, to: cells.count, by: 2).map { index in
+                    (cells[index], index + 1 < cells.count ? cells[index + 1] : nil)
+                }
                 ForEach(Array(rows.enumerated()), id: \.offset) { _, pair in
                     HStack(spacing: 0) {
                         cellView(pair.0)
@@ -50,6 +46,11 @@ struct MetricCards: View {
                     .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
                 }
             }
+
+            if live.metrics?.network != nil || live.metrics?.battery != nil {
+                telemetryStrip
+                    .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
+            }
         }
     }
 
@@ -57,11 +58,9 @@ struct MetricCards: View {
         guard let metrics = live.metrics else { return [] }
         var result: [Cell] = []
         if let cpu = metrics.cpuPercent { result.append(.cpu(cpu)) }
-        if let gpu = metrics.gpuPercent { result.append(.gpu(gpu)) }
         if let memory = metrics.memory { result.append(.memory(memory)) }
         if let disk = metrics.disk { result.append(.disk(disk)) }
-        if let battery = metrics.battery { result.append(.battery(battery)) }
-        if let network = metrics.network { result.append(.network(network)) }
+        if let gpu = metrics.gpuPercent { result.append(.gpu(gpu)) }
         return result
     }
 
@@ -84,18 +83,52 @@ struct MetricCards: View {
         case .disk(let disk):
             link(.disk) {
                 MetricCard(title: String(localized: "Disk"), symbol: "internaldrive", color: .softTeal, percent: disk.percent,
-                           detail: String(localized: "\(bytes(disk.free)) left"))
+                           detail: String(localized: "\(capacityBytes(disk.free)) left"))
             }
-        case .battery(let battery):
-            link(.status) {
-                MetricCard(title: String(localized: "Battery"), symbol: battery.isCharging ? "bolt.fill" : "battery.75percent", color: .softGreen,
-                           percent: Double(battery.percent),
-                           detail: battery.isFull ? String(localized: "Full") : battery.isCharging ? String(localized: "Charging") : battery.isPluggedIn ? String(localized: "Plugged in, not charging") : String(localized: "On battery"),
-                           isLowBad: true)
-            }
-        case .network(let network):
-            link(.status) { compactNetwork(network) }
         }
+    }
+
+    /// Compact 1-line network + battery strip replacing a 3rd metric row so the popover fits comfortably on 13"/14" screens.
+    private var telemetryStrip: some View {
+        let ink = Surface.ink(scheme)
+        let muted = Surface.muted(scheme)
+        let warn = Surface.warn(scheme)
+        let net = live.metrics?.network
+        let bat = live.metrics?.battery
+        let isLowBattery = (bat.map { !$0.isCharging && !$0.isPluggedIn && $0.percent <= 15 }) ?? false
+
+        return RuledMetricButton(action: { open(.status) }) {
+            HStack(spacing: 10) {
+                if let net {
+                    HStack(spacing: 5) {
+                        Text(verbatim: (live.connection ?? "OFFLINE").uppercased())
+                            .foregroundStyle(muted)
+                        Text(verbatim: "↓ \(shortRate(net.bytesIn))")
+                            .foregroundStyle(ink)
+                            .accessibilityLabel("Download \(shortRate(net.bytesIn))")
+                        Text(verbatim: "↑ \(shortRate(net.bytesOut))")
+                            .foregroundStyle(muted)
+                            .accessibilityLabel("Upload \(shortRate(net.bytesOut))")
+                    }
+                    .lineLimit(1)
+                }
+                Spacer(minLength: 6)
+                if let bat {
+                    HStack(spacing: 4) {
+                        Image(systemName: bat.isCharging ? "bolt.fill" : "battery.75percent")
+                            .font(.system(size: 9.5, weight: .semibold))
+                        Text(verbatim: "\(bat.percent)%")
+                    }
+                    .foregroundStyle(isLowBattery ? warn : (bat.isCharging ? Surface.ok(scheme) : muted))
+                }
+            }
+            .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+            .monospacedDigit()
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity)
+        }
+        .help(String(localized: "Open \(Page.status.title)"))
     }
 
     /// A cell leads to the page with more about it.
@@ -112,30 +145,6 @@ struct MetricCards: View {
         case .critical: String(localized: "Overloaded")
         }
         return [String(localized: "Memory pressure: \(pressure)"), String(localized: "Swap on disk: \(memoryBytes(memory.swapUsed))")].joined(separator: "\n")
-    }
-
-    private func compactNetwork(_ network: LiveMetrics.Network) -> some View {
-        let ink = Surface.ink(scheme)
-        let muted = Surface.muted(scheme)
-
-        return VStack(alignment: .leading, spacing: 5) {
-            Text(String(localized: "Network").uppercased())
-                .font(.system(size: 10, weight: .bold, design: .monospaced))
-                .tracking(0.5)
-                .foregroundStyle(muted)
-            Label(shortRate(network.bytesIn), systemImage: "arrow.down")
-                .font(.system(size: 11.5, weight: .semibold, design: .monospaced))
-                .foregroundStyle(ink)
-                .accessibilityLabel("Download \(shortRate(network.bytesIn))")
-            Label(shortRate(network.bytesOut), systemImage: "arrow.up")
-                .font(.system(size: 11.5, design: .monospaced))
-                .foregroundStyle(muted)
-                .accessibilityLabel("Upload \(shortRate(network.bytesOut))")
-        }
-        .monospacedDigit()
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 

@@ -49,11 +49,11 @@ enum Surface {
     }
 
     static func hairline(_ scheme: ColorScheme) -> Color {
-        ink(scheme).opacity(scheme == .dark ? 0.10 : 0.095)
+        ink(scheme).opacity(scheme == .dark ? 0.13 : 0.095)
     }
 
     static func edge(_ scheme: ColorScheme) -> Color {
-        ink(scheme).opacity(scheme == .dark ? 0.13 : 0.12)
+        ink(scheme).opacity(scheme == .dark ? 0.16 : 0.12)
     }
 
     static func strongEdge(_ scheme: ColorScheme) -> Color {

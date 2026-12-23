@@ -5,6 +5,13 @@ func bytes(_ value: Int64) -> String {
     value.formatted(.byteCount(style: .file))
 }
 
+/// Calm capacity text: drops noisy second decimals at 100 GB+ (`299,99 GB` → `300 GB`).
+func capacityBytes(_ value: Int64) -> String {
+    guard value >= 100_000_000_000 else { return bytes(value) }
+    let parts = shortBytes(Double(value))
+    return "\(parts.number) \(parts.unit)"
+}
+
 /// Memory is counted in powers of two, so 16 GB of RAM reads as 16 GB.
 func memoryBytes(_ count: Int64) -> String { count.formatted(.byteCount(style: .memory)) }
 

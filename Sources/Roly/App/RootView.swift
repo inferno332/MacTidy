@@ -11,6 +11,8 @@ struct RootView: View {
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
     @Environment(LiveModel.self) private var live
+    @Environment(ToolsModel.self) private var tools
+    @Environment(HistoryStore.self) private var history
     @Environment(RemovedAppsModel.self) private var removedApps
     // Models live here so a scan survives switching pages.
     @State private var status = StatusModel()
@@ -22,6 +24,7 @@ struct RootView: View {
     @State private var disk = DiskModel()
     @State private var maintenance = MaintenanceModel()
     @State private var access = AccessModel()
+    @State private var seenHistoryCount: Int?
     @AppStorage("welcomeShown") private var welcomeShown = false
     @State private var isWelcoming = false
     @State private var isAskingAccess = false
@@ -31,6 +34,7 @@ struct RootView: View {
 
     var body: some View {
         let surface = Surface.page(scheme)
+        let hasUnseenHistory = seenHistoryCount.map { history.batches.count > $0 } ?? false
         VStack(spacing: 0) {
             WorkshopTopNav(
                 selection: $page,
@@ -38,7 +42,12 @@ struct RootView: View {
                 lastSystemPage: lastSystemPage,
                 cleanSize: clean.totalSize,
                 updatesCount: updates.pendingCount,
-                newStartupCount: startup.newLabels.count
+                newStartupCount: startup.newLabels.count,
+                isCleanBusy: clean.isScanning || clean.isMoving,
+                isAppsBusy: updates.isChecking || updates.isBusy || apps.isMoving,
+                isDiskBusy: disk.isScanning || disk.isMoving,
+                isSystemBusy: maintenance.outcomes.values.contains(.running) || tools.isTestingSpeed,
+                hasUnseenHistory: hasUnseenHistory
             )
             WaitingNotice()
             ZStack {
@@ -83,6 +92,7 @@ struct RootView: View {
             isAskingAccess = welcomeShown && access.shouldAsk && !Self.hasAskedForAccess
             Self.hasAskedForAccess = true
             welcomeShown = true
+            if seenHistoryCount == nil { seenHistoryCount = history.batches.count }
         }
         .onChange(of: page) { _, next in
             if [.apps, .updates].contains(next) {
@@ -90,6 +100,9 @@ struct RootView: View {
             }
             if [.startup, .maintenance, .tools].contains(next) {
                 lastSystemPage = next
+            }
+            if next == .history {
+                seenHistoryCount = history.batches.count
             }
         }
         .onChange(of: PageRequest.shared.page, initial: true) {
@@ -109,6 +122,11 @@ private struct WorkshopTopNav: View {
     let cleanSize: Int64
     let updatesCount: Int
     let newStartupCount: Int
+    let isCleanBusy: Bool
+    let isAppsBusy: Bool
+    let isDiskBusy: Bool
+    let isSystemBusy: Bool
+    let hasUnseenHistory: Bool
     @Environment(\.colorScheme) private var scheme
     @Environment(\.appearsActive) private var appearsActive
 
@@ -175,6 +193,7 @@ private struct WorkshopTopNav: View {
                             isSelected: selection == .clean,
                             showIcon: false,
                             compact: compactTabs,
+                            isBusy: isCleanBusy,
                             badgeText: cleanSize > 0 ? bytes(cleanSize) : nil,
                             badgeIsAlert: false,
                             pageBg: pageBg
@@ -188,8 +207,11 @@ private struct WorkshopTopNav: View {
                             isSelected: isAppsActive,
                             showIcon: false,
                             compact: compactTabs,
+                            isBusy: isAppsBusy,
                             badgeText: updatesCount > 0 ? "\(updatesCount)" : nil,
                             badgeIsAlert: true,
+                            badgeHelp: String(localized: "Open Updates"),
+                            onBadgeTap: { selection = .updates },
                             pageBg: pageBg
                         ) {
                             selection = activeAppsPage
@@ -201,6 +223,7 @@ private struct WorkshopTopNav: View {
                             isSelected: selection == .disk,
                             showIcon: false,
                             compact: compactTabs,
+                            isBusy: isDiskBusy,
                             badgeText: nil,
                             badgeIsAlert: false,
                             pageBg: pageBg
@@ -227,8 +250,11 @@ private struct WorkshopTopNav: View {
                             isSelected: isSystemActive,
                             showIcon: false,
                             compact: compactTabs,
+                            isBusy: isSystemBusy,
                             badgeText: newStartupCount > 0 ? "\(newStartupCount)" : nil,
                             badgeIsAlert: true,
+                            badgeHelp: String(localized: "Open Startup Items"),
+                            onBadgeTap: { selection = .startup },
                             pageBg: pageBg
                         ) {
                             selection = activeSystemPage
@@ -291,11 +317,19 @@ private struct WorkshopTopNav: View {
                         .foregroundStyle(ink)
                         .lineLimit(1)
                 } else {
-                    Image(systemName: Page.history.symbol)
-                        .font(.system(size: 12.5, weight: .medium))
-                        .foregroundStyle(muted)
-                        .frame(width: 26, height: 26)
-                        .background(Color.clear, in: hoverShape)
+                    ZStack(alignment: .topTrailing) {
+                        Image(systemName: Page.history.symbol)
+                            .font(.system(size: 12.5, weight: .medium))
+                            .foregroundStyle(muted)
+                            .frame(width: 26, height: 26)
+                            .background(Color.clear, in: hoverShape)
+                        if hasUnseenHistory {
+                            Circle()
+                                .fill(accent)
+                                .frame(width: 6, height: 6)
+                                .offset(x: -2, y: 3)
+                        }
+                    }
                 }
             }
             .padding(.horizontal, isSelected ? (compact ? 9 : 11) : 2)
@@ -423,8 +457,11 @@ private struct FolderTab: View {
     let isSelected: Bool
     let showIcon: Bool
     var compact: Bool = false
+    var isBusy: Bool = false
     let badgeText: String?
     let badgeIsAlert: Bool
+    var badgeHelp: String? = nil
+    var onBadgeTap: (() -> Void)? = nil
     let pageBg: Color
     let action: () -> Void
     @State private var isHovered = false
@@ -459,8 +496,13 @@ private struct FolderTab: View {
                     .foregroundStyle(isSelected ? ink : (isHovered ? ink : muted))
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
-                if let badgeText {
-                    Text(badgeText)
+                if isBusy {
+                    ProgressView()
+                        .controlSize(.mini)
+                        .scaleEffect(0.72)
+                        .frame(width: 11, height: 11)
+                } else if let badgeText {
+                    let badge = Text(badgeText)
                         .font(.system(size: 9.5, weight: .bold, design: .monospaced))
                         .foregroundStyle(badgeIsAlert ? warnFg : muted)
                         .lineLimit(1)
@@ -468,6 +510,13 @@ private struct FolderTab: View {
                         .padding(.vertical, 1.5)
                         .background(badgeIsAlert ? warn : ink.opacity(0.08), in: badgeShape)
                         .fixedSize()
+                    if let onBadgeTap {
+                        Button(action: onBadgeTap) { badge }
+                            .buttonStyle(.plain)
+                            .help(badgeHelp ?? label)
+                    } else {
+                        badge
+                    }
                 }
             }
             .fixedSize(horizontal: true, vertical: false)
