@@ -152,6 +152,9 @@ private func app(_ name: String, id: String = "org.example.app", used: Date? = n
         #expect(app("A", activity: old).usage(isRunning: false, now: now) == .unused)
         #expect(app("A").usage(isRunning: false, now: now) == .unknown)
         #expect(app("A").usage(isRunning: true, now: now) == .recent)
+        var tools = app("A", activity: old)
+        tools.traits = [.developerTools]
+        #expect(tools.usage(isRunning: false, now: now) == .recent)
     }
 
     @Test func readsTheNewestChangeToTheAppsOwnData() throws {

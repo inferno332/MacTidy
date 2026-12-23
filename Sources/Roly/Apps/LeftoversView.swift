@@ -207,8 +207,8 @@ struct LeftoversView: View {
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
         let rule = Surface.hairline(scheme)
-        let sizedDesc = model.apps.filter { model.size(of: $0) != nil }
-            .sorted { (model.size(of: $0) ?? 0) > (model.size(of: $1) ?? 0) }
+        let sizedDesc = model.apps.filter { model.orderSize(of: $0) != nil }
+            .sorted { (model.orderSize(of: $0) ?? 0) > (model.orderSize(of: $1) ?? 0) }
         let allUnused = sizedDesc.filter { $0.usage(isRunning: model.isRunning($0)) == .unused }
         let unused = Array(allUnused.prefix(6))
         let topBytes = max(sizedDesc.first.flatMap { model.size(of: $0) } ?? 1, 1)

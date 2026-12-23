@@ -27,7 +27,7 @@ extension HealthAdvice {
                 + (swapUsed > 0 ? " " + String(localized: "Swap in use: \(memoryBytes(swapUsed)).") : "")
         case .overheating: String(localized: "macOS is slowing things down to cool off. Quit heavy apps and keep the vents free.")
         case .busyProcess: String(localized: "It has used more than one full core for at least 5 minutes. If you did not expect that, quit it.")
-        case .longUptime: String(localized: "Restarting clears swap and stuck processes.")
+        case .longUptime: String(localized: "Restart from the Apple menu to clear swap and stuck processes.")
         case .wornBattery: String(localized: "Consider a new battery if it runs out sooner than before.")
         case .manyBatteryCycles: String(localized: "Most Mac laptop batteries are rated for 1,000 charge cycles. It may hold less from here on.")
         case .brokenStartupItems: String(localized: "Their programs are no longer on this Mac.")

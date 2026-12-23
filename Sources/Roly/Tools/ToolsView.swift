@@ -195,7 +195,7 @@ struct ToolsView: View {
                                         .font(.system(size: 12.5, weight: .medium))
                                         .lineLimit(1)
                                     Spacer()
-                                    Text("\(bytes(volume.free)) left")
+                                    Text(volume.isReadOnly ? String(localized: "Read-only") : String(localized: "\(bytes(volume.free)) left"))
                                         .font(.system(size: 11, design: .monospaced))
                                         .foregroundStyle(muted)
                                         .monospacedDigit()

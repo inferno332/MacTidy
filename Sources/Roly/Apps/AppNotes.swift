@@ -29,6 +29,10 @@ struct AppNotes: View {
             Label("This app includes a system extension. It may stay in System Settings after the app is gone.",
                   systemImage: "puzzlepiece.extension")
         }
+        if app.traits.contains(.developerTools) {
+            Label("Commands in Terminal such as git and swift run from this app, even while it is closed.",
+                  systemImage: "terminal")
+        }
         if app.traits.contains(.inputMethod) {
             Label("This app is a keyboard input method. If you use it, switch to another input source first.",
                   systemImage: "keyboard")

@@ -199,6 +199,6 @@ struct AppsView: View {
         let found = model.apps.filter {
             (search.isEmpty || $0.matches(search)) && filter.matches($0, isRunning: model.isRunning($0))
         }
-        return AppListing.sorted(found, by: order, ascending: ascending, size: model.size(of:))
+        return AppListing.sorted(found, by: order, ascending: ascending, size: model.orderSize(of:))
     }
 }

@@ -6,7 +6,14 @@ import RolyCore
 final class AppsModel {
     private(set) var apps: [InstalledApp] = []
     /// Sizes and data are kept per version, so an app that updated in place is measured again.
-    private var sizes: [String: Int64] = [:]
+    /// The last known ones are saved, so the list starts out complete and in order.
+    private var sizes: [String: Int64]
+    /// The sizes the list is ordered by. They change only once every app is measured:
+    /// a row that moves while the user clicks would select a different app.
+    private var orderSizes: [String: Int64]
+    /// Measured since Roly started or since the last refresh.
+    @ObservationIgnored private var measured: Set<String> = []
+    @ObservationIgnored private let sizeStore = JSONStore<[String: Int64]>(name: "app-sizes.json")
     /// What was found for each app that was selected.
     private var found: [String: LeftoverSearch] = [:]
     /// What stops the selected app from moving, when anything does.
@@ -29,6 +36,11 @@ final class AppsModel {
     @ObservationIgnored private var inspectedIDs: Set<InstalledApp.ID> = []
     private let catalog = AppCatalog()
 
+    init() {
+        let saved = sizeStore.load() ?? [:]
+        (sizes, orderSizes) = (saved, saved)
+    }
+
     var selectedApps: [InstalledApp] { apps.filter { selectedIDs.contains($0.id) } }
     /// Set only while exactly one app is selected.
     var selected: InstalledApp? {
@@ -39,6 +51,7 @@ final class AppsModel {
     var leftovers: [Leftover] { selected.flatMap { found[$0.cacheKey]?.items } ?? [] }
     var skippedSearch: LeftoverSearch.Skipped? { selected.flatMap { found[$0.cacheKey]?.skipped } }
     func size(of app: InstalledApp) -> Int64? { sizes[app.cacheKey] }
+    func orderSize(of app: InstalledApp) -> Int64? { orderSizes[app.cacheKey] }
     /// What is certain to belong to the app, once it was looked for.
     func dataSize(of app: InstalledApp) -> Int64? {
         found[app.cacheKey].map { $0.items.filter(\.isCertain).reduce(0) { $0 + $1.size } }
@@ -76,13 +89,14 @@ final class AppsModel {
         if open != openPaths { openPaths = open }
     }
 
-    /// `refresh` forgets every size and every search for data, as after an update.
+    /// `refresh` measures and searches everything again, as after an update.
     func load(refresh: Bool = false) async {
         isLoading = true
         if refresh {
-            sizes = [:]
+            measured = []
             found = [:]
         }
+        if orderSizes != sizes { orderSizes = sizes }
         let installed = await catalog.installedApps()
         // Shown at once; asking Spotlight takes longer.
         if apps.isEmpty { apps = installed }
@@ -98,12 +112,18 @@ final class AppsModel {
         if !gone.isEmpty { selectedIDs.subtract(gone) }
         if refresh { await findLeftovers() }
         await measure(apps)
+        guard !Task.isCancelled else { return }
+        // An uninstalled app or an old version needs no size any more.
+        let current = Set(apps.map(\.cacheKey))
+        sizes = sizes.filter { current.contains($0.key) }
+        orderSizes = sizes
+        try? sizeStore.save(sizes)
     }
 
-    /// Measures the apps that have no size yet, batching updates so the list and departure station
+    /// Measures the apps not measured yet, batching updates so the list and departure station
     /// do not rebuild 100+ times per second while sizes stream in.
     private func measure(_ apps: [InstalledApp]) async {
-        let waiting = apps.filter { size(of: $0) == nil }
+        let waiting = apps.filter { !measured.contains($0.cacheKey) }
         guard !waiting.isEmpty else { return }
         let keys = Dictionary(waiting.map { ($0.url, $0.cacheKey) }) { first, _ in first }
         var pending: [String: Int64] = [:]
@@ -111,6 +131,7 @@ final class AppsModel {
         await FileSize.measure(waiting.map(\.url)) { url, size in
             guard let key = keys[url] else { return }
             pending[key] = size
+            measured.insert(key)
             let now = ContinuousClock.now
             if lastFlush.duration(to: now) >= .milliseconds(180) {
                 for (k, v) in pending { sizes[k] = v }
