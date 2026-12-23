@@ -49,6 +49,7 @@ struct RemovedAppSheet: View {
             }
         }
         .cottonSheetBackground()
+        .quittableSheet()
         .frame(width: 620)
         .interactiveDismissDisabled(model.isMoving)
     }

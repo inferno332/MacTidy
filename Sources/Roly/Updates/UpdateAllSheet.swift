@@ -60,6 +60,7 @@ struct UpdateAllSheet: View {
         }
         .padding(20)
         .cottonSheetBackground()
+        .quittableSheet()
         .frame(width: 400)
     }
 }

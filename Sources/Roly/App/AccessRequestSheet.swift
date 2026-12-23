@@ -50,6 +50,7 @@ struct AccessRequestSheet: View {
         }
         .padding(24)
         .cottonSheetBackground()
+        .quittableSheet()
         .frame(width: 560)
         // A cheap check: opens one file and closes it. Stops when the sheet closes.
         .task {
