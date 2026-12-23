@@ -342,7 +342,17 @@ struct CleanView: View {
                 }
             }
             Spacer(minLength: 8)
-            selectMenu
+            HStack(spacing: 6) {
+                if hasUnselectedRecommended {
+                    Button("Select Recommended") {
+                        model.select(CleanCategory.allCases.filter(\.isRebuildable), matching: filter)
+                    }
+                    .ledgerButton()
+                    .disabled(model.isMoving)
+                    .help("Recommended selects only caches that apps and tools create again")
+                }
+                selectMenu
+            }
         }
         .padding(.horizontal, 24)
         .padding(.vertical, 12)
@@ -416,6 +426,11 @@ struct CleanView: View {
         return model.hasScanned
             ? String(localized: "All tidy. Nothing to clean up.")
             : String(localized: "Clutter gathers where no one looks.")
+    }
+
+    private var hasUnselectedRecommended: Bool {
+        let ids = CleanCategory.allCases.filter(\.isRebuildable).flatMap(selectable(in:))
+        return !ids.isEmpty && !Set(ids).isSubset(of: model.selection)
     }
 
     private var selectMenu: some View {

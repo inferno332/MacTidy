@@ -6,6 +6,8 @@ import RolyCore
 /// out of the 1 pt ruled grid.
 struct TileButton<Label: View, Details: View>: View {
     let title: String
+    var actionTitle: String? = nil
+    var action: (() -> Void)? = nil
     @ViewBuilder let label: Label
     @ViewBuilder let details: Details
     @State private var isOpen = false
@@ -15,15 +17,13 @@ struct TileButton<Label: View, Details: View>: View {
     var body: some View {
         Button { isOpen.toggle() } label: {
             label
-                .background(isHovered || isOpen ? Surface.ink(scheme).opacity(0.045) : Color.clear)
+                .background(isHovered || isOpen ? Surface.ink(scheme).opacity(0.05) : Color.clear)
                 .overlay(alignment: .bottomTrailing) {
-                    if isHovered || isOpen {
-                        Image(systemName: "arrow.up.right")
-                            .font(.system(size: 8.5, weight: .bold))
-                            .foregroundStyle(Surface.muted(scheme))
-                            .padding(.trailing, 8)
-                            .padding(.bottom, 6)
-                    }
+                    Image(systemName: "arrow.up.right")
+                        .font(.system(size: 8.5, weight: .bold))
+                        .foregroundStyle(Surface.muted(scheme).opacity(isHovered || isOpen ? 0.95 : 0.34))
+                        .padding(.trailing, 8)
+                        .padding(.bottom, 6)
                 }
                 .contentShape(Rectangle())
         }
@@ -32,7 +32,17 @@ struct TileButton<Label: View, Details: View>: View {
         .accessibilityHint("Shows details")
         .popover(isPresented: $isOpen, arrowEdge: .bottom) {
             VStack(alignment: .leading, spacing: 10) {
-                Text(title).font(.headline)
+                HStack {
+                    Text(title).font(.headline)
+                    Spacer(minLength: 8)
+                    if let actionTitle, let action {
+                        Button(actionTitle) {
+                            isOpen = false
+                            action()
+                        }
+                        .ledgerGhostButton(compact: true)
+                    }
+                }
                 details
             }
             .padding(16)

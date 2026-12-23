@@ -12,6 +12,7 @@ extension FocusedValues {
     @Entry var page: Binding<Page>?
     @Entry var refresh: PageCommand?
     @Entry var trash: PageCommand?
+    @Entry var toggleScene: PageCommand?
 }
 
 extension View {

@@ -84,33 +84,39 @@ struct SlidingCottonSheet<SheetContent: View, WideStage: View>: View {
     }
 }
 
-/// Minimal inline button allowing dense table pages (`Processes`, `Clean Up`, `System`) to glide the cotton
-/// sheet smoothly between `.expandedTable` and `.split`. Hides automatically when the window is too narrow for a stage.
+/// Compact icon-only toggle button allowing dense table pages (`Processes`, `Clean Up`, `System`, etc.)
+/// to glide between `.expandedTable` and `.split`, plus registers the ⌘\ View menu command.
+/// Hides automatically when the window is too narrow for a stage.
 struct CottonSheetSlideButton: View {
     @Binding var isTableExpanded: Bool
     @Environment(\.cottonStageAvailable) private var isStageAvailable
 
+    private var commandTitle: String {
+        isTableExpanded ? String(localized: "Show Studio Scene") : String(localized: "Expand Table")
+    }
+
     var body: some View {
         if isStageAvailable {
-            Button {
-                withMotion(Motion.settle) {
-                    isTableExpanded.toggle()
-                }
-            } label: {
-                HStack(spacing: 4) {
-                    Image(systemName: isTableExpanded ? "sidebar.trailing" : "arrow.left.and.right")
-                        .font(.system(size: 10.5, weight: .semibold))
-                    Text(isTableExpanded ? "Show Scene" : "Wide Table")
-                        .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
-                }
+            Button(action: toggle) {
+                Image(systemName: isTableExpanded ? "sidebar.trailing" : "arrow.left.and.right")
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .frame(width: 14, height: 14)
             }
             .ledgerGhostButton(compact: true)
+            .frame(height: 26)
+            .accessibilityLabel(commandTitle)
             .help(
                 isTableExpanded
-                    ? String(localized: "Slide the paper sheet left to open Roly’s studio scene")
-                    : String(localized: "Slide the paper sheet right for a wider multi-column table")
+                    ? String(localized: "Show Roly’s studio scene (⌘\\)")
+                    : String(localized: "Use a wider multi-column table (⌘\\)")
             )
+            .focusedSceneValue(\.toggleScene, PageCommand(title: commandTitle, isEnabled: true, run: toggle))
+        }
+    }
+
+    private func toggle() {
+        withMotion(Motion.settle) {
+            isTableExpanded.toggle()
         }
     }
 }

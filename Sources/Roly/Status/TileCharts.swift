@@ -48,13 +48,15 @@ struct FillBar: View {
     let value: Double
     let color: Color
     var height: CGFloat = 8
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let clamped = min(max(value, 0), 1)
+        let trackOpacity = scheme == .dark ? 0.15 : 0.11
         Canvas { context, size in
             // Unfilled 1-bit checkerboard dither track
             let dotSize: CGFloat = 2
-            let trackColor = Color.primary.opacity(0.11)
+            let trackColor = Color.primary.opacity(trackOpacity)
             var x: CGFloat = 0
             var col = 0
             while x < size.width {

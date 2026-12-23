@@ -9,6 +9,7 @@ struct AppCommands: Commands {
     @FocusedValue(\.page) private var page
     @FocusedValue(\.refresh) private var refresh
     @FocusedValue(\.trash) private var trash
+    @FocusedValue(\.toggleScene) private var toggleScene
 
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {
@@ -30,6 +31,10 @@ struct AppCommands: Commands {
             Divider()
             Button("Previous Page") { step(-1) }.keyboardShortcut(.tab, modifiers: [.control, .shift]).disabled(page == nil)
             Button("Next Page") { step(1) }.keyboardShortcut(.tab, modifiers: .control).disabled(page == nil)
+            Divider()
+            Button(toggleScene?.title ?? String(localized: "Show Studio Scene")) { toggleScene?.run() }
+                .keyboardShortcut("\\")
+                .disabled(toggleScene?.isEnabled != true)
             Divider()
         }
         CommandMenu("Actions") {

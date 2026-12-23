@@ -44,11 +44,20 @@ struct OverviewHero: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 10)
 
-            Text(detail(advice))
-                .font(.system(size: 13.5))
-                .foregroundStyle(muted)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 8)
+            if advice.count > 1 {
+                FlowLayout(spacing: 8) {
+                    ForEach(Array(advice.enumerated()), id: \.offset) { _, item in
+                        adviceChip(item)
+                    }
+                }
+                .padding(.top, 10)
+            } else {
+                Text(detail(advice))
+                    .font(.system(size: 13.5))
+                    .foregroundStyle(muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 8)
+            }
 
             HStack(spacing: 10) {
                 if let first = advice.first, let page = first.page, page != .status {
@@ -104,6 +113,46 @@ struct OverviewHero: View {
         case 0: return String(localized: "Your Mac is in good shape.")
         case 1: return String(localized: "One thing could use a look.")
         default: return String(localized: "\(advice.count) things could use a look.")
+        }
+    }
+
+    @ViewBuilder private func adviceChip(_ item: HealthAdvice) -> some View {
+        let ink = Surface.ink(scheme)
+        let muted = Surface.muted(scheme)
+        let warn = Surface.warn(scheme)
+        let serious = Self.isSerious(item)
+        let shape = RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
+
+        let label = HStack(spacing: 6) {
+            Circle()
+                .fill(serious ? warn : muted)
+                .frame(width: 5.5, height: 5.5)
+            Text(item.title)
+                .font(.system(size: 12, weight: item.page != nil ? .semibold : .medium))
+                .foregroundStyle(item.page != nil ? ink : muted)
+                .lineLimit(1)
+            if item.page != nil {
+                Text(verbatim: "→")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(muted)
+            }
+        }
+        .padding(.horizontal, 9)
+        .padding(.vertical, 5)
+        .background(Surface.card(scheme), in: shape)
+        .overlay {
+            shape.strokeBorder(
+                serious ? warn.opacity(0.55) : Surface.strongEdge(scheme).opacity(0.38),
+                lineWidth: 1
+            )
+        }
+
+        if let page = item.page {
+            Button { open(page) } label: { label }
+                .buttonStyle(FocusablePlainButtonStyle())
+                .help(item.message)
+        } else {
+            label.help(item.message)
         }
     }
 

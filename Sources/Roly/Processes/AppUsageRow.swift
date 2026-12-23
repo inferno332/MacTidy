@@ -5,7 +5,7 @@ import RolyCore
 
 /// One app or process. A group with helpers has a chevron that shows them.
 struct AppUsageRow: View, Equatable {
-    static let memoryWidth: CGFloat = 80, cpuWidth: CGFloat = 130, powerWidth: CGFloat = 70, pidWidth: CGFloat = 60, menuWidth: CGFloat = 24
+    static let memoryWidth: CGFloat = 80, cpuWidth: CGFloat = 130, powerWidth: CGFloat = 70, pidWidth: CGFloat = 60, infoWidth: CGFloat = 24, menuWidth: CGFloat = 24
     let group: ProcessGroup
     let startup: [StartupItem]
     let isExpandedValue: Bool
@@ -60,11 +60,20 @@ struct AppUsageRow: View, Equatable {
                 Text("\(group.main.pid, format: .number.grouping(.never))").foregroundStyle(.secondary)
                     .frame(width: Self.pidWidth, alignment: .trailing)
             }
+            if !compactColumns {
+                Button("Why Is This Running?", systemImage: "info.circle") { showsReason = true }
+                    .labelStyle(.iconOnly)
+                    .ledgerGhostButton(compact: true)
+                    .frame(width: Self.infoWidth, height: 22)
+                    .opacity(isHovered || showsReason ? 1.0 : 0.45)
+                    .help("Why Is This Running?")
+                    .popover(isPresented: $showsReason, arrowEdge: .leading) { ProcessReason(group: group, startup: startup) }
+            }
             Menu { menu } label: { Image(systemName: "ellipsis").frame(width: Self.menuWidth, height: 22).contentShape(.rect) }
                 .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
                 .frame(width: Self.menuWidth)
                 .accessibilityLabel("Actions for \(group.name)")
-                .popover(isPresented: $showsReason, arrowEdge: .leading) { ProcessReason(group: group, startup: startup) }
+                .popover(isPresented: compactColumns ? $showsReason : .constant(false), arrowEdge: .leading) { ProcessReason(group: group, startup: startup) }
         }
         .monospacedDigit()
         .padding(.leading, isMember ? 38 : 14).padding(.trailing, 14).frame(height: 30)
