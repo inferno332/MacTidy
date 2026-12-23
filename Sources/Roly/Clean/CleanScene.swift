@@ -45,13 +45,13 @@ struct CleanScene: View {
 
     private var label: SceneItem? {
         if !model.selection.isEmpty {
-            return SceneItem(id: "selected", title: String(localized: "selected"), detail: bytes(model.moving.reduce(0) { $0 + $1.size }))
+            return .packed(size: model.moving.reduce(0) { $0 + $1.size })
         }
         if model.isScanning {
             guard model.totalSize > 0 else { return nil }
             return SceneItem(id: "found", title: String(localized: "found so far"), detail: bytes(model.totalSize))
         }
-        return movedSize.map { SceneItem(id: "moved", title: String(localized: "moved to the Trash"), detail: bytes($0)) }
+        return movedSize.map { .moved(size: $0) }
     }
 
     private var items: [CottonPackingStage.Spot: SceneItem] {

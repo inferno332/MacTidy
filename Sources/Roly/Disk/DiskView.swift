@@ -21,7 +21,7 @@ struct DiskView: View {
     /// Shows only large files of this kind.
     @State private var kind: FileKind?
     @AppStorage("largeFilesByAge") private var groupsByAge = false
-    @AppStorage("diskSheetExpanded") private var isTableExpanded = true
+    @AppStorage("diskSheetExpanded") private var isTableExpanded = false
 
     var body: some View {
         Group {
@@ -65,13 +65,15 @@ struct DiskView: View {
                 } wideStage: {
                     CottonCenoteStage(
                         usedFraction: usedFraction,
-                        focusWeight: hoveredFocusWeight(in: report)
-                    ) {
-                        if let topDir = model.entries.sorted(by: { $0.size > $1.size }).first(where: \.isDir) {
+                        focusWeight: hoveredFocusWeight(in: report),
+                        layers: largestFolders(in: report),
+                        highlighted: $hoveredPath,
+                        onOpenLayer: { path in
+                            guard let folder = model.entries.first(where: { $0.path == path }) else { return }
                             hoveredPath = nil
-                            model.open(topDir)
+                            model.open(folder)
                         }
-                    }
+                    )
                 }
             } else {
                 VStack(alignment: .leading, spacing: 0) {
@@ -83,6 +85,9 @@ struct DiskView: View {
         .disabled(model.isMoving)
         .modifier(DiskSwipe(model: model))
         .onAppear(perform: model.checkMole)
+        // Neither tells the tile or label under the pointer that the pointer left.
+        .onDisappear { hoveredPath = nil }
+        .onChange(of: model.report?.path) { hoveredPath = nil }
         .quickLookPreview($previewed)
         .sheet(isPresented: $isReviewing) { DiskReview(model: model) }
         .refreshCommand(String(localized: "Scan Again"), isEnabled: !model.trail.isEmpty && !model.isScanning, run: model.rescan)
@@ -247,6 +252,14 @@ struct DiskView: View {
                 })
             }
         }
+    }
+
+    /// The folders worth a label in the scene, coloured like their tiles in the map.
+    private func largestFolders(in report: DiskReport) -> [(rank: Int, item: SceneItem)] {
+        model.entries.sorted { $0.size > $1.size }.enumerated()
+            .filter { $0.element.isDir && $0.element.size * 100 > report.totalSize }
+            .prefix(5)
+            .map { ($0.offset, SceneItem(id: $0.element.path, title: $0.element.name, detail: bytes($0.element.size))) }
     }
 
     private func hoveredFocusWeight(in report: DiskReport) -> Double? {

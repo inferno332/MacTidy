@@ -6,7 +6,7 @@ import RolyCore
 /// Lists every app and file that uninstalling the selected apps will move.
 struct BatchUninstallView: View {
     @Bindable var model: AppsModel
-    @AppStorage("appsSheetExpanded") private var isTableExpanded = true
+    @AppStorage("appsSheetExpanded") private var isTableExpanded = false
     @AppStorage(Artwork.hiddenKey) private var hidesArtwork = false
     @Environment(\.colorScheme) private var scheme
 

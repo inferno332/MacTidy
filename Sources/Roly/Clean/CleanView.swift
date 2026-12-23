@@ -54,6 +54,7 @@ struct CleanView: View {
         .motion(Motion.settle, value: showsList)
         .onChange(of: model.isScanning) { if !model.isScanning { isPeeking = false } }
         // The row or label under the pointer can go away without telling.
+        .onDisappear { highlighted = nil }
         .onChange(of: showsList) { highlighted = nil }
         .onChange(of: isTableExpanded) { highlighted = nil }
         .onChange(of: filter.search) { highlighted = nil }
