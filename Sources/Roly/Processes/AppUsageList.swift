@@ -11,6 +11,8 @@ struct AppUsageList: View {
     let startup: [StartupItem]
     /// False lists every process on its own row.
     var isGrouped = true
+    /// The app to scroll to and mark. Cleared a moment later.
+    var revealed: Binding<ProcessGroup.ID?> = .constant(nil)
     /// Hides secondary Power & PID columns when the cotton sheet is in compact 46% split mode.
     var compactColumns = false
     /// Shows only the heaviest apps, after the pinned ones, with a button that opens the whole list.
@@ -92,20 +94,34 @@ struct AppUsageList: View {
             }
             if let error = model.error { ErrorBanner(message: error).padding(14) }
             StopResultBanner(model: model, request: $request)
-            ScrollView {
-                LazyVStack(spacing: 0) {
-                    IdleHelpersSection(model: model, compact: top != nil, openAll: top?.showAll)
-                    ForEach(groups) { group in
-                        row(group, isPinned: currentPins.contains(group.id), isExpanded: isGrouped ? binding(for: group) : nil)
-                        if isGrouped, isOpen(group) {
-                            ForEach(members(of: group)) { row($0, isPinned: false, isMember: true).transition(.unfold) }
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(spacing: 0) {
+                        IdleHelpersSection(model: model, compact: top != nil, openAll: top?.showAll)
+                        ForEach(groups) { group in
+                            row(group, isPinned: currentPins.contains(group.id), isExpanded: isGrouped ? binding(for: group) : nil)
+                                .background(Surface.ink(scheme).opacity(revealed.wrappedValue == group.id ? 0.10 : 0), in: .rect(cornerRadius: Radius.control))
+                                .id(group.id)
+                            if isGrouped, isOpen(group) {
+                                ForEach(members(of: group)) { row($0, isPinned: false, isMember: true).transition(.unfold) }
+                            }
                         }
                     }
+                    .padding(.vertical, 6)
+                    .padding(.horizontal, top == nil ? 10 : 14)
                 }
-                .padding(.vertical, 6)
-                .padding(.horizontal, top == nil ? 10 : 14)
+                .overlay { if groups.isEmpty, !query.isEmpty { ContentUnavailableView.search(text: search) } }
+                .task(id: revealed.wrappedValue) {
+                    guard let id = revealed.wrappedValue else { return }
+                    withMotion(Motion.settle) {
+                        // One process has nothing to unfold: it would show the same row twice.
+                        if groups.contains(where: { $0.id == id && $0.count > 1 }) { expanded.insert(id) }
+                        proxy.scrollTo(id, anchor: .top)
+                    }
+                    try? await Task.sleep(for: .seconds(2))
+                    if !Task.isCancelled { withMotion(Motion.settle) { revealed.wrappedValue = nil } }
+                }
             }
-            .overlay { if groups.isEmpty, !query.isEmpty { ContentUnavailableView.search(text: search) } }
         }
         // The result leaves by itself after a few seconds, so the list must not jump.
         .motion(Motion.settle, value: model.stopResult)
