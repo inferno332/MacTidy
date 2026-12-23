@@ -119,6 +119,16 @@ public struct StartupManager: Sendable {
         }
     }
 
+    /// Starts the jobs of launch files that came back from the Trash, as the next login would.
+    /// Jobs that are turned off or whose program is missing stay as they are.
+    public func load(after restored: [TrashedItem]) async {
+        let files = Set(restored.map(\.original.path).filter { LibraryKind(path: $0) == .startupItem })
+        guard !files.isEmpty else { return }
+        for item in await items() where files.contains(item.file.path) && item.canToggle && item.isEnabled && !item.isProgramMissing {
+            _ = try? await launchctl(["bootstrap", userDomain, item.file.path])
+        }
+    }
+
     /// Label to whether launchctl has it disabled. An `enable` record also
     /// shows up here, and it wins over a `Disabled` key in the file.
     static func parseDisabled(_ text: String) -> [String: Bool] {
