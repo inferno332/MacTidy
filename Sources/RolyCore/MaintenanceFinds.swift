@@ -7,13 +7,17 @@ public struct MaintenanceFind: Identifiable, Equatable, Sendable {
     public let size: Int64
     /// When it was last written.
     public let modified: Date
+    /// What was there when it was found.
+    let stamp: FileStamp
     public var id: String { path }
     public var name: String { URL(filePath: path).lastPathComponent }
 
     /// Uses the leftover rules, the only ones that allow `~/Library/Saved Application State`
     /// and `~/Library/Preferences`. The stamp makes the move fail if the item changed after the scan.
     public var request: RemovalRequest {
-        RemovalRequest(path: path, size: size, purpose: .leftover, stamp: FileStamp(path: path))
+        // The stamp of a folder does not show new files inside it. An empty one never matches.
+        let isInUseAgain = MaintenanceFinds.newestWrite(in: URL(filePath: path)).map { $0 > modified } ?? false
+        return RemovalRequest(path: path, size: size, purpose: .leftover, stamp: isInUseAgain ? FileStamp(stat()) : stamp)
     }
 }
 
@@ -27,8 +31,9 @@ public enum MaintenanceFinds {
         let folder = library.appending(path: "Saved Application State")
         let states = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
         return states.filter { $0.pathExtension == "savedState" }.compactMap { url in
+            let stamp = FileStamp(path: url.path)
             guard let modified = newestWrite(in: url), now.timeIntervalSince(modified) > savedStateAge else { return nil }
-            return MaintenanceFind(path: url.path, size: FileSize.allocated(at: url), modified: modified)
+            return MaintenanceFind(path: url.path, size: FileSize.allocated(at: url), modified: modified, stamp: stamp)
         }.sorted { $0.modified < $1.modified }
     }
 
@@ -38,16 +43,18 @@ public enum MaintenanceFinds {
         let keys: [URLResourceKey] = [.contentModificationDateKey, .isRegularFileKey]
         let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: keys)) ?? []
         return files.filter { $0.pathExtension == "plist" && !$0.lastPathComponent.hasPrefix("com.apple.") }.compactMap { url in
+            // Before the file is read, so a later change shows.
+            let stamp = FileStamp(path: url.path)
             guard let data = try? Data(contentsOf: url),
                   (try? PropertyListSerialization.propertyList(from: data, format: nil)) == nil
             else { return nil }
             let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast
-            return MaintenanceFind(path: url.path, size: Int64(data.count), modified: modified)
+            return MaintenanceFind(path: url.path, size: Int64(data.count), modified: modified, stamp: stamp)
         }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
     /// A saved state is rewritten inside its folder, so the folder's own date is not enough.
-    private static func newestWrite(in folder: URL) -> Date? {
+    fileprivate static func newestWrite(in folder: URL) -> Date? {
         let keys: Set<URLResourceKey> = [.contentModificationDateKey]
         let inside = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: Array(keys))) ?? []
         let dates = ([folder] + inside).compactMap { try? $0.resourceValues(forKeys: keys).contentModificationDate }

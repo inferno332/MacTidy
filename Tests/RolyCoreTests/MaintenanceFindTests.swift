@@ -40,6 +40,38 @@ struct MaintenanceFindTests {
         #expect(throws: Never.self) { try sandbox.pathGuard.validate(request.path, for: request.purpose) }
     }
 
+    /// The app wrote a good file after the search. Moving that one would lose the user's settings.
+    @Test func aPreferenceFileWrittenAfterTheSearchStays() async throws {
+        let sandbox = try Sandbox()
+        let file = try sandbox.file("Library/Preferences/com.broken.app.plist")
+        let found = MaintenanceFinds.brokenPreferences(library: sandbox.home.appending(path: "Library"))
+        try PropertyListSerialization.data(fromPropertyList: ["a": 1], format: .binary, options: 0).write(to: file)
+
+        let result = await Trasher(pathGuard: sandbox.pathGuard).move(found.map(\.request))
+        #expect(found.count == 1)
+        #expect(result.moved.isEmpty)
+        #expect(result.failures.count == 1)
+        #expect(FileManager.default.fileExists(atPath: file.path))
+    }
+
+    @Test func aWindowStateUsedAfterTheSearchStays() async throws {
+        let sandbox = try Sandbox()
+        let file = try sandbox.file("Library/Saved Application State/com.old.app.savedState/windows.plist")
+        let longAgo = Date.now.addingTimeInterval(-40 * 86_400)
+        for url in [file, file.deletingLastPathComponent()] {
+            try FileManager.default.setAttributes([.modificationDate: longAgo], ofItemAtPath: url.path)
+        }
+        let found = MaintenanceFinds.staleSavedStates(library: sandbox.home.appending(path: "Library"))
+        let handle = try FileHandle(forWritingTo: file)
+        try handle.write(contentsOf: Data("new".utf8))
+        try handle.close()
+
+        let result = await Trasher(pathGuard: sandbox.pathGuard).move(found.map(\.request))
+        #expect(found.count == 1)
+        #expect(result.moved.isEmpty)
+        #expect(FileManager.default.fileExists(atPath: file.path))
+    }
+
     private func imageList() throws -> Data {
         let images: [[String: Any]] = [
             ["image-path": "/Users/me/Downloads/App.dmg", "system-entities": [
