@@ -19,6 +19,9 @@ final class DiskModel {
     private var task: Task<Void, Never>?
     /// Folders already scanned, so going back does not scan again. Emptied by every change.
     @ObservationIgnored private var scanned: [String: (report: DiskReport, growth: ScanGrowth?)] = [:]
+    /// What was on screen before the scan that runs, for when it is cancelled or fails.
+    private typealias Shown = (nav: FolderTrail, scanned: [String: (report: DiskReport, growth: ScanGrowth?)])
+    @ObservationIgnored private var before: Shown?
     private let snapshots = JSONStore<ScanHistory>(name: "scans.json")
     private(set) var recent = RecentFolders(UserDefaults.standard.stringArray(forKey: "recentDiskFolders") ?? [])
 
@@ -41,6 +44,7 @@ final class DiskModel {
     }
 
     func start(at folder: URL) {
+        remember()
         nav = FolderTrail(root: folder)
         scanned = [:]
         lastOpened = [:]
@@ -60,6 +64,7 @@ final class DiskModel {
         for (parent, child) in zip(next.folders, next.folders.dropFirst()) { lastOpened[parent.path] = child.path }
         change(&next)
         guard let old = nav, next != old else { return }
+        remember()
         isGoingDeeper = next.folders.count > old.folders.count
         nav = next
         scan()
@@ -68,11 +73,26 @@ final class DiskModel {
     func cancel() {
         task?.cancel()
         isScanning = false
+        returnToBefore()
+    }
+
+    /// A scan that follows another unfinished one keeps the last folder that was shown.
+    private func remember() {
+        if let nav, report != nil { before = (nav, scanned) }
+    }
+
+    private func returnToBefore() {
+        guard let last = before, let known = last.scanned[last.nav.current.path] else { return }
+        before = nil
+        isGoingDeeper = false
+        (nav, scanned) = last
+        show(known.report, growth: known.growth)
     }
 
     func dismissResult() { result = nil }
 
     func rescan() {
+        remember()
         result = nil
         scanned = [:]
         scan()
@@ -100,6 +120,7 @@ final class DiskModel {
             } catch {
                 guard !Task.isCancelled else { return }
                 self.error = error.localizedDescription
+                returnToBefore()
             }
             isScanning = false
         }
@@ -107,6 +128,7 @@ final class DiskModel {
 
     private func show(_ found: DiskReport, growth: ScanGrowth?) {
         self.growth = growth
+        before = nil
         entries = found.entriesBySize
         report = found
         selection.refresh(with: entries + found.largeFilesBySize)
@@ -171,6 +193,7 @@ final class DiskModel {
             show(updated.report, growth: updated.growth)
         } else {
             // The folder itself moved, or was never scanned.
+            before = nil
             scan()
         }
     }
