@@ -381,22 +381,25 @@ struct CleanView: View {
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
 
+        let ready = model.readySize, inUse = model.inUseSize, review = model.reviewSize
+        // What the large number leaves out.
+        let more = [
+            ready > 0 && inUse > 0 ? String(localized: "\(bytes(inUse)) more once you quit open apps") : nil,
+            ready + inUse > 0 && review > 0 ? String(localized: "\(bytes(review)) to review first") : nil,
+        ].compactMap(\.self)
+
         return HStack(alignment: .center, spacing: 14) {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    let safe = model.safeSize, rest = model.totalSize - safe
-                    let shown = bytes(safe > 0 ? safe : rest)
+                    let shown = bytes(ready > 0 ? ready : inUse > 0 ? inUse : review)
                     Text(shown)
                         .figure(shown, size: .system(size: 24, weight: .heavy))
                         .foregroundStyle(ink)
                     Group {
-                        if safe > 0, rest > 0 {
-                            ViewThatFits(in: .horizontal) {
-                                Text("safe to clean, and \(bytes(rest)) to review first")
-                                Text("safe to clean")
-                            }
-                        } else if safe > 0 {
-                            Text("safe to clean")
+                        if ready > 0 {
+                            Text("safe to clean now")
+                        } else if inUse > 0 {
+                            Text("safe to clean once you quit the apps using it")
                         } else {
                             Text("to review first")
                         }
@@ -404,6 +407,12 @@ struct CleanView: View {
                     .font(.system(size: 12))
                     .foregroundStyle(muted)
                     .lineLimit(1)
+                }
+                if !more.isEmpty {
+                    Text(verbatim: more.joined(separator: " · "))
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(muted)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 if model.isScanning {
                     HStack(spacing: 6) {
