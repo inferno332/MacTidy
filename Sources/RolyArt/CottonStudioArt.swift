@@ -413,7 +413,7 @@ public struct CottonOverviewStage: View {
     public var onSelectPart: ((OfficePart) -> Void)?
     /// What waits on the other pages, as labels on the parcels and on the box of papers.
     let labels: [OfficePart: SceneItem]
-    @State private var highlighted: OfficePart?
+    @State private var highlighted: String?
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -431,24 +431,6 @@ public struct CottonOverviewStage: View {
         self.diskPercent = min(max(diskPercent, 0), 100)
         self.labels = labels
         self.onSelectPart = onSelectPart
-    }
-
-    private func tags(
-        in rect: CGRect, size: CGSize, reservedLeft: CGFloat, dark: Bool, onSelect: @escaping (OfficePart) -> Void
-    ) -> some View {
-        ForEach([OfficePart.papers, .parcels], id: \.self) { part in
-            if let item = labels[part], let anchor = Self.anchor(of: part, dark: dark) {
-                let x: CGFloat = min(size.width - 56, max(reservedLeft + 56, rect.minX + rect.width * anchor.x))
-                let y: CGFloat = min(size.height - 22, rect.minY + rect.height * anchor.y)
-                Button { onSelect(part) } label: { SceneTag(item: item, isHighlighted: highlighted == part) }
-                    .buttonStyle(.plain)
-                    .fixedSize()
-                    .onHover { isInside in
-                        if isInside { highlighted = part } else if highlighted == part { highlighted = nil }
-                    }
-                    .position(x: x, y: y)
-            }
-        }
     }
 
     private static func anchor(of part: OfficePart, dark: Bool) -> UnitPoint? {
@@ -514,7 +496,14 @@ public struct CottonOverviewStage: View {
                     .position(x: stageX + stageW * 0.5, y: rect.minY + rect.height * 0.89)
                     .accessibilityHidden(true)
 
-                    tags(in: rect, size: CGSize(width: W, height: H), reservedLeft: reservedLeft, dark: dark, onSelect: onSelectPart)
+                    SceneLabels(
+                        labels: [OfficePart.papers, .parcels].compactMap { part in
+                            guard let item = labels[part], let anchor = Self.anchor(of: part, dark: dark) else { return nil }
+                            return SceneLabel(item: item, anchor: anchor) { onSelectPart(part) }
+                        },
+                        rect: rect,
+                        highlighted: $highlighted
+                    )
                 }
             }
             .frame(width: W, height: H)
@@ -734,12 +723,30 @@ public struct CottonKnollingStage: View {
 
 /// System Instrument Workbench stage (`Startup`, `Maintenance`, `Tools`).
 public struct CottonSystemStage: View {
-    public var isActiveGlow: Bool = false
+    let isActiveGlow: Bool
+    /// What the switches, the dial and the cup stand for.
+    let labels: [SystemPart: SceneItem]
+    let onSelect: (SystemPart) -> Void
+    @State private var highlighted: String?
     @Environment(\.colorScheme) private var scheme
     @Environment(\.cottonReservedLeftWidth) private var reservedLeft
 
-    public init(isActiveGlow: Bool = false) {
+    public init(
+        isActiveGlow: Bool = false,
+        labels: [SystemPart: SceneItem] = [:],
+        onSelect: @escaping (SystemPart) -> Void = { _ in }
+    ) {
         self.isActiveGlow = isActiveGlow
+        self.labels = labels
+        self.onSelect = onSelect
+    }
+
+    private static func anchor(of part: SystemPart, dark: Bool) -> UnitPoint {
+        switch part {
+        case .switches: dark ? UnitPoint(x: 0.80, y: 0.575) : UnitPoint(x: 0.70, y: 0.86)
+        case .dial: dark ? UnitPoint(x: 0.735, y: 0.77) : UnitPoint(x: 0.885, y: 0.645)
+        case .cup: dark ? UnitPoint(x: 0.78, y: 0.93) : UnitPoint(x: 0.93, y: 0.78)
+        }
     }
 
     public var body: some View {
@@ -772,6 +779,14 @@ public struct CottonSystemStage: View {
                     .blendMode(.screen)
                     .allowsHitTesting(false)
                 }
+
+                SceneLabels(
+                    labels: SystemPart.allCases.compactMap { part in
+                        labels[part].map { SceneLabel(item: $0, anchor: Self.anchor(of: part, dark: dark)) { onSelect(part) } }
+                    },
+                    rect: rect,
+                    highlighted: $highlighted
+                )
             }
             .frame(width: geo.size.width, height: geo.size.height)
         }
@@ -780,12 +795,30 @@ public struct CottonSystemStage: View {
 
 /// History Reversible Trash Archive Cubbies stage.
 public struct CottonHistoryStage: View {
-    public var isRestoring: Bool = false
+    let isRestoring: Bool
+    /// The newest moves first: one on the desk, the others on the shelf.
+    let parcels: [SceneItem]
+    @Binding var highlighted: String?
+    let onSelect: (String) -> Void
     @Environment(\.colorScheme) private var scheme
     @Environment(\.cottonReservedLeftWidth) private var reservedLeft
 
-    public init(isRestoring: Bool = false) {
+    public init(
+        isRestoring: Bool = false,
+        parcels: [SceneItem] = [],
+        highlighted: Binding<String?> = .constant(nil),
+        onSelect: @escaping (String) -> Void = { _ in }
+    ) {
         self.isRestoring = isRestoring
+        self.parcels = parcels
+        self._highlighted = highlighted
+        self.onSelect = onSelect
+    }
+
+    private static func anchors(dark: Bool) -> [UnitPoint] {
+        dark
+            ? [UnitPoint(x: 0.735, y: 0.89), UnitPoint(x: 0.805, y: 0.49), UnitPoint(x: 0.90, y: 0.44), UnitPoint(x: 0.71, y: 0.66)]
+            : [UnitPoint(x: 0.72, y: 0.90), UnitPoint(x: 0.80, y: 0.48), UnitPoint(x: 0.90, y: 0.42), UnitPoint(x: 0.69, y: 0.66)]
     }
 
     public var body: some View {
@@ -818,6 +851,14 @@ public struct CottonHistoryStage: View {
                     .blendMode(.screen)
                     .allowsHitTesting(false)
                 }
+
+                SceneLabels(
+                    labels: zip(parcels, Self.anchors(dark: dark)).map { parcel, anchor in
+                        SceneLabel(item: parcel, anchor: anchor) { onSelect(parcel.id) }
+                    },
+                    rect: rect,
+                    highlighted: $highlighted
+                )
             }
             .frame(width: geo.size.width, height: geo.size.height)
         }
@@ -836,6 +877,11 @@ public struct CottonMarginStage: View {
 }
 
 // MARK: - Shared Stage Value Types & Menu Bar Companion Header
+
+/// The things in the System scene that stand for something on its pages.
+public enum SystemPart: CaseIterable, Sendable {
+    case switches, dial, cup
+}
 
 /// Clickable hotspots on the Overview studio stage.
 public enum OfficePart: Sendable {
@@ -862,6 +908,8 @@ public struct SceneItem: Identifiable, Sendable {
     /// Selection fraction: 0 is untouched, 1 is selected.
     public let selected: Double
     public let extra: Double
+    /// What a click does, where the label alone does not say it.
+    public let hint: String
 
     public init(
         id: String,
@@ -869,7 +917,8 @@ public struct SceneItem: Identifiable, Sendable {
         detail: String = "",
         weight: Double = 0.5,
         selected: Double = 0,
-        extra: Double = 0
+        extra: Double = 0,
+        hint: String = ""
     ) {
         self.id = id
         self.title = title
@@ -877,6 +926,7 @@ public struct SceneItem: Identifiable, Sendable {
         self.weight = min(max(weight, 0), 1)
         self.selected = min(max(selected, 0), 1)
         self.extra = min(max(extra, 0), 1)
+        self.hint = hint
     }
 }
 

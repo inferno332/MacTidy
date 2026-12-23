@@ -4,6 +4,7 @@ import RolyArt
 import RolyCore
 
 struct ToolsView: View {
+    let startup: StartupModel
     @Binding var page: Page
     @Environment(ToolsModel.self) private var model
     @Environment(LiveModel.self) private var live
@@ -28,7 +29,7 @@ struct ToolsView: View {
                 columns
             }
         } wideStage: {
-            CottonSystemStage(isActiveGlow: model.awake.isOn || model.isTestingSpeed)
+            SystemScene(startup: startup, page: $page)
         }
         .refreshCommand(String(localized: "Refresh"), isEnabled: true, run: model.refresh)
         .onAppear(perform: model.refresh)

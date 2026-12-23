@@ -11,7 +11,7 @@ struct StartupView: View {
     @State private var pending: StartupItem?
     @State private var query = ""
     @State private var filter = Filter.all
-    @AppStorage("startupSheetExpanded") private var isTableExpanded = true
+    @AppStorage("startupSheetExpanded") private var isTableExpanded = false
 
     private enum Filter: CaseIterable, Hashable {
         case all, on, new, broken
@@ -33,22 +33,10 @@ struct StartupView: View {
 
         SlidingCottonSheet(mode: isTableExpanded ? .expandedTable : .split) {
             VStack(spacing: 0) {
-                LedgerPageStrip {
-                    SystemSubPicker(page: $page)
-                } trailing: {
-                    HStack(spacing: 6) {
-                        LedgerSearchField(text: $query, prompt: String(localized: "Search startup items"), width: isTableExpanded ? 190 : 138)
-                        if isTableExpanded {
-                            LedgerSegmentedControl(
-                                selection: $filter,
-                                options: Filter.allCases.map { ($0, $0.title) }
-                            )
-                        }
-                        CottonSheetSlideButton(isTableExpanded: $isTableExpanded)
-                        LedgerRefreshButton(title: String(localized: "Refresh"), isEnabled: !model.isLoading) {
-                            Task { await model.show() }
-                        }
-                    }
+                ViewThatFits(in: .horizontal) {
+                    strip(searchWidth: 190, showsFilters: true)
+                    strip(searchWidth: 138, showsFilters: true)
+                    strip(searchWidth: 138, showsFilters: false)
                 }
                 .overlay(alignment: .bottom) {
                     Rectangle().fill(Surface.hairline(scheme)).frame(height: 1)
@@ -126,7 +114,10 @@ struct StartupView: View {
             .disabled(model.changing != nil)
             }
         } wideStage: {
-            CottonSystemStage(isActiveGlow: model.items.contains(where: \.isEnabled))
+            SystemScene(startup: model, page: $page, showsOnlyEnabled: Binding(
+                get: { filter == .on },
+                set: { filter = $0 ? .on : .all }
+            ))
         }
         .refreshCommand(String(localized: "Refresh"), isEnabled: !model.isLoading) { Task { await model.show() } }
         .task { await model.show() }
@@ -136,6 +127,26 @@ struct StartupView: View {
             Button("Cancel", role: .cancel) {}
         } message: { item in
             Text("The program \(item.program) is no longer on this Mac. You can restore the item in History.")
+        }
+    }
+
+    private func strip(searchWidth: CGFloat, showsFilters: Bool) -> some View {
+        LedgerPageStrip {
+            SystemSubPicker(page: $page)
+        } trailing: {
+            HStack(spacing: 6) {
+                LedgerSearchField(text: $query, prompt: String(localized: "Search startup items"), width: searchWidth)
+                if showsFilters {
+                    LedgerSegmentedControl(
+                        selection: $filter,
+                        options: Filter.allCases.map { ($0, $0.title) }
+                    )
+                }
+                CottonSheetSlideButton(isTableExpanded: $isTableExpanded)
+                LedgerRefreshButton(title: String(localized: "Refresh"), isEnabled: !model.isLoading) {
+                    Task { await model.show() }
+                }
+            }
         }
     }
 

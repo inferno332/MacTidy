@@ -8,7 +8,13 @@ struct HistoryView: View {
     @Environment(\.colorScheme) private var scheme
     @State private var restoring: UUID?
     @State private var query = ""
-    @AppStorage("historySheetExpanded") private var isTableExpanded = true
+    /// The moves whose files are listed.
+    @State private var expanded: Set<UUID> = []
+    /// The move under the pointer, in the list or in the scene.
+    @State private var highlighted: String?
+    /// The move just clicked in the scene, until the list has scrolled to it.
+    @State private var revealed: UUID?
+    @AppStorage("historySheetExpanded") private var isTableExpanded = false
 
     private var days: [HistoryDay] { HistoryBatch.days(of: history.batches.filter { $0.matches(query) }) }
 
@@ -48,27 +54,31 @@ struct HistoryView: View {
                 if history.batches.isEmpty {
                     historyEmptyHero
                 } else {
-                    ScrollView {
-                        LazyVStack(alignment: .leading, spacing: 0) {
-                            ForEach(days) { day in
-                                LedgerSectionHeader(
-                                    title: day.day.formatted(.dateTime.weekday(.wide).day().month().year()),
-                                    detail: "\(day.batches.count)",
-                                    horizontalPadding: 24
-                                )
-                                ForEach(day.batches) { batch in
-                                    HistoryRow(
-                                        batch: batch,
-                                        isRestoring: restoring == batch.id,
-                                        isEmptied: history.emptied.contains(batch.id)
-                                    ) { restore(batch, only: $0) }
+                    ScrollViewReader { proxy in
+                        ScrollView {
+                            LazyVStack(alignment: .leading, spacing: 0) {
+                                ForEach(days) { day in
+                                    LedgerSectionHeader(
+                                        title: day.day.formatted(.dateTime.weekday(.wide).day().month().year()),
+                                        detail: "\(day.batches.count)",
+                                        horizontalPadding: 24
+                                    )
+                                    ForEach(day.batches) { batch in
+                                        row(batch)
+                                            .id(batch.id)
+                                    }
                                 }
                             }
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .disabled(restoring != nil)
+                        .overlay { if days.isEmpty { ContentUnavailableView.search(text: query) } }
+                        .onChange(of: revealed) { _, id in
+                            guard let id else { return }
+                            withMotion(Motion.settle) { proxy.scrollTo(id, anchor: .top) }
+                            revealed = nil
+                        }
                     }
-                    .disabled(restoring != nil)
-                    .overlay { if days.isEmpty { ContentUnavailableView.search(text: query) } }
 
                     HStack {
                         Text("Items stay recoverable here until you empty the macOS Trash.")
@@ -90,7 +100,12 @@ struct HistoryView: View {
             }
             .motion(Motion.settle, value: history.restored.isEmpty && history.failures.isEmpty)
         } wideStage: {
-            CottonHistoryStage(isRestoring: restoring != nil || !history.restored.isEmpty)
+            CottonHistoryStage(
+                isRestoring: restoring != nil || !history.restored.isEmpty,
+                parcels: parcels,
+                highlighted: $highlighted,
+                onSelect: reveal
+            )
         }
         .onAppear(perform: history.checkTrash)
         .onDisappear(perform: history.dismissRestore)
@@ -123,6 +138,48 @@ struct HistoryView: View {
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func row(_ batch: HistoryBatch) -> some View {
+        let id = batch.id.uuidString
+        return HistoryRow(
+            batch: batch,
+            isRestoring: restoring == batch.id,
+            isEmptied: history.emptied.contains(batch.id),
+            isHighlighted: highlighted == id,
+            isExpanded: $expanded[contains: batch.id],
+            restore: { restore(batch, only: $0) },
+            onHover: { isInside in
+                if isInside { highlighted = id } else if highlighted == id { highlighted = nil }
+            }
+        )
+    }
+
+    /// The newest moves that can still be restored.
+    private var parcels: [SceneItem] {
+        history.batches.filter { !history.emptied.contains($0.id) }.sorted { $0.date > $1.date }.prefix(4).map { batch in
+            let isToday = Calendar.current.isDateInToday(batch.date)
+            return SceneItem(
+                id: batch.id.uuidString,
+                title: isToday
+                    ? batch.date.formatted(date: .omitted, time: .shortened)
+                    : batch.date.formatted(.dateTime.day().month(.abbreviated)),
+                detail: bytes(batch.size),
+                hint: batch.title
+            )
+        }
+    }
+
+    /// Lists or hides the files of a move. Restoring stays with the button in the list.
+    private func reveal(_ id: String) {
+        guard let id = UUID(uuidString: id) else { return }
+        if expanded.contains(id) {
+            withMotion(Motion.settle) { _ = expanded.remove(id) }
+            return
+        }
+        query = ""
+        withMotion(Motion.settle) { _ = expanded.insert(id) }
+        revealed = id
     }
 
     private func restore(_ batch: HistoryBatch, only item: TrashedItem?) {

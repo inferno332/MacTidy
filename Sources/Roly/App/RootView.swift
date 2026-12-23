@@ -60,8 +60,8 @@ struct RootView: View {
                 case .processes: ProcessesView(model: processes, startup: startup.items)
                 case .startup: StartupView(model: startup, page: $page)
                 case .updates: UpdatesView(model: updates, page: $page)
-                case .maintenance: MaintenanceView(model: maintenance, page: $page)
-                case .tools: ToolsView(page: $page)
+                case .maintenance: MaintenanceView(model: maintenance, startup: startup, page: $page)
+                case .tools: ToolsView(startup: startup, page: $page)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -7,10 +7,12 @@ struct HistoryRow: View {
     let batch: HistoryBatch
     let isRestoring: Bool
     let isEmptied: Bool
+    /// The pointer is on this row or on its parcel in the scene.
+    let isHighlighted: Bool
+    @Binding var isExpanded: Bool
     /// Nil restores everything in the batch.
     let restore: (TrashedItem?) -> Void
-    @State private var isExpanded = false
-    @State private var isHovered = false
+    let onHover: (Bool) -> Void
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -53,9 +55,9 @@ struct HistoryRow: View {
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 11)
-            .background(isHovered ? ink.opacity(0.035) : Color.clear)
+            .background(isHighlighted ? ink.opacity(0.035) : Color.clear)
             .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline(scheme)).frame(height: 1).padding(.horizontal, 24) }
-            .onHover { isHovered = $0 }
+            .onHover(perform: onHover)
 
             if isExpanded {
                 ForEach(batch.items) { item in
