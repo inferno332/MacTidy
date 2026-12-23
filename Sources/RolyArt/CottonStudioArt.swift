@@ -30,12 +30,12 @@ public enum CottonPlate: String, CaseIterable, Sendable {
     /// Fraction from the plate's left edge where the visible tear / masking tape begins.
     public var tearStartFraction: CGFloat {
         switch self {
-        case .overview: 0.62
+        case .overview: 0.61
         case .cenote: 0.26
         case .knolling: 0.22
-        case .system: 0.61
-        case .history: 0.59
-        case .margin: 0.58
+        case .system: 0.60
+        case .history: 0.58
+        case .margin: 0.56
         case .corner: 0.42
         }
     }
@@ -168,8 +168,8 @@ public struct CottonSeamlessBackdrop: View {
         self.scale = scale
     }
 
-    /// Computes the destination frame of `plate` inside `size` so the left torn edge clears `reservedLeftWidth`
-    /// and Roly + props stay completely unclipped on the trailing edge.
+    /// Computes the destination frame of `plate` inside `size` so the left torn edge NEVER collides
+    /// with `reservedLeftWidth` at any window aspect ratio, while keeping Roly unclipped on the right.
     public static func artRect(
         plate: CottonPlate,
         dark: Bool,
@@ -184,31 +184,72 @@ public struct CottonSeamlessBackdrop: View {
         }
         let imgAspect = CGFloat(cg.width) / max(1, CGFloat(cg.height))
         let isIsland = (plate == .knolling || plate == .cenote)
+        let isAlcove = (plate == .overview || plate == .system || plate == .history)
 
-        if isIsland && reservedLeftWidth > 0 {
-            let availRightW = max(180, W - reservedLeftWidth)
-            let sceneSpan = max(0.35, 1.0 - plate.tearStartFraction + 0.02)
+        // 1. Floating island sculptures (Cenote, Knolling):
+        if isIsland {
+            let sceneSpan = max(0.35, 1.0 - plate.tearStartFraction + 0.04)
+            if reservedLeftWidth > 0 {
+                let availRightW = max(180, W - reservedLeftWidth)
+                let fitDrawW = ceil(availRightW / sceneSpan)
+                let baseDrawW = min(ceil(H * imgAspect), fitDrawW)
+                let drawW = ceil(baseDrawW * scale)
+                let drawH = ceil(drawW / imgAspect)
+                let drawY = floor((H - drawH) * 0.5)
+                let artMinX = floor(W - drawW)
+                return CGRect(x: artMinX, y: drawY, width: drawW, height: drawH)
+            } else {
+                // Stacked header mode (e.g. narrow Apps pane): center the island sculpture horizontally.
+                let fitDrawW = min(ceil(H * imgAspect), ceil(W / sceneSpan))
+                let drawW = ceil(fitDrawW * scale)
+                let drawH = ceil(drawW / imgAspect)
+                let drawY = floor((H - drawH) * 0.5)
+                // Visual center of island sits around (tearStartFraction + 1) / 2 along the plate's width.
+                let visualCenterU = (plate.tearStartFraction + 1.0) * 0.5
+                let artMinX = floor(W * 0.5 - drawW * visualCenterU)
+                return CGRect(x: artMinX, y: drawY, width: drawW, height: drawH)
+            }
+        }
+
+        // 2. Bottom-right corner alcoves (Overview, System, History):
+        // Both top and left borders are pure seamless master paper, so scaling by min(H, availRightW / span)
+        // and anchoring flush to the bottom-right guarantees ZERO text overlap at ANY aspect ratio (even tall/square!).
+        if isAlcove {
+            let availRightW = reservedLeftWidth > 0
+                ? max(180, W - reservedLeftWidth + 14)
+                : W
+            let sceneSpan = max(0.32, 1.0 - plate.tearStartFraction)
             let fitDrawW = ceil(availRightW / sceneSpan)
-            let baseDrawW = min(ceil(H * imgAspect), fitDrawW)
-            let drawW = ceil(baseDrawW * scale)
+            let maxHeightDrawW = ceil(H * imgAspect)
+            let drawW = ceil(min(maxHeightDrawW, fitDrawW) * scale)
             let drawH = ceil(drawW / imgAspect)
-            let drawY = floor((H - drawH) * 0.5)
             let artMinX = floor(W - drawW)
+            let drawY = floor(H - drawH)
             return CGRect(x: artMinX, y: drawY, width: drawW, height: drawH)
         }
 
+        // 3. Full-height trailing torn margin (`.margin`):
+        // Guarantee the torn edge + masking tape strictly stay at or right of `reservedLeftWidth` at every height.
+        if plate == .margin {
+            let drawH = H * scale
+            let drawW = ceil(drawH * imgAspect)
+            let drawY = (H - drawH) * 0.5
+            let defaultMinX = W - drawW
+            let minXForClearance = reservedLeftWidth > 0
+                ? reservedLeftWidth - drawW * plate.tearStartFraction
+                : defaultMinX
+            let artMinX = floor(max(defaultMinX, minXForClearance))
+            return CGRect(x: artMinX, y: drawY, width: drawW, height: drawH)
+        }
+
+        // 4. Compact corner peel (`.corner` for MenuBar & Welcome headers):
         let drawH = H * scale
         let drawW = ceil(drawH * imgAspect)
         let drawY = (H - drawH) * 0.5
         let defaultMinX = W - drawW
         let tearXAtDefault = defaultMinX + drawW * plate.tearStartFraction
-        // For the compact corner alcoves (.overview, .system, .history), leave a modest gutter clearance
-        // without cropping Roly off the trailing edge.
-        let isAlcove = (plate == .overview || plate == .system || plate == .history)
-        let minTearClearance = isAlcove ? max(0, reservedLeftWidth - 28) : reservedLeftWidth
-        let pushRight = max(0, minTearClearance - tearXAtDefault)
-        let maxPush = drawW * (plate == .margin ? 0.165 : (isAlcove ? 0.045 : 0.22))
-        let artMinX = floor(defaultMinX + min(pushRight, maxPush))
+        let pushRight = max(0, reservedLeftWidth - tearXAtDefault)
+        let artMinX = floor(defaultMinX + min(pushRight, drawW * 0.22))
         return CGRect(x: artMinX, y: drawY, width: drawW, height: drawH)
     }
 
@@ -372,41 +413,52 @@ public struct CottonOverviewStage: View {
         GeometryReader { geo in
             let W = max(1, geo.size.width)
             let H = max(1, geo.size.height)
+            let rect = CottonSeamlessBackdrop.artRect(
+                plate: .overview,
+                dark: dark,
+                in: geo.size,
+                reservedLeftWidth: reservedLeft
+            )
+            let lampUV = dark ? UnitPoint(x: 0.79, y: 0.65) : UnitPoint(x: 0.80, y: 0.59)
+            let lampX = rect.minX + rect.width * lampUV.x
+            let lampY = rect.minY + rect.height * lampUV.y
+            let lampAlpha = dark ? (0.08 + cpuFrac * 0.34) : (0.03 + cpuFrac * 0.14)
+            let lampRadius = min(rect.width, rect.height) * CGFloat(0.18 + cpuFrac * 0.16)
 
             ZStack {
                 CottonSeamlessBackdrop(plate: .overview, reservedLeftWidth: reservedLeft)
 
-                let lampAlpha = dark ? (0.08 + cpuFrac * 0.34) : (0.03 + cpuFrac * 0.14)
-                let lampRadius = min(W, H) * CGFloat(0.18 + cpuFrac * 0.16)
                 RadialGradient(
                     colors: [
                         Color(.sRGB, red: 1.0, green: 0.76, blue: 0.36, opacity: lampAlpha),
                         Color(.sRGB, red: 0.92, green: 0.48, blue: 0.20, opacity: lampAlpha * 0.35),
                         .clear,
                     ],
-                    center: UnitPoint(x: dark ? 0.80 : 0.81, y: dark ? 0.65 : 0.60),
+                    center: .center,
                     startRadius: 8,
-                    endRadius: max(48, lampRadius)
+                    endRadius: max(42, lampRadius)
                 )
+                .frame(width: lampRadius * 2, height: lampRadius * 2)
+                .position(x: lampX, y: lampY)
                 .blendMode(.screen)
                 .allowsHitTesting(false)
                 .animation(reduceMotion ? nil : .easeOut(duration: 0.45), value: Int(cpuPercent / 4))
 
                 if let onSelectPart {
-                    let stageX = max(reservedLeft + 16, W * 0.65)
-                    let stageW = max(80, W - stageX - 16)
+                    let stageX = max(reservedLeft + 12, rect.minX + rect.width * 0.65)
+                    let stageW = max(60, W - stageX - 12)
                     Button { onSelectPart(.roly) } label: {
-                        Color.clear.frame(width: stageW, height: H * 0.28).contentShape(Rectangle())
+                        Color.clear.frame(width: stageW, height: rect.height * 0.36).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .position(x: stageX + stageW * 0.5, y: H * 0.64)
+                    .position(x: stageX + stageW * 0.5, y: rect.minY + rect.height * 0.62)
                     .accessibilityHidden(true)
 
                     Button { onSelectPart(.memory) } label: {
-                        Color.clear.frame(width: stageW, height: H * 0.20).contentShape(Rectangle())
+                        Color.clear.frame(width: stageW, height: rect.height * 0.22).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .position(x: stageX + stageW * 0.5, y: H * 0.89)
+                    .position(x: stageX + stageW * 0.5, y: rect.minY + rect.height * 0.89)
                     .accessibilityHidden(true)
                 }
             }
@@ -645,22 +697,35 @@ public struct CottonSystemStage: View {
     public var body: some View {
         let dark = scheme == .dark
 
-        ZStack {
-            CottonSeamlessBackdrop(plate: .system, reservedLeftWidth: reservedLeft)
+        GeometryReader { geo in
+            let rect = CottonSeamlessBackdrop.artRect(
+                plate: .system,
+                dark: dark,
+                in: geo.size,
+                reservedLeftWidth: reservedLeft
+            )
+            let glowR = max(60, min(rect.width, rect.height) * 0.24)
 
-            if isActiveGlow {
-                RadialGradient(
-                    colors: [
-                        Color(.sRGB, red: 1.0, green: 0.80, blue: 0.42, opacity: dark ? 0.26 : 0.16),
-                        .clear,
-                    ],
-                    center: UnitPoint(x: 0.80, y: 0.56),
-                    startRadius: 8,
-                    endRadius: 165
-                )
-                .blendMode(.screen)
-                .allowsHitTesting(false)
+            ZStack {
+                CottonSeamlessBackdrop(plate: .system, reservedLeftWidth: reservedLeft)
+
+                if isActiveGlow {
+                    RadialGradient(
+                        colors: [
+                            Color(.sRGB, red: 1.0, green: 0.80, blue: 0.42, opacity: dark ? 0.26 : 0.16),
+                            .clear,
+                        ],
+                        center: .center,
+                        startRadius: 8,
+                        endRadius: glowR
+                    )
+                    .frame(width: glowR * 2, height: glowR * 2)
+                    .position(x: rect.minX + rect.width * 0.80, y: rect.minY + rect.height * 0.56)
+                    .blendMode(.screen)
+                    .allowsHitTesting(false)
+                }
             }
+            .frame(width: geo.size.width, height: geo.size.height)
         }
     }
 }
@@ -678,22 +743,35 @@ public struct CottonHistoryStage: View {
     public var body: some View {
         let dark = scheme == .dark
 
-        ZStack {
-            CottonSeamlessBackdrop(plate: .history, reservedLeftWidth: reservedLeft)
+        GeometryReader { geo in
+            let rect = CottonSeamlessBackdrop.artRect(
+                plate: .history,
+                dark: dark,
+                in: geo.size,
+                reservedLeftWidth: reservedLeft
+            )
+            let glowR = max(60, min(rect.width, rect.height) * 0.24)
 
-            if isRestoring {
-                RadialGradient(
-                    colors: [
-                        Color(.sRGB, red: 1.0, green: 0.84, blue: 0.48, opacity: dark ? 0.28 : 0.20),
-                        .clear,
-                    ],
-                    center: UnitPoint(x: 0.82, y: 0.72),
-                    startRadius: 8,
-                    endRadius: 160
-                )
-                .blendMode(.screen)
-                .allowsHitTesting(false)
+            ZStack {
+                CottonSeamlessBackdrop(plate: .history, reservedLeftWidth: reservedLeft)
+
+                if isRestoring {
+                    RadialGradient(
+                        colors: [
+                            Color(.sRGB, red: 1.0, green: 0.84, blue: 0.48, opacity: dark ? 0.28 : 0.20),
+                            .clear,
+                        ],
+                        center: .center,
+                        startRadius: 8,
+                        endRadius: glowR
+                    )
+                    .frame(width: glowR * 2, height: glowR * 2)
+                    .position(x: rect.minX + rect.width * 0.82, y: rect.minY + rect.height * 0.72)
+                    .blendMode(.screen)
+                    .allowsHitTesting(false)
+                }
             }
+            .frame(width: geo.size.width, height: geo.size.height)
         }
     }
 }

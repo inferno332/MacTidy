@@ -12,15 +12,16 @@ struct BatchUninstallView: View {
     var body: some View {
         let ink = Surface.ink(scheme)
         let muted = Surface.muted(scheme)
-        let rule = Surface.hairline(scheme)
 
         GeometryReader { geo in
-            let sideBySide = geo.size.width >= 640
-            let leftW = isTableExpanded
-                ? floor(geo.size.width * 0.72)
-                : min(430, floor(geo.size.width * 0.48))
+            let W = max(1, geo.size.width)
+            let showsSideStage = isTableExpanded ? W >= 760 : W >= 680
+            let artW: CGFloat = isTableExpanded
+                ? min(260, max(200, floor(W * 0.24)))
+                : min(440, max(300, floor(W * 0.44)))
+            let leftW = showsSideStage ? (W - artW) : W
 
-            if sideBySide {
+            if showsSideStage {
                 ZStack(alignment: .leading) {
                     Group {
                         if isTableExpanded {
@@ -30,24 +31,22 @@ struct BatchUninstallView: View {
                         }
                     }
                     .environment(\.cottonReservedLeftWidth, leftW)
-                    .frame(width: geo.size.width, height: geo.size.height)
+                    .frame(width: W, height: geo.size.height)
 
                     ScrollView {
                         batchChecklist(ink: ink, muted: muted)
                     }
+                    .environment(\.cottonStageAvailable, true)
                     .frame(width: leftW, height: geo.size.height)
+                    .clipped()
                 }
                 .animation(Motion.settle, value: isTableExpanded)
             } else {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Departures(model: model)
-                            .frame(height: 230)
-                            .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 1) }
-
-                        batchChecklist(ink: ink, muted: muted)
-                    }
+                    batchChecklist(ink: ink, muted: muted)
                 }
+                .environment(\.cottonStageAvailable, false)
+                .frame(width: W, height: geo.size.height)
             }
         }
     }

@@ -145,27 +145,35 @@ struct LedgerPageStripTitle: View {
             RoundedRectangle(cornerRadius: 1.5, style: .continuous)
                 .fill(pageTint)
                 .frame(width: 3, height: 14)
-            Text(title)
-                .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(Surface.ink(scheme))
-                .lineLimit(1)
-                .fixedSize(horizontal: true, vertical: false)
-                .layoutPriority(2)
             if let subtitle, !subtitle.isEmpty {
-                Text(verbatim: "·")
-                    .font(.system(size: 11, design: .monospaced))
-                    .foregroundStyle(Surface.muted(scheme))
-                    .layoutPriority(-1)
-                Text(subtitle)
-                    .font(.system(size: 11, weight: .medium, design: .monospaced))
-                    .monospacedDigit()
-                    .foregroundStyle(Surface.muted(scheme))
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .layoutPriority(-1)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        titleText
+                        Text(verbatim: "·")
+                            .font(.system(size: 11, design: .monospaced))
+                            .foregroundStyle(Surface.muted(scheme))
+                        Text(subtitle)
+                            .font(.system(size: 11, weight: .medium, design: .monospaced))
+                            .monospacedDigit()
+                            .foregroundStyle(Surface.muted(scheme))
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                    }
+                    titleText
+                }
+            } else {
+                titleText
             }
         }
         .layoutPriority(1)
+    }
+
+    private var titleText: some View {
+        Text(title)
+            .font(.system(size: 14, weight: .bold))
+            .foregroundStyle(Surface.ink(scheme))
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
     }
 }
 
@@ -556,27 +564,33 @@ struct AppsSubPicker: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        HStack(spacing: 10) {
-            LedgerSegmentedControl(
-                selection: $page,
-                options: [
-                    .init(value: Page.apps, label: String(localized: "Installed")),
-                    .init(
-                        value: Page.updates,
-                        label: Page.updates.title,
-                        badge: updatesCount > 0 ? "\(updatesCount)" : nil
-                    ),
-                ]
-            )
-            if let subtitle, !subtitle.isEmpty {
-                Text(subtitle)
-                    .font(.system(size: 11, weight: .medium, design: .monospaced))
-                    .monospacedDigit()
-                    .foregroundStyle(Surface.muted(scheme))
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .layoutPriority(-1)
+        let picker = LedgerSegmentedControl(
+            selection: $page,
+            options: [
+                .init(value: Page.apps, label: String(localized: "Installed")),
+                .init(
+                    value: Page.updates,
+                    label: Page.updates.title,
+                    badge: updatesCount > 0 ? "\(updatesCount)" : nil
+                ),
+            ]
+        )
+
+        if let subtitle, !subtitle.isEmpty {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) {
+                    picker
+                    Text(subtitle)
+                        .font(.system(size: 11, weight: .medium, design: .monospaced))
+                        .monospacedDigit()
+                        .foregroundStyle(Surface.muted(scheme))
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+                picker
             }
+        } else {
+            picker
         }
     }
 }

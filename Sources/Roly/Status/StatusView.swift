@@ -57,6 +57,7 @@ struct StatusView: View {
                         .padding(.top, 8)
                         .padding(.bottom, 14)
                     }
+                    .frame(maxWidth: 920, alignment: .leading)
                 }
 
                 Rectangle()
@@ -66,6 +67,7 @@ struct StatusView: View {
 
                 StatusCombinedFooter(healthCapacity: model.status?.batteries?.first?.capacity)
             }
+            .frame(maxWidth: 920, alignment: .leading)
         } wideStage: {
             CottonOverviewStage(
                 cpuPercent: metrics?.cpuPercent ?? 0,

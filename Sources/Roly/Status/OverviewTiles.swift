@@ -35,7 +35,7 @@ struct OverviewTiles: View {
                         .frame(maxWidth: .infinity)
                 }
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(minWidth: 640)
+                .frame(minWidth: 570)
 
                 VStack(spacing: 0) {
                     HStack(spacing: 0) {

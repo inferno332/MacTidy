@@ -33,7 +33,6 @@ struct ToolCard<Control: View, Content: View>: View {
             // In line with the title.
             content.padding(.leading, RowSymbol.indent)
         }
-        .padding(.horizontal, 24)
         .padding(.vertical, 16)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
