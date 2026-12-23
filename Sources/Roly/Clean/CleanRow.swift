@@ -32,15 +32,28 @@ struct CleanRow: View {
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
-            if let owner { CleanBadge(title: "In use by \(owner.name)", symbol: "lock.fill", isWarning: true) }
-            if item.isInstalled { CleanBadge(title: "App installed", symbol: "checkmark") }
+            // The path is what tells two items apart, so the badge gives way first. The Quit button also names the app.
+            .layoutPriority(1)
+            if let owner {
+                ViewThatFits(in: .horizontal) {
+                    CleanBadge(title: "In use by \(owner.name)", symbol: "lock.fill", isWarning: true).fixedSize()
+                    CleanBadge(title: "In use", symbol: "lock.fill", isWarning: true).fixedSize()
+                    Image(systemName: "lock.fill")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(Surface.warn(scheme))
+                        .accessibilityLabel(Text("In use by \(owner.name)"))
+                }
+                .help("In use by \(owner.name)")
+            }
+            if item.isInstalled { CleanBadge(title: "App installed", symbol: "checkmark").fixedSize() }
             if item.isSynced {
                 CleanBadge(title: "In iCloud", symbol: "icloud")
+                    .fixedSize()
                     .help("Removing this file also removes it from your other devices")
             }
             Spacer(minLength: 8)
             if item.requests.count > 1 {
-                CleanFilesButton(item: item)
+                CleanFilesButton(item: item).fixedSize()
             }
             Text(bytes(item.size))
                 .font(.system(size: 12, weight: .semibold, design: .monospaced))
@@ -50,6 +63,7 @@ struct CleanRow: View {
             if let owner, owner.canQuit {
                 Button("Quit \(owner.name)") { quit(owner) }
                     .ledgerButton()
+                    .fixedSize()
             }
             if let url = item.previewURL {
                 Button("Quick Look", systemImage: "eye") { preview(url) }

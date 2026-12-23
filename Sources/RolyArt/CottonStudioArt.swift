@@ -319,6 +319,19 @@ public struct CottonSeamlessBackdrop: View {
                             )
                         )
                     }
+                    if plate.isIsland {
+                        // The tape on the packing table comes closer to the edge than the well does.
+                        let width = drawW * (plate == .cenote ? 0.1 : 0.04)
+                        let rightFade = CGRect(x: rect.maxX - width, y: drawY - 1, width: width + 1, height: drawH + 2)
+                        layer.fill(
+                            Path(rightFade),
+                            with: .linearGradient(
+                                Gradient(colors: [.white.opacity(0), .white]),
+                                startPoint: CGPoint(x: rightFade.minX, y: rightFade.midY),
+                                endPoint: CGPoint(x: rightFade.maxX, y: rightFade.midY)
+                            )
+                        )
+                    }
                     if drawY > 0 {
                         let topFade = CGRect(x: artMinX - 1, y: drawY - 1, width: drawW + 2, height: edgeFeather)
                         layer.fill(
@@ -398,6 +411,9 @@ public struct CottonOverviewStage: View {
     public let memoryPercent: Double
     public let diskPercent: Double
     public var onSelectPart: ((OfficePart) -> Void)?
+    /// What waits on the other pages, as labels on the parcels and on the box of papers.
+    let labels: [OfficePart: SceneItem]
+    @State private var highlighted: OfficePart?
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -407,12 +423,40 @@ public struct CottonOverviewStage: View {
         cpuPercent: Double,
         memoryPercent: Double,
         diskPercent: Double,
+        labels: [OfficePart: SceneItem] = [:],
         onSelectPart: ((OfficePart) -> Void)? = nil
     ) {
         self.cpuPercent = min(max(cpuPercent, 0), 100)
         self.memoryPercent = min(max(memoryPercent, 0), 100)
         self.diskPercent = min(max(diskPercent, 0), 100)
+        self.labels = labels
         self.onSelectPart = onSelectPart
+    }
+
+    private func tags(
+        in rect: CGRect, size: CGSize, reservedLeft: CGFloat, dark: Bool, onSelect: @escaping (OfficePart) -> Void
+    ) -> some View {
+        ForEach([OfficePart.papers, .parcels], id: \.self) { part in
+            if let item = labels[part], let anchor = Self.anchor(of: part, dark: dark) {
+                let x: CGFloat = min(size.width - 56, max(reservedLeft + 56, rect.minX + rect.width * anchor.x))
+                let y: CGFloat = min(size.height - 22, rect.minY + rect.height * anchor.y)
+                Button { onSelect(part) } label: { SceneTag(item: item, isHighlighted: highlighted == part) }
+                    .buttonStyle(.plain)
+                    .fixedSize()
+                    .onHover { isInside in
+                        if isInside { highlighted = part } else if highlighted == part { highlighted = nil }
+                    }
+                    .position(x: x, y: y)
+            }
+        }
+    }
+
+    private static func anchor(of part: OfficePart, dark: Bool) -> UnitPoint? {
+        switch part {
+        case .parcels: dark ? UnitPoint(x: 0.76, y: 0.91) : UnitPoint(x: 0.79, y: 0.88)
+        case .papers: dark ? UnitPoint(x: 0.71, y: 0.79) : UnitPoint(x: 0.95, y: 0.80)
+        case .cpu, .memory, .disk, .roly: nil
+        }
     }
 
     public var body: some View {
@@ -469,6 +513,8 @@ public struct CottonOverviewStage: View {
                     .buttonStyle(.plain)
                     .position(x: stageX + stageW * 0.5, y: rect.minY + rect.height * 0.89)
                     .accessibilityHidden(true)
+
+                    tags(in: rect, size: CGSize(width: W, height: H), reservedLeft: reservedLeft, dark: dark, onSelect: onSelectPart)
                 }
             }
             .frame(width: W, height: H)
@@ -793,7 +839,7 @@ public struct CottonMarginStage: View {
 
 /// Clickable hotspots on the Overview studio stage.
 public enum OfficePart: Sendable {
-    case cpu, memory, disk, roly
+    case cpu, memory, disk, roly, parcels, papers
 }
 
 /// Companion mood state used by the Menu Bar and Welcome header.

@@ -15,6 +15,7 @@ struct StatusView: View {
     let clean: CleanModel
     let updates: UpdatesModel
     let open: (Page) -> Void
+    @AppStorage(CleanModel.lastFoundBytesKey) private var lastFoundBytes = 0
 
     var body: some View {
         let broken = startup.items.count(where: \.isProgramMissing)
@@ -72,15 +73,18 @@ struct StatusView: View {
             CottonOverviewStage(
                 cpuPercent: metrics?.cpuPercent ?? 0,
                 memoryPercent: metrics?.memory?.percent ?? 0,
-                diskPercent: metrics?.disk?.percent ?? 0
+                diskPercent: metrics?.disk?.percent ?? 0,
+                labels: labels
             ) { part in
                 switch part {
                 case .cpu, .memory:
                     open(.processes)
                 case .disk:
                     open(.disk)
-                case .roly:
+                case .roly, .parcels:
                     open(.clean)
+                case .papers:
+                    open(.updates)
                 }
             }
         }
@@ -93,6 +97,16 @@ struct StatusView: View {
             await startup.load()
             if model.status == nil { await model.refresh() }
         }
+    }
+
+    /// What the last scan and the last check found, on the things around Roly.
+    private var labels: [OfficePart: SceneItem] {
+        var labels = [OfficePart.parcels: SceneItem(
+            id: "clean", title: Page.clean.title, detail: lastFoundBytes > 0 ? bytes(Int64(lastFoundBytes)) : "")]
+        if updates.pendingCount > 0 {
+            labels[.papers] = SceneItem(id: "updates", title: Page.updates.title, detail: updates.pendingCount.formatted())
+        }
+        return labels
     }
 }
 

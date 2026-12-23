@@ -391,7 +391,10 @@ struct CleanView: View {
                         .foregroundStyle(ink)
                     Group {
                         if safe > 0, rest > 0 {
-                            Text("safe to clean, and \(bytes(rest)) to review first")
+                            ViewThatFits(in: .horizontal) {
+                                Text("safe to clean, and \(bytes(rest)) to review first")
+                                Text("safe to clean")
+                            }
                         } else if safe > 0 {
                             Text("safe to clean")
                         } else {
