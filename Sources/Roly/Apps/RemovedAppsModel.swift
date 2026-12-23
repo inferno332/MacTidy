@@ -58,8 +58,16 @@ final class RemovedAppsModel {
             try? await Task.sleep(for: Self.patience)
             let now = await catalog.installedApps()
             guard !Task.isCancelled, let gone = roster?.update(to: now) else { return }
-            for app in gone where !wasRemovedHere(app) { await tell(app, installed: now) }
+            let removed = gone.filter { !wasRemovedHere($0) }
+            guard !removed.isEmpty else { return }
+            // An app dragged to the desktop or another folder still needs its data.
+            let all = now + (await catalog.appsElsewhere())
+            for app in removed where !Self.contains(app, in: all) { await tell(app, installed: all) }
         }
+    }
+
+    private static func contains(_ app: InstalledApp, in apps: [InstalledApp]) -> Bool {
+        apps.contains { $0.bundleID.lowercased() == app.bundleID.lowercased() }
     }
 
     /// Uninstalling with Roly already showed the data.
@@ -89,9 +97,9 @@ final class RemovedAppsModel {
         defer { isMoving = false }
         let title = String(localized: "Data of \(removed.app.displayName)")
         await OperationGate.shared.run(title) {
-            // It may have been installed again since the notification.
-            let id = removed.app.bundleID.lowercased()
-            guard await !catalog.installedApps().contains(where: { $0.bundleID.lowercased() == id }) else {
+            // It may have been installed again since the notification, or be in another folder.
+            let apps = await catalog.installedApps() + catalog.appsElsewhere()
+            guard !Self.contains(removed.app, in: apps) else {
                 message = String(localized: "\(removed.app.displayName) is installed again, so its data was not moved.")
                 return
             }
