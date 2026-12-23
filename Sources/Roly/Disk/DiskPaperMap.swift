@@ -25,11 +25,13 @@ struct DiskPaperMap: View {
 
     var body: some View {
         let slots = Treemap.slots(for: model.entries, limit: Self.limit, smallestShare: 0.005)
+        // The items that share the piece for small ones.
+        let folded = Set(model.entries.lazy.filter { $0.size > 0 }.map(\.path)).subtracting(slots.map(\.id))
         let ranks = Dictionary(model.entries.enumerated().map { ($0.element.path, $0.offset) }) { first, _ in first }
         GeometryReader { area in
             let tiles = Treemap.layout(Treemap.drawnWeights(slots, smallestShare: 0.015), in: CGRect(origin: .zero, size: area.size))
             ForEach(Array(zip(slots, tiles)), id: \.0.id) { slot, tile in
-                piece(slot, rank: ranks[slot.id] ?? 0, size: CGSize(width: max(tile.width - 4, 0), height: max(tile.height - 4, 0)))
+                piece(slot, rank: ranks[slot.id] ?? 0, folded: folded, size: CGSize(width: max(tile.width - 4, 0), height: max(tile.height - 4, 0)))
                     .offset(x: tile.minX + 2, y: tile.minY + 2)
                     .zIndex(highlighted == slot.id ? 1 : 0)
             }
@@ -61,7 +63,7 @@ struct DiskPaperMap: View {
         .accessibilityHidden(true)
     }
 
-    @ViewBuilder private func piece(_ slot: Treemap.Slot, rank: Int, size: CGSize) -> some View {
+    @ViewBuilder private func piece(_ slot: Treemap.Slot, rank: Int, folded: Set<String>, size: CGSize) -> some View {
         switch slot {
         case .entry(let entry):
             DiskPaperTile(
@@ -71,7 +73,10 @@ struct DiskPaperMap: View {
                 open: { if entry.isDir { highlighted = nil; model.open(entry) } else { preview(entry) } },
                 trash: { trash(entry) }, preview: { preview(entry) }, toggle: { model.toggle(entry) })
         case .smaller(let count, let bytesUsed):
-            PaperPiece(color: .clear, seed: 5)
+            // The list has a row for each of them, and this is where they all are.
+            let isLit = highlighted.map(folded.contains) ?? false
+            PaperPiece(color: isLit ? .gray : .clear, seed: 5, isLifted: isLit, isSelected: !folded.isDisjoint(with: model.selection.paths))
+                .motion(Motion.lift, value: isLit)
                 .overlay {
                     if size.width > 64, size.height > 36 {
                         VStack {
